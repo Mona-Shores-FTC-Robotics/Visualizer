@@ -1,6 +1,6 @@
 {
- "source": "biobuzz master 8c6dd5d (TeamCode/autos) and its sim-results branch",
- "master": "8c6dd5d6460b1913697f6a4a39f43cdc1bb82318",
+ "source": "biobuzz master f3121fc (TeamCode/autos) and its sim-results branch",
+ "master": "f3121fc9e3f85ad69606d060278bd54adecea213",
  "autos": [
   {
    "auto": "l-clockwise",
@@ -52,7 +52,7 @@
    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-left-under-hive/f66c6cdd34140e192eb53844c2a69bda9c21d7c6/r-left-under-hive/matching-r-leftunderhive",
    "master": {
     "fresh": true,
-    "partnerFresh": true,
+    "partnerFresh": false,
     "commit": "5909a5717e6c7dffadb340c92442c1b9466b6824",
     "date": "2026-11-20T16:04:35+00:00",
     "subject": "Rename the lane pair R-LeftUnderHive / L-LeftUnderHive"
@@ -162,11 +162,11 @@
    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46090267842",
    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-left-under-hive/f66c6cdd34140e192eb53844c2a69bda9c21d7c6/l-left-under-hive/as-drawn",
    "master": {
-    "fresh": true,
+    "fresh": false,
     "partnerFresh": true,
-    "commit": "5909a5717e6c7dffadb340c92442c1b9466b6824",
-    "date": "2026-11-20T16:04:35+00:00",
-    "subject": "Rename the lane pair R-LeftUnderHive / L-LeftUnderHive"
+    "commit": "5787fb12bbf210ded6f2aba623e55ac0f979de0c",
+    "date": "2026-11-28T08:01:08-05:00",
+    "subject": "R-LeftUnderHive receives NECTAR 1 on NECTAR_LEFT_CATCH (promotes draft #804) (#807)"
    }
   },
   {

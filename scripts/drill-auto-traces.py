@@ -204,14 +204,14 @@ def choose(bb, auto, partner, master_blobs):
         c['partnerFresh'] = bool(partner) and e.get('partnerSource') and \
             bb.blob(commit, f'{AUTOS}/{partner}.pp') == master_blobs.get(partner)
         is_pair = bool(partner) and (e.get('partnerSource') or '')[:-3] == (partner if c['ours'] == 'auto' else auto)
-        forced = bool(e.get('fails') or e.get('oursFails')) or (is_pair and not e.get('name', '').startswith('pair'))
+        forced = bool(e.get('fails') or e.get('oursFails'))
         scenario = root.get('scenario') or (root.get('request') or {}).get('scenario')
         c['scenario'] = scenario
         c['pair'] = is_pair
-        # The run of master's Auto first; then, for a pair, with master's partner; the best case,
-        # no forced failure; the pair run over the Auto alone; our own folder; the newest.
-        key = (c['fresh'], bool(c['partnerFresh']) if partner else True, scenario == 'best', not forced,
-               is_pair if partner else not e.get('folder'), c['ours'] == 'auto', root.get('finishedAt') or '')
+        # The run of master's Auto first; then no forced failure; the best case; for a pair, the pair
+        # run (over the Auto alone), with master's partner if there is one; our own folder; the newest.
+        key = (c['fresh'], not forced, scenario == 'best', is_pair if partner else not e.get('folder'),
+               bool(c['partnerFresh']) if partner else True, c['ours'] == 'auto', root.get('finishedAt') or '')
         if best is None or key > best[0]:
             best = (key, c)
     return best[1] if best else None
