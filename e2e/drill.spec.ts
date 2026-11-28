@@ -220,7 +220,7 @@ test("the drill lists the robot's own controls, from biobuzz's export", async ({
   );
 });
 
-test("the robot's Match page is a Driver Station in the corner, from biobuzz's export, in drive mode too", async ({
+test("the robot's Match page is a Driver Station in the top-right corner, from biobuzz's export, in drive mode too", async ({
   page,
 }) => {
   await open(page);
@@ -232,12 +232,21 @@ test("the robot's Match page is a Driver Station in the corner, from biobuzz's e
   await expect(ds).toContainText("PINPOINT OK");
   // It replaces the drill's own status box.
   await expect(page.locator("#robot")).toBeHidden();
+  // Top-right, off the field (mentor, 28 Nov 2026), and the TIPs box beside it, not under it.
+  const vp = page.viewportSize()!;
+  const clear = async (top: number) => {
+    const box = (await ds.boundingBox())!;
+    const tips = (await page.locator("#tips").boundingBox())!;
+    const stage = (await page.locator("#stage").boundingBox())!;
+    expect(box.x + box.width).toBeGreaterThan(stage.x + stage.width - 40);
+    expect(box.y).toBeLessThan(top);
+    expect(box.y + box.height).toBeLessThan(vp.height / 2);
+    expect(tips.x + tips.width).toBeLessThanOrEqual(box.x);
+  };
+  await clear(120);
   await page.keyboard.press("f");
   await expect(ds).toBeVisible();
-  const box = await ds.boundingBox();
-  const vp = page.viewportSize()!;
-  expect(box!.x + box!.width).toBeGreaterThan(vp.width - 40);
-  expect(box!.y + box!.height).toBeGreaterThan(vp.height - 80);
+  await clear(40);
 });
 
 test("the human player's card is off the field: in the side panel, and by the clock in drive mode on H", async ({
