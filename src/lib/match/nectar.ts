@@ -9,9 +9,16 @@
  *
  * - it appears at {@link nectarRelease} when its TIP has settled, or, with a robot in the zone
  *   then, once the zone is clear (G427.C: the human does not enter it while a robot is in the zone);
- * - a catch whose wait ends on `NectarIn` (✓) takes the earliest NECTAR that has appeared and is
- *   still in the zone: it rolls in a straight line to the robot's intake mouth (the front of its
- *   frame) and arrives as the wait ends;
+ * - a robot's `CallNectar` asks the human for the next NECTAR: the calls, in the order they run,
+ *   take the NECTARs in the order they appear (the first call NECTAR 1, the second NECTAR 2), and a
+ *   catch takes the NECTAR its robot last called for. A robot that never calls takes the earliest
+ *   NECTAR still in the zone that no other robot called for;
+ * - a catch whose wait ends on `NectarIn` (✓) takes its NECTAR: it rolls in a straight line to the
+ *   robot's intake mouth (the front of its frame) and arrives as the wait ends;
+ * - a NECTAR called for but never caught (the robot skipped its hold, as L-RightUnderHive does on a
+ *   late TIP 1) is still rolled, as the biobuzz simulator's human rolls it: once it is in the zone
+ *   and the caller has come to rest (turned to face the zone), to where the caller's intake mouth
+ *   is then; it stops there and stays;
  * - a catch whose wait ends any other way (✗, its time limit or the endgame guard) sends it only
  *   {@link NECTAR_SHORT} of the way: it stops there and stays, and no later catch takes it;
  * - a caught NECTAR rides in the robot until that robot's next `LaunchOneAimed` that fires, then
@@ -59,10 +66,15 @@ export const NECTAR_FLIGHT_S = 0.5;
 export const NECTAR_HELD_IN = 3;
 /** Seconds between looks at the zone while waiting for a robot to leave it. */
 const ZONE_STEP_S = 0.1;
+/** Seconds between looks at a caller, waiting for it to come to rest. */
+const REST_STEP_S = 0.05;
+/** Longest a caller is watched for coming to rest after its call. */
+const REST_MAX_S = 5;
 /** The last moment a NECTAR may appear: past the 38 s a TIP may take to count as AUTO. */
 const HORIZON_S = 40;
 
 export const CATCH_COMMAND = "CatchNectar";
+export const CALL_COMMAND = "CallNectar";
 export const NECTAR_IN = "NectarIn";
 export const NECTAR_SHOT_COMMAND = "LaunchOneAimed";
 
@@ -83,6 +95,8 @@ export interface NectarTrack {
   appearAt: number;
   /** Where it appears. */
   from: Point;
+  /** The robot whose `CallNectar` asked for it, and when that call ended. */
+  call?: { robot: number; t: number };
   /** Its roll toward a robot's intake: caught at `t1` and `to`, or stopped there. */
   roll?: { t0: number; t1: number; to: Point; robot: number; caught: boolean };
   /** Where it rides once caught. */
@@ -172,6 +186,17 @@ const lerp = (a: Point, b: Point, p: number): Point => ({
   y: a.y + (b.y - a.y) * p,
 });
 
+/** The first moment at or after `t0` the robot stands still (it has turned to face the zone). */
+function restFrom(robot: NectarRobot, t0: number): number {
+  for (let t = t0; t < t0 + REST_MAX_S; t += REST_STEP_S) {
+    const a = robot.poseAt(t);
+    const b = robot.poseAt(t + REST_STEP_S);
+    const turn = Math.abs(((b.heading - a.heading + 540) % 360) - 180);
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 0.05 && turn < 0.5) return t;
+  }
+  return t0 + REST_MAX_S;
+}
+
 /** Every NECTAR of a preview: one per TIP (`tips` in order), with what the robots do with it. */
 export function nectarTracks(
   tips: { settled: number }[],
@@ -202,12 +227,46 @@ export function nectarTracks(
   /** LaunchOneAimed runs already given a NECTAR, by robot. */
   const fired = robots.map(() => new Set<object>());
 
+  // Each CallNectar, in the order they run, asks for the next NECTAR.
+  const calls = robots
+    .flatMap((robot, index) =>
+      robot.preview.actions
+        .filter((a) => a.command === CALL_COMMAND)
+        .map((a) => ({ robot: index, t: a.t1 })),
+    )
+    .sort((a, b) => a.t - b.t);
+  const byAppearance = [...tracks].sort((a, b) => a.appearAt - b.appearAt);
+  calls.forEach((call, i) => {
+    if (byAppearance[i]) byAppearance[i].call = call;
+  });
+  const callsBy = robots.map((_, index) =>
+    calls.filter((c) => c.robot === index),
+  );
+
   for (const { robot: index, wait } of catches) {
     const robot = robots[index];
-    // The earliest NECTAR that is in the zone, untouched, before this wait ends.
-    const track = tracks
-      .filter((t) => !t.roll && t.appearAt < wait.t1 - 1e-9)
-      .sort((a, b) => a.appearAt - b.appearAt)[0];
+    let track: NectarTrack | undefined;
+    if (callsBy[index].length) {
+      // The NECTAR this robot last called for before its hold.
+      track = tracks.find(
+        (t) =>
+          !t.roll &&
+          t.call?.robot === index &&
+          t.call.t <= wait.t0 + 1e-6 &&
+          t.appearAt < wait.t1 - 1e-9 &&
+          !callsBy[index].some((c) => c.t > t.call!.t && c.t <= wait.t0 + 1e-6),
+      );
+    } else {
+      // The earliest NECTAR in the zone, untouched and not called for by another robot, before this wait ends.
+      track = tracks
+        .filter(
+          (t) =>
+            !t.roll &&
+            (!t.call || t.call.robot === index) &&
+            t.appearAt < wait.t1 - 1e-9,
+        )
+        .sort((a, b) => a.appearAt - b.appearAt)[0];
+    }
     if (!track) continue;
     const mouth = intakeMouth(robot, wait.t1);
     const caught = wait.ended === "trigger" && wait.condition === NECTAR_IN;
@@ -253,6 +312,22 @@ export function nectarTracks(
       t1: shot.t1,
       from: turretAxisAt(robot, t0),
       to: { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 },
+    };
+  }
+
+  // A NECTAR called for and never held for: the human rolls it to the caller all the same.
+  for (const track of tracks) {
+    if (track.roll || !track.call) continue;
+    const robot = robots[track.call.robot];
+    const aimAt = restFrom(robot, track.call.t);
+    const to = intakeMouth(robot, aimAt);
+    const t0 = Math.max(track.appearAt, aimAt);
+    track.roll = {
+      t0,
+      t1: t0 + distance(track.from, to) / NECTAR_ROLL_SPEED,
+      to,
+      robot: track.call.robot,
+      caught: false,
     };
   }
   return tracks;
