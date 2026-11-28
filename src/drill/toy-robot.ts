@@ -290,6 +290,35 @@ export class ToyRobotModel {
         ),
       );
 
+    // In 19429's front photo a white centre finger hangs over the intake wheels
+    // from a perforated silver cross member. Keep the opening below it clear.
+    const intakeBridge = box(
+      0.018,
+      0.022,
+      frame - 2 * post,
+      silver,
+      half - 1.1 * IN,
+      STICK_AT.y,
+      0,
+    );
+    g.add(intakeBridge);
+    const holes = new THREE.InstancedMesh(
+      new THREE.CircleGeometry(0.0035, 8),
+      darkSilver,
+      17,
+    );
+    const face = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+    for (let i = 0; i < holes.count; i++) {
+      face.setPosition(0.0091, 0, ((i - 8) * (frame - 3 * post)) / 17);
+      holes.setMatrixAt(i, face);
+    }
+    intakeBridge.add(holes);
+    if (team === 19429) {
+      intakeBridge.add(
+        box(0.025, 0.048, 0.019, toon(C.whiteGuide), 0.012, -0.013, 0),
+      );
+    }
+
     // The tower at the back right, up to the turret: the lane and feeder, behind a clear panel.
     const towerTop = TURRET_AT.top - 1.6 * IN;
     g.add(
