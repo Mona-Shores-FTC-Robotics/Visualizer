@@ -27,6 +27,8 @@ function robot(
     pose?: Pose | ((t: number) => Pose);
     wait?: { t0: number; t1: number; caught: boolean };
     shot?: { t0: number; t1: number; unfired?: true };
+    /** When CallNectar steps run. */
+    calls?: number[];
   } = {},
 ): NectarRobot {
   const pose = opts.pose ?? CATCH_SPOT;
@@ -59,9 +61,17 @@ function robot(
             },
           ]
         : [],
-      actions: shot
-        ? [{ cardId: "shot", command: "LaunchOneAimed", ...shot }]
-        : [],
+      actions: [
+        ...(opts.calls ?? []).map((t, i) => ({
+          cardId: `call-${i}`,
+          command: "CallNectar",
+          t0: t - 0.1,
+          t1: t,
+        })),
+        ...(shot
+          ? [{ cardId: "shot", command: "LaunchOneAimed", ...shot }]
+          : []),
+      ],
     },
   };
 }
@@ -264,6 +274,60 @@ describe("the human player's NECTAR", () => {
     );
     expect(tracks[0].roll).toMatchObject({ robot: 1, t1: 8.6 });
     expect(tracks[1].roll).toMatchObject({ robot: 0, t1: 16.6 });
+  });
+
+  it("a catch takes the NECTAR its robot called for, not one another robot called for", () => {
+    // Biobuzz L-RightUnderHive on a late TIP 1: L calls for NECTAR 1 and skips its hold, then
+    // calls for NECTAR 2 and catches it. R never calls.
+    const at = { x: 40, y: 120, heading: 215 };
+    const l = robot({
+      pose: at,
+      calls: [6.1],
+      wait: { t0: 22, t1: 22.6, caught: true },
+    });
+    l.preview.actions.push({
+      cardId: "call-1",
+      command: "CallNectar",
+      t0: 19,
+      t1: 19.1,
+    });
+    const r = robot({ pose: { x: 60, y: 20, heading: 90 } });
+    const [n1, n2] = nectarTracks([{ settled: 6 }, { settled: 19 }], [r, l]);
+    expect(n1.call).toEqual({ robot: 1, t: 6.1 });
+    expect(n2.call).toEqual({ robot: 1, t: 19.1 });
+    // NECTAR 2 is the one caught at 22.6 and NECTAR 1 is not taken in its place.
+    expect(n2.roll).toMatchObject({ robot: 1, t1: 22.6, caught: true });
+    expect(n1.roll!.caught).toBe(false);
+  });
+
+  it("a NECTAR called for and never held for is rolled to the caller all the same, and stops at its intake", () => {
+    // The robot turns to face the zone after its call (6 to 7 s), then stands.
+    const pose = (t: number): Pose => ({
+      x: 40,
+      y: 120,
+      heading: 300 - 85 * Math.min(1, Math.max(0, t - 6)),
+    });
+    const caller = robot({ pose, calls: [6] });
+    const [track] = nectarTracks([{ settled: 6.5 }], [caller]);
+    const mouth = intakeMouth(caller, 7.5);
+    expect(track.roll!.caught).toBe(false);
+    expect(track.roll!.robot).toBe(0);
+    // Aimed once the caller has turned to face the zone, and never before the NECTAR is there.
+    expect(track.roll!.t0).toBeGreaterThanOrEqual(7 - 1e-6);
+    expect(track.roll!.t0).toBeLessThan(7.2);
+    expect(track.roll!.to.x).toBeCloseTo(mouth.x, 6);
+    expect(track.roll!.to.y).toBeCloseTo(mouth.y, 6);
+    const t1 = track.roll!.t1;
+    expect(t1 - track.roll!.t0).toBeCloseTo(
+      Math.hypot(mouth.x - track.from.x, mouth.y - track.from.y) /
+        NECTAR_ROLL_SPEED,
+      6,
+    );
+    expect(nectarAt(track, (track.roll!.t0 + t1) / 2)!.state).toBe("rolling");
+    expect(nectarAt(track, t1 + 5)).toMatchObject({
+      state: "stopped",
+      x: track.roll!.to.x,
+    });
   });
 
   it("a wait that ended before the NECTAR appeared leaves it in the zone", () => {

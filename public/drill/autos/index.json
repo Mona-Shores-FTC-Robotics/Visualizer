@@ -98,19 +98,19 @@
    "tipsAt": [
     6.3,
     16.76,
-    27.560000000000002
+    26.52
    ],
-   "finishedAt": "2026-11-28T11:49:01.699750+00:00",
-   "commit": "5268eb2aba625e64e822fff639d5e7b1bd7a7794",
-   "branch": "claude/nectar-shared-spots",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46141413397",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/5268eb2aba625e64e822fff639d5e7b1bd7a7794/l-right-under-hive/pair-every-shot-lands",
+   "finishedAt": "2026-11-28T18:29:59.174590+00:00",
+   "commit": "cb244c8d32e2822ba03f545a8aa852705fdd524a",
+   "branch": "claude/confident-gates-m1w6us",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46175823872",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/cb244c8d32e2822ba03f545a8aa852705fdd524a/l-right-under-hive/pair-every-shot-lands",
    "master": {
     "fresh": true,
     "partnerFresh": true,
-    "commit": "fe08b2a806dc390f66ad430797dfe168f38e1a61",
-    "date": "2026-11-28T06:51:54-05:00",
-    "subject": "NECTAR receives at two shared team spots: NECTAR_LEFT_CATCH and NECTAR_RIGHT_CATCH (#802)"
+    "commit": "d9c12877b48d92a211e34779a361682f27552d98",
+    "date": "2026-11-28T08:28:50-05:00",
+    "subject": "L-RightUnderHive: NECTAR 2 turn first, WALL FLOWER volley turret-aimed at NECTAR_RIGHT_CATCH (#809)"
    }
   },
   {
@@ -209,13 +209,13 @@
    "tipsAt": [
     6.3,
     16.76,
-    27.560000000000002
+    26.52
    ],
-   "finishedAt": "2026-11-28T11:49:01.699750+00:00",
-   "commit": "5268eb2aba625e64e822fff639d5e7b1bd7a7794",
-   "branch": "claude/nectar-shared-spots",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46141413397",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/5268eb2aba625e64e822fff639d5e7b1bd7a7794/l-right-under-hive/pair-every-shot-lands",
+   "finishedAt": "2026-11-28T18:29:59.174590+00:00",
+   "commit": "cb244c8d32e2822ba03f545a8aa852705fdd524a",
+   "branch": "claude/confident-gates-m1w6us",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46175823872",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/cb244c8d32e2822ba03f545a8aa852705fdd524a/l-right-under-hive/pair-every-shot-lands",
    "master": {
     "fresh": true,
     "partnerFresh": true,
