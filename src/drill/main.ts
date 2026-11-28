@@ -99,6 +99,7 @@ const prefs = (() => {
       cornerWheelsFitted?: string;
       look?: string;
       labels?: string;
+      muted?: boolean;
     };
   } catch {
     return {};
@@ -121,6 +122,7 @@ function savePrefs() {
         cornerWheelsFitted: wheelSel.value,
         look: lookSel.value,
         labels: labelSel.value,
+        muted,
       }),
     );
   } catch {
@@ -396,8 +398,51 @@ function newSession() {
   });
 }
 
+let muted = prefs.muted ?? false;
+let audio: AudioContext | undefined;
+function soundLabel() {
+  $("sound").textContent =
+    !muted && audio?.state === "running" ? "Mute sound" : "Enable sound";
+}
+function unlockSound() {
+  if (muted || !window.AudioContext) return;
+  audio ??= new AudioContext();
+  audio.onstatechange = soundLabel;
+  if (audio.state !== "running") void audio.resume().catch(soundLabel);
+  soundLabel();
+}
+function cue(hz: number, seconds: number) {
+  if (muted || !audio || audio.state !== "running") return;
+  const tone = audio.createOscillator();
+  const gain = audio.createGain();
+  const now = audio.currentTime;
+  tone.frequency.value = hz;
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(0.1, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
+  tone.connect(gain).connect(audio.destination);
+  tone.onended = () => {
+    tone.disconnect();
+    gain.disconnect();
+  };
+  tone.start(now);
+  tone.stop(now + seconds);
+}
+
 function start() {
   if (!session || session.finished) newSession();
+  if (session.phase === "pre") {
+    if (
+      !muted &&
+      audio?.state === "suspended" &&
+      navigator.userActivation?.isActive
+    )
+      void audio
+        .resume()
+        .then(() => cue(520, 0.22))
+        .catch(soundLabel);
+    else cue(520, 0.22);
+  }
   session.start();
 }
 
@@ -513,7 +558,20 @@ function showPeople() {
 for (const el of [driverIn, operatorIn])
   el.onchange = () => {
     savePeople(driverIn.value, operatorIn.value);
-    showPeople();
+    soundLabel();
+  const activate = (event: Event) => {
+    if (event.target === $("sound") || audio?.state === "running") return;
+    unlockSound();
+  };
+  document.addEventListener("click", activate, true);
+  document.addEventListener("keydown", activate, true);
+  $("sound").onclick = () => {
+    muted = !muted && audio?.state === "running";
+    if (!muted) unlockSound();
+    soundLabel();
+    savePrefs();
+  };
+  showPeople();
   };
 
 /** The team sheet's line: where runs go, and what is waiting to. */
@@ -573,8 +631,16 @@ function showResults(r: RunResult) {
     ${robots}
     ${best && !isBest ? `<p class="dim">Best ${modeName(r.mode)} run on this laptop: ${best.tips} TIPs${best.goalAtS != null ? `, 7th at ${clock(best.goalAtS)}` : ""}, median cycle ${f1(best.medianCycleS ?? NaN)} s.</p>` : ""}
     <p class="dim">${esc(people().driver || "No driver named")}${people().operator ? ` with ${esc(people().operator)} operating` : ""} · <span id="results-sheet">Sending to the team sheet…</span></p>
-    <p><button class="primary" id="again">Run again (Options)</button></p>`;
+    <p><button class="primary" id="again">Run again (Options)</button>
+    <button id="setup-after-run">Back to setup</button></p>`;
   $("results").hidden = false;
+  $("setup-after-run").onclick = () => {
+    newSession();
+    setDrive(false);
+    panelChoice = true;
+    layout();
+    matchSel.focus();
+  };
   $("again").onclick = () => {
     newSession();
     start();
@@ -751,6 +817,7 @@ function padsLine(list: Gamepad[]) {
   };
 }
 
+let nextHudAt = 0;
 let lastFrame = performance.now();
 let padsKey = "";
 let decoder: PadDecoder;
@@ -833,6 +900,9 @@ function frame(now: number) {
     debugAt = now;
     padDebug(list, read);
   }
+  const previousPhase = session.phase;
+  const previousTips = session.totalTips;
+  const previousShots = session.teleops.reduce((n, t) => n + t.launched, 0);
   session.advanceAll(
     dt,
     teams().map((_, k) => ({
@@ -840,6 +910,11 @@ function frame(now: number) {
       operator: padOf(`${k}:operator`),
     })),
   );
+  if (session.phase !== previousPhase)
+    cue(session.finished ? 220 : 660, session.finished ? 0.55 : 0.25);
+  else if (session.totalTips > previousTips) cue(880, 0.25);
+  else if (session.teleops.reduce((n, t) => n + t.launched, 0) > previousShots)
+    cue(330, 0.08);
   if (session.finished && !saved) {
     saved = true;
     showResults(session.result());
@@ -876,8 +951,11 @@ function frame(now: number) {
     true,
     session.replayPieces,
   );
-  hud();
-  layout();
+  if (now >= nextHudAt || previousPhase !== session.phase) {
+    hud();
+    layout();
+    nextHudAt = now + 100;
+  }
   requestAnimationFrame(frame);
 }
 
@@ -989,7 +1067,7 @@ async function main() {
     savePrefs();
   };
   addEventListener("keydown", (e) => {
-    if ((e.target as HTMLElement).closest("select, input")) return;
+    if ((e.target as HTMLElement).closest("select, input, button, a")) return;
     if (e.key === "Enter") start();
     else if (e.key === "r" || e.key === "R") newSession();
     else if (e.key === "c" || e.key === "C") cycleCamera();
