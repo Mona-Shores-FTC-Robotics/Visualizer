@@ -45,12 +45,11 @@ const TURRET_AT = { x: -0.0844, z: 0.06791, top: 0.33 };
 const STICK_AT = { x: 0.15449, y: 0.18462, z: -0.13883 };
 /** The stick's swing out, degrees (biobuzz FlowerStickSubsystem.swingDegrees()). */
 const STICK_OUT_DEG = 162;
-/**
- * The stick's arm, pivot to its top shaft: at 162 degrees out its top shaft lies on the tile, so
- * the arm is the pivot's height over cos(18 degrees).
- */
-const STICK_ARM_M =
-  STICK_AT.y / Math.cos(((180 - STICK_OUT_DEG) * Math.PI) / 180);
+// Stowed shaft centre relative to the hinge, in drill coordinates (metres).
+// Measured from biobuzz cad/advantagescope/Robot_BIOBUZZ/model_1.glb.
+// Recheck these offsets when the team exports a revised FLOWER stick.
+const STICK_SHAFT = { x: -0.107, y: 0.215, z: 0.134, span: 0.312 };
+const STICK_ARM_SPACING_M = 0.294;
 
 /** A three-step ramp: lit, mid, shade, so every surface reads as flat cartoon colour. */
 let ramp: THREE.DataTexture | null = null;
@@ -351,27 +350,32 @@ export class ToyRobotModel {
     lens.rotation.y = Math.PI / 2;
     g.add(lens);
 
-    // The FLOWER stick: an arm from its pivot at the front left, ending in the top shaft that lies
-    // on the tile when it is out. Bright yellow, so a pick reads from across the field.
+    // Both side arms and the transverse shaft travel together about the servo axis.
     this.stick.position.set(STICK_AT.x, STICK_AT.y, STICK_AT.z);
     const stickMat = toon(C.stick);
-    const arm = box(
-      0.8 * IN,
-      STICK_ARM_M,
-      0.8 * IN,
-      stickMat,
-      0,
-      STICK_ARM_M / 2,
-      0,
-    );
+    const { x, y, z, span } = STICK_SHAFT;
+    const length = Math.hypot(x, y);
+    for (const side of [-1, 1]) {
+      const arm = box(
+        0.018,
+        length,
+        0.012,
+        stickMat,
+        x / 2,
+        y / 2,
+        z + (side * STICK_ARM_SPACING_M) / 2,
+      );
+      arm.rotation.z = Math.atan2(-x, y);
+      this.stick.add(arm);
+    }
     const shaft = inked(
-      new THREE.CylinderGeometry(0.45 * IN, 0.45 * IN, 4.0 * IN, 12),
-      stickMat,
+      new THREE.CylinderGeometry(0.004, 0.004, span, 12),
+      silver,
       50,
     );
     shaft.rotation.x = Math.PI / 2;
-    shaft.position.set(0, STICK_ARM_M, 1.6 * IN);
-    this.stick.add(arm, shaft);
+    shaft.position.set(x, y, z);
+    this.stick.add(shaft);
     g.add(this.stick);
 
     this.setTurretDeg(0);
@@ -386,7 +390,7 @@ export class ToyRobotModel {
     this.turret.rotation.y = (deg * Math.PI) / 180;
   }
 
-  /** The FLOWER stick out (162 degrees, its top shaft on the tile) or stowed (upright), or an angle between. */
+  /** The FLOWER stick out (162 degrees, its top shaft on the tile) or stowed (leaning back), or an angle between. */
   setStickOut(out: boolean | number) {
     const deg = typeof out === "number" ? out : out ? STICK_OUT_DEG : 0;
     // Out swings the upright arm forward and down: about the robot's left axis, up toward forward.
