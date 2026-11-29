@@ -38,7 +38,10 @@ The first run that arrives creates a **Runs** tab with a header row.
 
 - Type the **Driver** (and **Operator**, when there is one) at the top of the drill. Each laptop remembers the
   names it has seen and offers them next time.
-- In an alliance run, type both names separated by a comma, for example "Sam, Alex".
+- In an alliance mode, the top bar asks for each robot's people instead: "19429 driver", "20245 driver" (and
+  each robot's operator in the operators mode). Each laptop remembers them by robot. The run is one row whose
+  `driver` is the pair, lower team's driver first ("Cece + Rex"), so the same two teammates always read the
+  same; `operator` likewise in the operators mode.
 - Each finished run is sent as soon as it ends. The results card says whether it went. A run that couldn't go,
   because the laptop was offline or no sheet was set up yet, waits on that laptop and goes with the next run.
 - **Send saved runs to the team sheet** (in the side panel) sends the runs already saved on that laptop,
@@ -51,8 +54,8 @@ The first run that arrives creates a **Runs** tab with a header row.
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | id                              | the run's id: the laptop and the time it finished (a run sent twice is kept once)                                                                                                          |
 | date                            | when the run finished (UTC)                                                                                                                                                                |
-| driver, operator                | as typed on the page                                                                                                                                                                       |
-| robot                           | 20245 or 19429 (both in an alliance run)                                                                                                                                                   |
+| driver, operator                | as typed on the page; an alliance run the pair, lower team's first ("Cece + Rex")                                                                                                          |
+| robot                           | 20245 or 19429; an alliance run both, lower first ("19429 + 20245")                                                                                                                        |
 | players                         | driver only, driver + operator, or an alliance mode                                                                                                                                        |
 | match                           | the 2:00 drill and its opening (for example "2:00 from r-solo (1 TIP, 6 in CELL)"), or a full match and its Auto (with "AUTO ran NECTAR ON: no OFF run" when it had no run for the switch) |
 | field                           | empty, or a match and the opponents' skill                                                                                                                                                 |

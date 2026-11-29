@@ -22,7 +22,10 @@ import {
   loadPeople,
   rowFromRun,
   rowFromStored,
+  rowPeople,
   savePeople,
+  saveRobotPeople,
+  type Who,
   sendRows,
   sheetUrl,
 } from "./stats";
@@ -603,11 +606,29 @@ function cycleTable(x: RobotRunResult) {
     <p class="dim">Pick-ups: ${picks || "–"}</p>`;
 }
 
-/** Who is playing, as typed on this laptop (kept for next time). */
+/**
+ * Who is playing, as typed on this laptop (kept for next time). Solo: the driver and operator. The
+ * alliance modes: each robot's driver (and operator), labelled with its team and kept by team, so
+ * the sheet's row names the pair (stats.rowPeople).
+ */
 const driverIn = $<HTMLInputElement>("driver");
 const operatorIn = $<HTMLInputElement>("operator");
-function people() {
-  return { driver: driverIn.value.trim(), operator: operatorIn.value.trim() };
+const robotIn = [0, 1].map((k) => ({
+  driver: $<HTMLInputElement>(`driver-${k}`),
+  operator: $<HTMLInputElement>(`operator-${k}`),
+}));
+function people(): Who {
+  const who: Who = {
+    driver: driverIn.value.trim(),
+    operator: operatorIn.value.trim(),
+  };
+  if (!alliance()) return who;
+  const robots = teams().map((team, k) => ({
+    team,
+    driver: robotIn[k].driver.value.trim(),
+    operator: hasOperator(k) ? robotIn[k].operator.value.trim() : "",
+  }));
+  return { driver: robots[0].driver, operator: robots[0].operator, robots };
 }
 function showPeople() {
   const p = loadPeople();
@@ -617,11 +638,37 @@ function showPeople() {
     .map((n) => `<option value="${esc(n)}"></option>`)
     .join("");
 }
+/** The name fields for the mode: solo's two, or each alliance robot's, labelled and filled by team. */
+function showPeopleFields() {
+  const all = alliance();
+  $("solo-driver").hidden = all;
+  $("solo-operator").hidden = all;
+  const kept = loadPeople().robots ?? {};
+  const ts = teams();
+  robotIn.forEach((f, k) => {
+    const team = ts[k];
+    const shown = all && team !== undefined;
+    for (const role of ["driver", "operator"] as const) {
+      const on = shown && (role === "driver" || hasOperator(k));
+      f[role].closest("label")!.hidden = !on;
+      if (!on) continue;
+      $(`${role}-${k}-label`).textContent = `${team} ${role}`;
+      f[role].value = kept[team]?.[role] ?? "";
+    }
+  });
+}
 for (const el of [driverIn, operatorIn])
   el.onchange = () => {
     savePeople(driverIn.value, operatorIn.value);
     showPeople();
   };
+robotIn.forEach((f, k) => {
+  for (const el of [f.driver, f.operator])
+    el.onchange = () => {
+      saveRobotPeople(teams()[k], f.driver.value, f.operator.value);
+      showPeople();
+    };
+});
 
 /**
  * Sound: the browser lets a page play only after a click or a key, so the first one anywhere
@@ -662,8 +709,19 @@ function sheetStatus(
     : "Runs go to the team sheet when they finish.";
 }
 
+/** Who played, for the results card: the driver (and operator), or who drove which robot. */
+function whoLine(who: Who): string {
+  const one = (p: { driver: string; operator: string }) =>
+    `${esc(p.driver || "no driver named")}${p.operator ? ` with ${esc(p.operator)} operating` : ""}`;
+  if (who.robots?.length)
+    return who.robots
+      .map((p) => `${esc(TEAM_NAMES[p.team as TeamNumber])}: ${one(p)}`)
+      .join("; ");
+  return who.driver ? one(who) : "No driver named";
+}
+
 function showResults(r: RunResult) {
-  const list = saveRun(summarize(r, people()));
+  const list = saveRun(summarize(r, rowPeople(r, people())));
   void sendRows([rowFromRun(r, people())]).then((res) => {
     sheetStatus(res, "results-sheet");
     sheetStatus(res);
@@ -697,7 +755,7 @@ function showResults(r: RunResult) {
     ${nectarLine}
     ${robots}
     ${best && !isBest ? `<p class="dim">Best ${modeName(r.mode)} run on this laptop: ${best.tips} TIPs${best.goalAtS != null ? `, 7th at ${clock(best.goalAtS)}` : ""}, median cycle ${f1(best.medianCycleS ?? NaN)} s.</p>` : ""}
-    <p class="dim">${esc(people().driver || "No driver named")}${people().operator ? ` with ${esc(people().operator)} operating` : ""} · <span id="results-sheet">Sending to the team sheet…</span></p>
+    <p class="dim">${whoLine(people())} · <span id="results-sheet">Sending to the team sheet…</span></p>
     <p><button class="primary" id="again">Run again (Options)</button>
     <button id="setup-after-run">Back to setup</button></p>`;
   $("results").hidden = false;
@@ -1036,6 +1094,7 @@ function cycleCamera() {
 
 async function main() {
   showPeople();
+  showPeopleFields();
   // Anything that could not go last time goes now.
   void sendRows([]).then((res) => sheetStatus(res));
   $("send-saved").onclick = () => {
@@ -1090,6 +1149,7 @@ async function main() {
     sel.onchange = () => {
       savePrefs();
       padsKey = "";
+      showPeopleFields();
       newSession();
     };
   // The NECTAR switch picks the Autos' runs too: the right traces, then a new session.

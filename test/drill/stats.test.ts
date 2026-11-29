@@ -6,6 +6,9 @@ import {
   outbox,
   rowFromRun,
   rowFromStored,
+  rowPeople,
+  loadPeople,
+  saveRobotPeople,
   sendRows,
   sheetUrl,
   type StatsRow,
@@ -149,6 +152,105 @@ describe("the team sheet", () => {
     expect(sheetUrl(`?stats=${encodeURIComponent(URL)}`, storage)).toBe(URL);
     expect(sheetUrl("", storage)).toBe(URL); // remembered
     expect(sheetUrl("?stats=https://example.com/x", storage)).toBe("");
+  });
+});
+
+describe("an alliance run: one row naming the pair who played it", () => {
+  async function allianceRun() {
+    // 20245 is robot 1 (gamepad 1) here: the pair still reads lower team first.
+    const s = new DrillSession(
+      await rapier(),
+      CONTROLS,
+      [
+        { team: 20245, driverOnly: true },
+        { team: 19429, driverOnly: true },
+      ],
+      "alliance",
+      1,
+    );
+    s.openingAuto = null;
+    s.start();
+    s.advance(121 + SETTLE_MAX_S);
+    return s.result("2026-11-29T22:48:45.816Z");
+  }
+  const who = {
+    driver: "rex",
+    operator: "",
+    robots: [
+      { team: 20245, driver: " rex", operator: "" },
+      { team: 19429, driver: "cece", operator: "" },
+    ],
+  };
+
+  test("driver is the ordered pair, robot the two teams in that order; the rest as one run's row", async () => {
+    const r = await allianceRun();
+    const row = rowFromRun(r, who, "laptop-x");
+    expect(row.driver).toBe("Cece + Rex");
+    expect(row.operator).toBe("");
+    expect(row.robot).toBe("19429 + 20245");
+    expect(row.players).toBe("alliance, drivers");
+    expect(row.id).toBe("laptop-x-2026-11-29T22:48:45.816Z");
+    expect(row.totalTips).toBe(r.tips);
+    expect(row.balls).toBe(r.balls);
+    expect(row.cycles).toBe(r.cycles.length);
+    expect(Object.keys(row).sort()).toEqual([...ROW_COLUMNS].sort());
+  }, 60000);
+
+  test("the operators mode pairs the operators the same way; a robot with no name typed is blank in its place", async () => {
+    const r = await allianceRun();
+    r.mode = "alliance-ops";
+    expect(
+      rowPeople(r, {
+        driver: "",
+        operator: "",
+        robots: [
+          { team: 20245, driver: "sam", operator: "alex" },
+          { team: 19429, driver: "kim", operator: "" },
+        ],
+      }),
+    ).toEqual({ driver: "Kim + Sam", operator: " + Alex" });
+  }, 60000);
+
+  test("saved on the laptop, it resends as the same row", async () => {
+    const r = await allianceRun();
+    const sent = rowFromRun(r, who, "laptop-x");
+    const again = rowFromStored(summarize(r, rowPeople(r, who)), "laptop-x");
+    expect([again.id, again.driver, again.operator, again.robot]).toEqual([
+      sent.id,
+      sent.driver,
+      sent.operator,
+      sent.robot,
+    ]);
+  }, 60000);
+
+  test("a solo run is unchanged: its own driver and operator, its team", async () => {
+    const r = await finishedRun();
+    const row = rowFromRun(
+      r,
+      {
+        driver: "sam",
+        operator: "alex",
+        robots: [{ team: 19429, driver: "x", operator: "y" }],
+      },
+      "laptop-x",
+    );
+    expect([row.driver, row.operator, row.robot]).toEqual([
+      "Sam",
+      "Alex",
+      "20245",
+    ]);
+  }, 60000);
+
+  test("each robot's names are remembered by team", () => {
+    const storage = mem();
+    saveRobotPeople(19429, " Cece ", "", storage);
+    saveRobotPeople(20245, "Rex", "CJ", storage);
+    const p = loadPeople(storage);
+    expect(p.robots).toEqual({
+      19429: { driver: "Cece", operator: "" },
+      20245: { driver: "Rex", operator: "CJ" },
+    });
+    expect(p.names).toEqual(["Rex", "CJ", "Cece"]);
   });
 });
 

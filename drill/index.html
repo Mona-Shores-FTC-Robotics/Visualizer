@@ -91,6 +91,9 @@
         gap: 6px;
         align-items: center;
       }
+      header label[hidden] {
+        display: none;
+      }
       select,
       input,
       button {
@@ -537,7 +540,7 @@
           <option value="19429">Infrared (19429)</option>
         </select></label
       >
-      <label
+      <label id="solo-driver"
         >Driver
         <input
           id="driver"
@@ -546,10 +549,47 @@
           size="10"
           autocomplete="off"
       /></label>
-      <label
+      <label id="solo-operator"
         >Operator
         <input
           id="operator"
+          list="people"
+          placeholder="name"
+          size="10"
+          autocomplete="off"
+      /></label>
+      <!-- The alliance modes: each robot's people, labelled with its team (main.ts showPeopleFields). -->
+      <label class="robot-person" hidden
+        ><span id="driver-0-label"></span>
+        <input
+          id="driver-0"
+          list="people"
+          placeholder="name"
+          size="10"
+          autocomplete="off"
+      /></label>
+      <label class="robot-person" hidden
+        ><span id="operator-0-label"></span>
+        <input
+          id="operator-0"
+          list="people"
+          placeholder="name"
+          size="10"
+          autocomplete="off"
+      /></label>
+      <label class="robot-person" hidden
+        ><span id="driver-1-label"></span>
+        <input
+          id="driver-1"
+          list="people"
+          placeholder="name"
+          size="10"
+          autocomplete="off"
+      /></label>
+      <label class="robot-person" hidden
+        ><span id="operator-1-label"></span>
+        <input
+          id="operator-1"
           list="people"
           placeholder="name"
           size="10"
