@@ -20,8 +20,9 @@ import {
 } from "./history";
 import {
   loadPeople,
-  rowsFromRun,
-  rowsFromStored,
+  rowFromRun,
+  rowFromStored,
+  rowPeople,
   savePeople,
   saveRobotPeople,
   type Who,
@@ -590,7 +591,7 @@ function cycleTable(x: RobotRunResult) {
 /**
  * Who is playing, as typed on this laptop (kept for next time). Solo: the driver and operator. The
  * alliance modes: each robot's driver (and operator), labelled with its team and kept by team, so
- * the sheet credits each driver with their own robot (stats.rowsFromRun).
+ * the sheet's row names the pair (stats.rowPeople).
  */
 const driverIn = $<HTMLInputElement>("driver");
 const operatorIn = $<HTMLInputElement>("operator");
@@ -702,8 +703,8 @@ function whoLine(who: Who): string {
 }
 
 function showResults(r: RunResult) {
-  const list = saveRun(summarize(r, people()));
-  void sendRows(rowsFromRun(r, people())).then((res) => {
+  const list = saveRun(summarize(r, rowPeople(r, people())));
+  void sendRows([rowFromRun(r, people())]).then((res) => {
     sheetStatus(res, "results-sheet");
     sheetStatus(res);
   });
@@ -1080,7 +1081,7 @@ async function main() {
   void sendRows([]).then((res) => sheetStatus(res));
   $("send-saved").onclick = () => {
     $("sheet-status").textContent = "Sending this laptop's saved runs…";
-    void sendRows(loadHistory().flatMap((x) => rowsFromStored(x))).then((res) =>
+    void sendRows(loadHistory().map((x) => rowFromStored(x))).then((res) =>
       sheetStatus(res),
     );
   };

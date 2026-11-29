@@ -121,74 +121,51 @@ export interface Who {
   robots?: RobotPeople[];
 }
 
-/** One robot's own numbers for its row: its balls, cycles and best full pick-up. */
-function robotNumbers(x: {
-  balls: number;
-  cycles: { cycleS: number }[];
-  pickUps: Parameters<typeof fullPickUps>[0];
-}): Pick<
-  StatsRow,
-  "balls" | "cycles" | "bestCycleS" | "medianCycleS" | "bestPickUpS"
-> {
-  const c = x.cycles.map((q) => q.cycleS).sort((a, b) => a - b);
-  const p = fullPickUps(x.pickUps);
+/**
+ * An alliance run's people as one row has them (the Hub, 29 Nov 2026): both robots' drivers as
+ * "<lower team's driver> + <higher team's driver>", so the same pair always reads the same and the
+ * alliance board groups by it; the operators likewise in the operators mode, "" in the drivers-only
+ * mode. Each name through personName. A solo run: its driver and operator.
+ */
+export function rowPeople(
+  r: Pick<RunResult, "mode" | "robots">,
+  who: Who,
+): { driver: string; operator: string } {
+  if (!r.mode.startsWith("alliance") || r.robots.length < 2)
+    return {
+      driver: personName(who.driver),
+      operator: personName(who.operator),
+    };
+  const byTeam = [...r.robots]
+    .map((x) => x.team)
+    .sort((a, b) => a - b)
+    .map(
+      (team) =>
+        who.robots?.find((q) => q.team === team) ?? {
+          driver: "",
+          operator: "",
+        },
+    );
+  const pair = (k: "driver" | "operator") =>
+    byTeam.map((p) => personName(p[k])).join(" + ");
   return {
-    balls: x.balls,
-    cycles: c.length,
-    bestCycleS: r1(c[0]),
-    medianCycleS: r1(c[Math.floor(c.length / 2)]),
-    bestPickUpS: r1(p.length ? Math.min(...p) : null),
+    driver: pair("driver"),
+    operator: r.mode === "alliance-ops" ? pair("operator") : "",
   };
+}
+
+/** The row's robot: its team, or an alliance's two, lower first ("19429 + 20245"). */
+function robotOf(teams: number[], alliance: boolean): string {
+  return (alliance ? [...teams].sort((a, b) => a - b) : teams).join(" + ");
 }
 
 /**
- * A finished run as the sheet's rows. A solo run is one row (rowFromRun). An alliance run is one
- * row per robot (the Hub, 29 Nov 2026), so each driver is credited: that robot's people, its team
- * alone and its own balls, cycles and pick-up; the TIPs and the rest are the alliance's, on both.
- * Each row's id is the run's plus "-<team>", so a resend is still kept once.
+ * A finished run as a sheet row: robot 1's cycles, every robot's balls. An alliance run is one row
+ * too, its people the pair of teammates (rowPeople).
  */
-export function rowsFromRun(
-  r: RunResult,
-  who: Who,
-  laptop = laptopId(),
-): StatsRow[] {
-  const base = rowFromRun(r, who, laptop);
-  if (!r.mode.startsWith("alliance") || r.robots.length < 2) return [base];
-  return r.robots.map((x) => ({
-    ...base,
-    ...robotRow(base.id, x.team, peopleFor(who, x.team)),
-    ...robotNumbers(x),
-  }));
-}
-
-/** A robot's people in `who`: its own, else nobody. */
-function peopleFor(
-  who: Who,
-  team: number,
-): { driver: string; operator: string } {
-  return (
-    who.robots?.find((q) => q.team === team) ?? { driver: "", operator: "" }
-  );
-}
-
-/** The fields an alliance row has of its own: id, people, robot. */
-function robotRow(
-  runRowId: string,
-  team: number,
-  p: { driver?: string; operator?: string },
-): Pick<StatsRow, "id" | "driver" | "operator" | "robot"> {
-  return {
-    id: `${runRowId}-${team}`,
-    driver: personName(p.driver ?? ""),
-    operator: personName(p.operator ?? ""),
-    robot: String(team),
-  };
-}
-
-/** A finished run as one sheet row: robot 1's cycles, every robot's balls (rowsFromRun splits an alliance). */
 export function rowFromRun(
   r: RunResult,
-  who: { driver: string; operator: string },
+  who: Who,
   laptop = laptopId(),
 ): StatsRow {
   const c = r.cycles.map((x) => x.cycleS).sort((a, b) => a - b);
@@ -199,9 +176,11 @@ export function rowFromRun(
   return {
     id: runId(r.date, laptop),
     date: r.date,
-    driver: personName(who.driver),
-    operator: personName(who.operator),
-    robot: r.robots.map((x) => x.team).join(" + "),
+    ...rowPeople(r, who),
+    robot: robotOf(
+      r.robots.map((x) => x.team),
+      r.mode.startsWith("alliance"),
+    ),
     players: PLAYERS[r.mode] ?? r.mode,
     match: r.auto
       ? `full match: ${r.auto.name}${autoFellBack(r) ? ` (AUTO ran NECTAR ${r.auto.nectar}: no ${nectarOf(r)} run)` : ""}`
@@ -256,24 +235,6 @@ export function intakeWords(
   return nectarOf(r) === "OFF" ? "POLLEN only" : "colour gate";
 }
 
-/**
- * A run saved on this laptop as the sheet's rows: an alliance run that kept each robot's people and
- * numbers (`robots`) is one row per robot, as rowsFromRun sent it (same ids); any other, one row.
- */
-export function rowsFromStored(s: StoredRun, laptop = laptopId()): StatsRow[] {
-  const base = rowFromStored(s, laptop);
-  if (!s.robots?.length) return [base];
-  return s.robots.map((x) => ({
-    ...base,
-    ...robotRow(base.id, x.team, x),
-    balls: x.balls,
-    cycles: x.cycles,
-    bestCycleS: r1(x.bestCycleS),
-    medianCycleS: r1(x.medianCycleS),
-    bestPickUpS: r1(x.bestPickUpS),
-  }));
-}
-
 /** A run saved on this laptop before names were asked: a row with what it kept. */
 export function rowFromStored(s: StoredRun, laptop = laptopId()): StatsRow {
   return {
@@ -281,7 +242,7 @@ export function rowFromStored(s: StoredRun, laptop = laptopId()): StatsRow {
     date: s.date,
     driver: personName(s.driver ?? ""),
     operator: personName(s.operator ?? ""),
-    robot: (s.teams ?? [s.team]).join(" + "),
+    robot: robotOf(s.teams ?? [s.team], s.mode.startsWith("alliance")),
     players: PLAYERS[s.mode] ?? s.mode,
     match: s.auto ? `full match: ${s.auto}` : "2:00",
     field: "",
