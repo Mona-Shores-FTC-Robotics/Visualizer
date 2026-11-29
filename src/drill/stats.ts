@@ -94,6 +94,19 @@ const PLAYERS: Record<string, string> = {
   "alliance-ops": "alliance, drivers + operators",
 };
 
+/**
+ * A name as the sheet keeps it: spaces trimmed and squeezed, each word capitalised, so "carter"
+ * and "Carter " are one driver on the leaderboard.
+ */
+export function personName(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 /** A finished run as a sheet row. */
 export function rowFromRun(
   r: RunResult,
@@ -108,8 +121,8 @@ export function rowFromRun(
   return {
     id: runId(r.date, laptop),
     date: r.date,
-    driver: who.driver.trim(),
-    operator: who.operator.trim(),
+    driver: personName(who.driver),
+    operator: personName(who.operator),
     robot: r.robots.map((x) => x.team).join(" + "),
     players: PLAYERS[r.mode] ?? r.mode,
     match: r.auto
@@ -146,8 +159,8 @@ export function rowFromStored(s: StoredRun, laptop = laptopId()): StatsRow {
   return {
     id: runId(s.date, laptop),
     date: s.date,
-    driver: s.driver ?? "",
-    operator: s.operator ?? "",
+    driver: personName(s.driver ?? ""),
+    operator: personName(s.operator ?? ""),
     robot: (s.teams ?? [s.team]).join(" + "),
     players: PLAYERS[s.mode] ?? s.mode,
     match: s.auto ? `full match: ${s.auto}` : "2:00",

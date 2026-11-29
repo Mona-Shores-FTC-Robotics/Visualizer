@@ -577,12 +577,22 @@ export class TeleOp {
     // Square's volley has waited for speed and settle itself (SpotVolley): only the firing arc
     // (and the NECTAR hold) gates it, as on the robot.
     const spotFeed = !fireHeld && this.spotStep.feed;
+    // No shot from under a HIVE: launching up into it from beneath is illegal, and in the drill it
+    // tipped CELLs that no shot went into (mentor, 29 Nov 2026). The robot holds its load there.
+    const underHive = underAnyHive(aim.ox, aim.oz);
+    if (underHive && (fireHeld || spotFeed) && now >= this.noteUntil)
+      this.say("No shots from under the HIVE", now);
     const circleOpen =
-      fireHeld && now >= this.readyAt && aimed && arcOk && arcTurnDone;
+      fireHeld &&
+      now >= this.readyAt &&
+      aimed &&
+      arcOk &&
+      arcTurnDone &&
+      !underHive;
     if (!this.gate) {
       if (
         !suspect &&
-        (circleOpen || (spotFeed && arcOk)) &&
+        (circleOpen || (spotFeed && arcOk && !underHive)) &&
         sim.carried.length > 0 &&
         !this.routine
       ) {
@@ -596,7 +606,7 @@ export class TeleOp {
         this.emptySince = Infinity;
       }
     } else {
-      if (!fireHeld && !spotFeed) this.gate = false;
+      if ((!fireHeld && !spotFeed) || underHive) this.gate = false;
       else if (spotFeed && !arcOk)
         this.gate = false; // the arc also stops a feed already going
       else if (now >= this.nextShotAt && sim.carried.length > 0) {
@@ -1169,4 +1179,21 @@ export function raisedMouth(
     y: HIVE.pivotY + ly * c - lz * s,
     z: ly * s + lz * c,
   };
+}
+
+/** How far past the HIVE's CELLs the launcher still counts as under it, metres (2 in). */
+export const UNDER_HIVE_MARGIN_M = 2 * 0.0254;
+
+/**
+ * Whether a point on the floor (the launcher's, in the drill's world x/z, metres) is under either
+ * HIVE: inside the CELLs' width about its axle line and their reach either side of the axle, with
+ * `UNDER_HIVE_MARGIN_M` round it (HIVE in sim/src/sim/config.ts).
+ */
+export function underAnyHive(x: number, z: number): boolean {
+  const m = UNDER_HIVE_MARGIN_M;
+  return (["red", "blue"] as const).some(
+    (a) =>
+      Math.abs(x - HIVE.pivotX[a]) < HIVE.cellHalfWidth + m &&
+      Math.abs(z) < HIVE.cellMouth + m,
+  );
 }

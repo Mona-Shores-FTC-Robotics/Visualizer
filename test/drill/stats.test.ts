@@ -10,6 +10,7 @@ import {
   sheetUrl,
   type StatsRow,
   TEAM_SHEET_URL,
+  personName,
 } from "../../src/drill/stats";
 import { CONTROLS, rapier } from "./helpers";
 
@@ -148,5 +149,14 @@ describe("the team sheet", () => {
     expect(sheetUrl(`?stats=${encodeURIComponent(URL)}`, storage)).toBe(URL);
     expect(sheetUrl("", storage)).toBe(URL); // remembered
     expect(sheetUrl("?stats=https://example.com/x", storage)).toBe("");
+  });
+});
+
+describe("personName", () => {
+  test("one spelling per person", () => {
+    expect(personName("carter")).toBe("Carter");
+    expect(personName("  Carter ")).toBe("Carter");
+    expect(personName("mary  jo")).toBe("Mary Jo");
+    expect(personName("")).toBe("");
   });
 });
