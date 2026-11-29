@@ -28,6 +28,7 @@ import {
   startPose,
   cornerPartnerPose,
   type AutoTrace,
+  type NectarSwitch,
 } from "./fullMatch";
 import {
   HUMAN_PLAYERS,
@@ -137,12 +138,21 @@ export interface RunResult {
   openingAuto?: string;
   /** Our robots rejected every NECTAR (POLLEN only, DrillSession.pollenOnly). */
   pollenOnly?: boolean;
+  /** The NECTAR switch (DrillSession.nectar): OFF is pollenOnly. Older runs have none. */
+  nectar?: NectarSwitch;
   /** Our robots had the corner wheels (DrillSession.cornerWheels; on by default since 26 Nov 2026). */
   cornerWheels?: boolean;
   /** POLLEN in our raised CELL at the opening (the 1-TIP opening's ONE_TIP_CELL), with openingAuto. */
   openingCell?: number;
   /** A full match: the Auto played before TeleOp and its TIPs; absent for the 2:00 drill. */
-  auto?: { name: string; tips: number; design: string | null; seed: number };
+  auto?: {
+    name: string;
+    tips: number;
+    design: string | null;
+    seed: number;
+    /** The NECTAR switch the AUTO's run stands for (AutoTrace.nectar): null, an Auto without the row. */
+    nectar?: NectarSwitch | null;
+  };
   robots: RobotRunResult[];
 }
 
@@ -349,6 +359,18 @@ export class DrillSession {
   }
   set pollenOnly(on: boolean) {
     for (const t of this.teleops) t.rejectAllNectar = on;
+  }
+
+  /**
+   * The NECTAR switch as the TeleOp has it, as biobuzz's handoff carries the INIT menu's NECTAR row
+   * (`ColorSensorSubsystem.keepOwnNectar`): OFF is POLLEN only (pollenOnly), ON the colour gate. The
+   * AUTO's run for it is the page's to pick (fullMatch.nectarTraceFile).
+   */
+  get nectar(): NectarSwitch {
+    return this.pollenOnly ? "OFF" : "ON";
+  }
+  set nectar(n: NectarSwitch) {
+    this.pollenOnly = n === "OFF";
   }
 
   /** Corner wheels on our robots' intakes (TeleOp.cornerWheels). On by default: both robots have them. */
@@ -718,6 +740,7 @@ export class DrillSession {
         ? { openingTips: this.openingTips }
         : {}),
       ...(this.pollenOnly ? { pollenOnly: true } : {}),
+      nectar: this.nectar,
       ...(this.cornerWheels ? { cornerWheels: true } : {}),
       ...(!this.playback && this.openingAuto
         ? { openingAuto: this.openingAuto.auto, openingCell: this.openingCell }
@@ -729,6 +752,9 @@ export class DrillSession {
               tips: this.playback.trace.autoTips,
               design: this.playback.trace.design,
               seed: this.playback.trace.seed,
+              ...(this.playback.trace.nectar !== undefined
+                ? { nectar: this.playback.trace.nectar }
+                : {}),
             },
           }
         : {}),

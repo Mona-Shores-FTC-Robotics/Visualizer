@@ -614,6 +614,14 @@
             </option>
           </select></label
         >
+        <label
+          title="As the Auto's INIT menu row. OFF (the default): the Auto's POLLEN-only run, no NECTAR roll; TeleOp rejects every NECTAR. ON: the Auto as drawn; TeleOp keeps our NECTAR (colour gate)."
+          >NECTAR
+          <select id="nectar">
+            <option value="off">OFF (POLLEN only)</option>
+            <option value="on">ON (our NECTAR, as drawn)</option>
+          </select></label
+        >
         <p id="match-info" class="note" hidden></p>
         <label
           >Opening
@@ -646,13 +654,6 @@
           <select id="robot-look">
             <option value="toy">Toy (as it looks in match video)</option>
             <option value="cad">CAD</option>
-          </select></label
-        >
-        <label
-          >Intake
-          <select id="nectar">
-            <option value="pollen">POLLEN only: reject every NECTAR</option>
-            <option value="ours">POLLEN and our NECTAR (colour gate)</option>
           </select></label
         >
         <label
@@ -699,7 +700,7 @@
           <select id="tip-timing"></select
         ></label>
         <label
-          >NECTAR
+          >Human player's NECTAR
           <select id="human-player"></select
         ></label>
         <label
