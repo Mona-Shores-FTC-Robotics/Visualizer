@@ -320,7 +320,7 @@ export class DrillView {
         ? new ToyRobotModel(team, alliance, frame)
         : null;
     // Ours: the corner wheels, the same on the toy and the CAD (whose model predates them).
-    const corners = team > 0 ? new CornerWheelMeshes() : null;
+    const corners = team > 0 ? new CornerWheelMeshes(team) : null;
     if (corners) group.add(corners.group);
     if (toy) {
       group.add(toy.group);

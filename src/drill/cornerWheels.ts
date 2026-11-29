@@ -1,6 +1,6 @@
 /**
  * The corner wheels, as both robots have them (biobuzz `CornerWheelSubsystem`, doc/corner-wheels.md;
- * mentor, 26 Nov 2026, after robot testing: they "worked very, very well"). At each front corner of
+ * mentor, 26 Nov 2026, after robot testing: they "worked very, very well"). On 20245, at each front corner of
  * the intake, a 3.5 in SWYFT Intake Wheel stands upright on a 1/2 in hex axle that points forward,
  * its servo behind it, and its bottom edge sweeps inward: a POLLEN at the robot's corner, or pinned
  * against a wall there, is raked into the intake mouth.
@@ -92,7 +92,9 @@ export class CornerWheelMeshes {
   private wheels: { spin: THREE.Group; inward: number }[] = [];
   private angle = 0;
 
-  constructor() {
+  constructor(team: number) {
+    // biobuzz 2a08ff6: 19429 ran flat take 2c mounts. Only their orientation is confirmed.
+    const flat = team === 19429;
     const IN = 0.0254,
       r = (CORNER_WHEEL_DIAMETER_IN / 2) * IN,
       w = CORNER_WHEEL_WIDTH_IN * IN;
@@ -114,6 +116,8 @@ export class CornerWheelMeshes {
         CORNER_WHEEL_CENTRE_Z_IN * IN,
         -y * IN,
       );
+      // Turn the assembly so the servo sits above the wheel and its axle points down.
+      if (flat) mount.rotation.z = -Math.PI / 2;
       const spin = new THREE.Group();
       // The rim: a ring about the axle (local x).
       const rim = new THREE.Mesh(
@@ -163,7 +167,9 @@ export class CornerWheelMeshes {
       this.group.add(mount);
       // Inward at the bottom: the left wheel's bottom moves toward the centre (+z here), which is a
       // negative turn about +x; the right wheel's the other way.
-      this.wheels.push({ spin, inward: y > 0 ? -1 : 1 });
+      const uprightTurn = y > 0 ? -1 : 1;
+      // A flat wheel rakes at its front edge instead of its bottom edge.
+      this.wheels.push({ spin, inward: flat ? -uprightTurn : uprightTurn });
     }
   }
 
