@@ -6,6 +6,10 @@ import {
   outbox,
   rowFromRun,
   rowFromStored,
+  rowsFromRun,
+  rowsFromStored,
+  loadPeople,
+  saveRobotPeople,
   sendRows,
   sheetUrl,
   type StatsRow,
@@ -149,6 +153,129 @@ describe("the team sheet", () => {
     expect(sheetUrl(`?stats=${encodeURIComponent(URL)}`, storage)).toBe(URL);
     expect(sheetUrl("", storage)).toBe(URL); // remembered
     expect(sheetUrl("?stats=https://example.com/x", storage)).toBe("");
+  });
+});
+
+describe("an alliance run: one row per robot, each with its own people", () => {
+  async function allianceRun() {
+    const s = new DrillSession(
+      await rapier(),
+      CONTROLS,
+      [
+        { team: 19429, driverOnly: true },
+        { team: 20245, driverOnly: true },
+      ],
+      "alliance",
+      1,
+    );
+    s.openingAuto = null;
+    s.start();
+    s.advance(121 + SETTLE_MAX_S);
+    const r = s.result("2026-11-29T22:48:45.816Z");
+    // Give each robot numbers of its own, as two drivers' runs have.
+    r.robots[0].balls = 30;
+    r.robots[1].balls = 37;
+    r.robots[0].cycles = [{ cycleS: 9 }, { cycleS: 7 }] as never;
+    r.robots[1].cycles = [
+      { cycleS: 6 },
+      { cycleS: 8 },
+      { cycleS: 10 },
+    ] as never;
+    r.balls = 67;
+    return r;
+  }
+  const who = {
+    driver: "cece",
+    operator: "",
+    robots: [
+      { team: 19429, driver: "cece", operator: "" },
+      { team: 20245, driver: " rex", operator: "" },
+    ],
+  };
+
+  test("two rows: that robot's driver, team, balls and cycles; the alliance's TIPs on both", async () => {
+    const r = await allianceRun();
+    const rows = rowsFromRun(r, who, "laptop-x");
+    expect(rows).toHaveLength(2);
+    const [a, b] = rows;
+    expect([a.driver, b.driver]).toEqual(["Cece", "Rex"]);
+    expect([a.operator, b.operator]).toEqual(["", ""]);
+    expect([a.robot, b.robot]).toEqual(["19429", "20245"]);
+    expect([a.id, b.id]).toEqual([
+      "laptop-x-2026-11-29T22:48:45.816Z-19429",
+      "laptop-x-2026-11-29T22:48:45.816Z-20245",
+    ]);
+    for (const row of rows) {
+      expect(row.players).toBe("alliance, drivers");
+      expect(row.totalTips).toBe(r.tips);
+      expect(row.teleopTips).toBe(r.tips);
+      expect(row.reached7).toBe("no");
+      expect(Object.keys(row).sort()).toEqual([...ROW_COLUMNS].sort());
+    }
+    expect([a.balls, b.balls]).toEqual([30, 37]);
+    expect([a.cycles, b.cycles]).toEqual([2, 3]);
+    expect([a.bestCycleS, b.bestCycleS]).toEqual([7, 6]);
+    expect([a.medianCycleS, b.medianCycleS]).toEqual([9, 8]);
+  }, 60000);
+
+  test("the operators mode credits each robot's operator; a robot with no name typed sends blank", async () => {
+    const r = await allianceRun();
+    r.mode = "alliance-ops";
+    const rows = rowsFromRun(
+      r,
+      {
+        driver: "Sam",
+        operator: "Alex",
+        robots: [{ team: 19429, driver: "Sam", operator: "Alex" }],
+      },
+      "laptop-x",
+    );
+    expect(rows.map((x) => [x.driver, x.operator])).toEqual([
+      ["Sam", "Alex"],
+      ["", ""],
+    ]);
+    expect(rows[0].players).toBe("alliance, drivers + operators");
+  }, 60000);
+
+  test("saved on the laptop, it resends as the same two rows; a run saved before stays one row", async () => {
+    const r = await allianceRun();
+    const sent = rowsFromRun(r, who, "laptop-x");
+    const saved = rowsFromStored(summarize(r, who), "laptop-x");
+    expect(saved.map((x) => x.id)).toEqual(sent.map((x) => x.id));
+    expect(saved.map((x) => [x.driver, x.robot, x.balls, x.cycles])).toEqual(
+      sent.map((x) => [x.driver, x.robot, x.balls, x.cycles]),
+    );
+    const before = summarize(r, { driver: "Cece", operator: "Rex" });
+    delete before.robots;
+    const old = rowsFromStored(before, "laptop-x");
+    expect(old).toHaveLength(1);
+    expect(old[0].robot).toBe("19429 + 20245");
+    expect(old[0].id).toBe("laptop-x-2026-11-29T22:48:45.816Z");
+  }, 60000);
+
+  test("a solo run is still one row, as before", async () => {
+    const r = await finishedRun();
+    const rows = rowsFromRun(
+      r,
+      { driver: "Sam", operator: "Alex" },
+      "laptop-x",
+    );
+    expect(rows).toEqual([
+      rowFromRun(r, { driver: "Sam", operator: "Alex" }, "laptop-x"),
+    ]);
+    expect(rowsFromStored(summarize(r), "laptop-x")).toHaveLength(1);
+  }, 60000);
+
+  test("each robot's names are remembered by team", () => {
+    const storage = mem();
+    saveRobotPeople(19429, " Cece ", "", storage);
+    saveRobotPeople(20245, "Rex", "CJ", storage);
+    const p = loadPeople(storage);
+    expect(p.robots).toEqual({
+      19429: { driver: "Cece", operator: "" },
+      20245: { driver: "Rex", operator: "CJ" },
+    });
+    expect(p.names).toEqual(["Rex", "CJ", "Cece"]);
   });
 });
 

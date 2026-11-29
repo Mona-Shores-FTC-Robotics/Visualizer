@@ -107,7 +107,85 @@ export function personName(name: string): string {
     .join(" ");
 }
 
-/** A finished run as a sheet row. */
+/** Who played one robot of an alliance run, by its team. */
+export interface RobotPeople {
+  team: number;
+  driver: string;
+  operator: string;
+}
+
+/** Who played a run: the driver and operator, and in an alliance run each robot's (`robots`). */
+export interface Who {
+  driver: string;
+  operator: string;
+  robots?: RobotPeople[];
+}
+
+/** One robot's own numbers for its row: its balls, cycles and best full pick-up. */
+function robotNumbers(x: {
+  balls: number;
+  cycles: { cycleS: number }[];
+  pickUps: Parameters<typeof fullPickUps>[0];
+}): Pick<
+  StatsRow,
+  "balls" | "cycles" | "bestCycleS" | "medianCycleS" | "bestPickUpS"
+> {
+  const c = x.cycles.map((q) => q.cycleS).sort((a, b) => a - b);
+  const p = fullPickUps(x.pickUps);
+  return {
+    balls: x.balls,
+    cycles: c.length,
+    bestCycleS: r1(c[0]),
+    medianCycleS: r1(c[Math.floor(c.length / 2)]),
+    bestPickUpS: r1(p.length ? Math.min(...p) : null),
+  };
+}
+
+/**
+ * A finished run as the sheet's rows. A solo run is one row (rowFromRun). An alliance run is one
+ * row per robot (the Hub, 29 Nov 2026), so each driver is credited: that robot's people, its team
+ * alone and its own balls, cycles and pick-up; the TIPs and the rest are the alliance's, on both.
+ * Each row's id is the run's plus "-<team>", so a resend is still kept once.
+ */
+export function rowsFromRun(
+  r: RunResult,
+  who: Who,
+  laptop = laptopId(),
+): StatsRow[] {
+  const base = rowFromRun(r, who, laptop);
+  if (!r.mode.startsWith("alliance") || r.robots.length < 2) return [base];
+  return r.robots.map((x) => ({
+    ...base,
+    ...robotRow(base.id, x.team, peopleFor(who, x.team)),
+    ...robotNumbers(x),
+  }));
+}
+
+/** A robot's people in `who`: its own, else nobody. */
+function peopleFor(
+  who: Who,
+  team: number,
+): { driver: string; operator: string } {
+  return (
+    who.robots?.find((q) => q.team === team) ?? { driver: "", operator: "" }
+  );
+}
+
+/** The fields an alliance row has of its own: id, people, robot. */
+function robotRow(
+  runRowId: string,
+  team: number,
+  p: { driver?: string; operator?: string },
+): Pick<StatsRow, "id" | "driver" | "operator" | "robot"> {
+  return {
+    id: `${runRowId}-${team}`,
+    driver: personName(p.driver ?? ""),
+    operator: personName(p.operator ?? ""),
+    robot: String(team),
+  };
+}
+
+/** A finished run as one sheet row: robot 1's cycles, every robot's balls (rowsFromRun splits an alliance). */
 export function rowFromRun(
   r: RunResult,
   who: { driver: string; operator: string },
@@ -176,6 +254,24 @@ export function intakeWords(
   r: Pick<RunResult, "nectar" | "pollenOnly">,
 ): string {
   return nectarOf(r) === "OFF" ? "POLLEN only" : "colour gate";
+}
+
+/**
+ * A run saved on this laptop as the sheet's rows: an alliance run that kept each robot's people and
+ * numbers (`robots`) is one row per robot, as rowsFromRun sent it (same ids); any other, one row.
+ */
+export function rowsFromStored(s: StoredRun, laptop = laptopId()): StatsRow[] {
+  const base = rowFromStored(s, laptop);
+  if (!s.robots?.length) return [base];
+  return s.robots.map((x) => ({
+    ...base,
+    ...robotRow(base.id, x.team, x),
+    balls: x.balls,
+    cycles: x.cycles,
+    bestCycleS: r1(x.bestCycleS),
+    medianCycleS: r1(x.medianCycleS),
+    bestPickUpS: r1(x.bestPickUpS),
+  }));
 }
 
 /** A run saved on this laptop before names were asked: a row with what it kept. */
@@ -259,26 +355,58 @@ export function sheetUrl(
   return /^https:\/\/script\.google(usercontent)?\.com\//.test(url) ? url : "";
 }
 
-/** The names typed on this laptop, most recent first, and the last driver and operator. */
+/**
+ * The names typed on this laptop, most recent first, the last driver and operator, and for the
+ * alliance modes each robot's (by team).
+ */
 export interface People {
   names: string[];
   driver: string;
   operator: string;
+  robots?: Record<string, { driver: string; operator: string }>;
 }
 export function loadPeople(s = store()): People {
   return read<People>(PEOPLE_KEY, { names: [], driver: "", operator: "" }, s);
 }
 export function savePeople(driver: string, operator: string, s = store()) {
   const p = loadPeople(s);
-  const names = [driver, operator, ...p.names]
+  write(
+    PEOPLE_KEY,
+    {
+      ...p,
+      names: withNames(p.names, driver, operator),
+      driver: driver.trim(),
+      operator: operator.trim(),
+    },
+    s,
+  );
+}
+/** An alliance robot's driver and operator, remembered by team. */
+export function saveRobotPeople(
+  team: number,
+  driver: string,
+  operator: string,
+  s = store(),
+) {
+  const p = loadPeople(s);
+  write(
+    PEOPLE_KEY,
+    {
+      ...p,
+      names: withNames(p.names, driver, operator),
+      robots: {
+        ...p.robots,
+        [team]: { driver: driver.trim(), operator: operator.trim() },
+      },
+    },
+    s,
+  );
+}
+function withNames(names: string[], ...added: string[]): string[] {
+  return [...added, ...names]
     .map((n) => n.trim())
     .filter((n, i, all) => n && all.indexOf(n) === i)
     .slice(0, 20);
-  write(
-    PEOPLE_KEY,
-    { names, driver: driver.trim(), operator: operator.trim() },
-    s,
-  );
 }
 
 /** Ids already sent from this laptop. */

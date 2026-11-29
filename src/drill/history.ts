@@ -28,12 +28,33 @@ export interface StoredRun {
   /** Who drove (and operated), as typed on the page; missing on runs from before names were asked. */
   driver?: string;
   operator?: string;
+  /**
+   * An alliance run (from 29 Nov 2026): each robot's people and own numbers, so it goes to the team
+   * sheet as one row per robot (stats.rowsFromStored).
+   */
+  robots?: StoredRobot[];
+}
+
+export interface StoredRobot {
+  team: number;
+  driver?: string;
+  operator?: string;
+  balls: number;
+  cycles: number;
+  bestCycleS: number | null;
+  medianCycleS: number | null;
+  bestPickUpS: number | null;
 }
 
 export function summarize(
   r: RunResult,
-  who: { driver?: string; operator?: string } = {},
+  who: {
+    driver?: string;
+    operator?: string;
+    robots?: { team: number; driver: string; operator: string }[];
+  } = {},
 ): StoredRun {
+  const alliance = r.mode.startsWith("alliance") && r.robots.length > 1;
   const c = r.cycles.map((x) => x.cycleS).sort((a, b) => a - b);
   // Full pick-ups only (readout.ts fullPickUps): one that fired short never sets the best.
   const p = fullPickUps(r.pickUps);
@@ -53,6 +74,25 @@ export function summarize(
     bestPickUpS: p.length ? Math.min(...p) : null,
     ...(who.driver ? { driver: who.driver } : {}),
     ...(who.operator ? { operator: who.operator } : {}),
+    ...(alliance
+      ? {
+          robots: r.robots.map((x) => {
+            const p = who.robots?.find((q) => q.team === x.team);
+            const xc = x.cycles.map((q) => q.cycleS).sort((a, b) => a - b);
+            const xp = fullPickUps(x.pickUps);
+            return {
+              team: x.team,
+              ...(p?.driver ? { driver: p.driver } : {}),
+              ...(p?.operator ? { operator: p.operator } : {}),
+              balls: x.balls,
+              cycles: xc.length,
+              bestCycleS: xc.length ? xc[0] : null,
+              medianCycleS: xc.length ? xc[Math.floor(xc.length / 2)] : null,
+              bestPickUpS: xp.length ? Math.min(...xp) : null,
+            };
+          }),
+        }
+      : {}),
   };
 }
 
