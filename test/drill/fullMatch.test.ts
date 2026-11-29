@@ -148,6 +148,7 @@ describe("Full Match", () => {
       tips: t.autoTips,
       design: t.design,
       seed: t.seed,
+      nectar: "ON",
     });
     expect(r.tips).toBe(0); // TeleOp's
     expect(s.totalTips).toBe(t.autoTips);

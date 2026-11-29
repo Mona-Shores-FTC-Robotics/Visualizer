@@ -18,6 +18,16 @@ partner (the R half's run carries both robots; the L half of RightUnderHive has 
 so it is read from the R half's, following the partner robot). R-Solo plays alone. An Auto whose
 master version has no run yet keeps its newest run, marked stale with the master change since.
 
+NECTAR (biobuzz 36c461f70, AutoOption.NECTAR): the INIT menu of an Auto that uses a NECTAR command
+(CallNectar, CatchNectar, LaunchOneAimed) has a NECTAR row, OFF (the default: POLLEN only) or ON (as
+drawn). Each sim request has a "NECTAR OFF" entry ("picks"/"partnerPicks" {"NECTAR": "OFF"}) beside
+its default ones (ON). For an Auto whose pair has the row (its own or its partner's), two traces:
+<auto>.json from the default entries (NECTAR ON, as before) and <auto>--nectar-off.json from the
+NECTAR OFF entry, by the same rules (R-Solo's NECTAR OFF entry has a stand-in partner beside it:
+there is no NECTAR OFF run of it alone, so that one plays, partner and all). index.json says, per
+Auto, whether it and its partner have the row and what the OFF trace is (null: none could be built;
+the drill then plays the ON one and says so). An Auto whose pair has no row has one trace for both.
+
 Standard library only; it fetches biobuzz with git (a blob-less clone; blobs come as read).
 
 What a file carries, read from the AutoSim log (the same log AdvantageScope opens):
@@ -51,6 +61,8 @@ RESULTS = 'sim-results'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'public', 'drill', 'autos')
 HZ = 10
 AUTO_S, TRANSITION_S = 30.0, 8.0
+NECTAR_COMMANDS = ('CallNectar', 'CatchNectar', 'LaunchOneAimed')  # biobuzz AutoOption.NECTAR_COMMANDS
+OFF_SUFFIX = '--nectar-off'
 C_M = 72 * 0.0254  # the field's centre, metres from the red audience corner
 
 
@@ -164,11 +176,17 @@ def partner_of(auto, pairs):
     return None
 
 
-def candidates(bb, auto, partner):
+def uses_nectar(pp_text):
+    """Whether an Auto's .pp uses a NECTAR command, so its INIT menu has the NECTAR row (AutoOption.withNectar)."""
+    return any(c in pp_text for c in NECTAR_COMMANDS)
+
+
+def candidates(bb, auto, partner, nectar_off=False):
     """
     Every published run that could stand for `auto`: (folder on sim-results, root result, entry,
     whose robot is ours: 'auto' or 'partner'). Its own runs (alone, and each pair entry with its
-    partner), and the partner Auto's pair runs with `auto` as the partner.
+    partner), and the partner Auto's pair runs with `auto` as the partner. `nectar_off`: only the
+    NECTAR OFF entries (an Auto with no pair, R-Solo, takes its stand-in partner's); else none of them.
     """
     out = []
 
@@ -182,7 +200,10 @@ def candidates(bb, auto, partner):
                 continue
             for e in root.get('entries') or [{'name': 'alone', 'folder': ''}]:
                 src = (e.get('partnerSource') or '')[:-3] or None
-                if ours == 'auto' and src not in (None, partner):
+                off = 'OFF' in ((e.get('picks') or {}).get('NECTAR'), (e.get('partnerPicks') or {}).get('NECTAR'))
+                if off != nectar_off:
+                    continue
+                if ours == 'auto' and src not in (None, partner) and not (nectar_off and partner is None):
                     continue  # a stand-in partner, not our pair
                 if ours == 'partner' and src != auto:
                     continue
@@ -194,10 +215,13 @@ def candidates(bb, auto, partner):
     return out
 
 
-def choose(bb, auto, partner, master_blobs):
-    """The run the drill plays for `auto`, with `fresh` (master's .pp) and the ranking it won by."""
+def choose(bb, auto, partner, master_blobs, nectar_off=False):
+    """
+    The run the drill plays for `auto` (`nectar_off`: with the NECTAR row OFF), with `fresh`
+    (master's .pp) and the ranking it won by.
+    """
     best = None
-    for c in candidates(bb, auto, partner):
+    for c in candidates(bb, auto, partner, nectar_off):
         e, root = c['entry'], c['root']
         commit = c['commit']
         c['fresh'] = bb.blob(commit, f'{AUTOS}/{auto}.pp') == master_blobs[auto]
@@ -221,7 +245,7 @@ def choose(bb, auto, partner, master_blobs):
 # The trace
 
 
-def build(bb, auto, partner, chosen, master_change):
+def build(bb, auto, partner, chosen, master_change, switch):
     root, e, owner, commit = chosen['root'], chosen['entry'], chosen['owner'], chosen['commit']
     folder = '/'.join(x for x in (owner, commit, e.get('folder')) if x)
     res = root if not e.get('folder') else json.loads(bb.show(RESULTS, f'{folder}/result.json'))
@@ -322,6 +346,9 @@ def build(bb, auto, partner, chosen, master_change):
         'scenario': chosen['scenario'],
         'entry': e.get('name'),
         'partnerAuto': partner_name,
+        # The drill's NECTAR switch this trace stands for: 'OFF' (a NECTAR OFF entry), 'ON' (the
+        # default entries), or null (neither robot's Auto has the NECTAR row: one trace for both).
+        'nectar': switch,
         'commit': commit,
         'branch': root.get('branch'),
         'finishedAt': root.get('finishedAt'),
@@ -329,7 +356,8 @@ def build(bb, auto, partner, chosen, master_change):
         'logsUrl': f'{WEB}/tree/{RESULTS}/{folder}',
         'master': {
             'fresh': bool(chosen['fresh']),
-            'partnerFresh': bool(chosen['partnerFresh']) if partner_name else None,
+            # None beside no partner, or beside a stand-in (R-Solo's NECTAR OFF run), which has no .pp of ours.
+            'partnerFresh': bool(chosen['partnerFresh']) if partner_name and partner else None,
             'commit': master_change['commit'],
             'date': master_change['date'],
             'subject': master_change['subject'],
@@ -355,8 +383,23 @@ def build(bb, auto, partner, chosen, master_change):
     }
 
 
-INDEX_KEYS = ('auto', 'name', 'alliance', 'design', 'seed', 'scenario', 'entry', 'partnerAuto', 'autoTips', 'tipsAt',
-              'finishedAt', 'commit', 'branch', 'runUrl', 'logsUrl', 'master')
+INDEX_KEYS = ('auto', 'name', 'alliance', 'design', 'seed', 'scenario', 'entry', 'partnerAuto', 'nectar', 'autoTips',
+              'tipsAt', 'finishedAt', 'commit', 'branch', 'runUrl', 'logsUrl', 'master')
+OFF_KEYS = tuple(k for k in INDEX_KEYS if k not in ('auto', 'name', 'alliance'))
+
+
+def report(name, tr):
+    m = tr['master']
+    print(f'{name}: {"master" if m["fresh"] else "STALE (master changed " + m["date"][:10] + ")"}'
+          f'{"" if m["partnerFresh"] in (None, True) else ", partner not master"}; '
+          f'{tr["entry"]!r} scenario {tr["scenario"]}, seed {tr["seed"]}, {tr["autoTips"]} AUTO TIPs at '
+          f'{tr["tipsAt"]}; run {tr["finishedAt"]} on {tr["branch"]} ({tr["commit"][:7]})')
+
+
+def write(out, name, tr):
+    with open(os.path.join(out, f'{name}.json'), 'w') as f:
+        json.dump(tr, f, separators=(',', ':'))
+        f.write('\n')
 
 
 def main(argv):
@@ -373,6 +416,7 @@ def main(argv):
         names = sorted(f[:-3] for f in bb.ls('master', AUTOS) if f.endswith('.pp'))
         pairs = json.loads(bb.show('master', f'{AUTOS}/pairs.json')).get('pairs', [])
         master_blobs = {n: bb.blob('master', f'{AUTOS}/{n}.pp') for n in names}
+        rows = {n: uses_nectar(bb.show('master', f'{AUTOS}/{n}.pp').decode(errors='replace')) for n in names}
         try:
             with open(os.path.join(out, 'index.json')) as f:
                 before = {a['auto']: a for a in json.load(f).get('autos', [])}
@@ -384,25 +428,40 @@ def main(argv):
             c, s, subject = bb.git('log', '-1', '--format=%H%x00%cI%x00%s', 'master', '--',
                                    f'{AUTOS}/{auto}.pp').split('\x00')
             change = {'commit': c, 'date': s, 'subject': subject}
+            row, partner_row = rows.get(auto, False), rows.get(partner, False) if partner else None
+            has_off = row or bool(partner_row)
             try:
                 chosen = choose(bb, auto, partner, master_blobs)
                 if not chosen:
                     raise RuntimeError('no published run')
-                tr = build(bb, auto, partner, chosen, change)
+                tr = build(bb, auto, partner, chosen, change, 'ON' if has_off else None)
             except Exception as e:  # keep what was there: an Auto that fails to build is not dropped
                 print(f'{auto}: skipped ({e})', file=sys.stderr)
                 if auto in before and os.path.exists(os.path.join(out, f'{auto}.json')):
                     index.append(before[auto])
                 continue
-            with open(os.path.join(out, f'{auto}.json'), 'w') as f:
-                json.dump(tr, f, separators=(',', ':'))
-                f.write('\n')
-            index.append({k: tr[k] for k in INDEX_KEYS})
-            m = tr['master']
-            print(f'{auto}: {"master" if m["fresh"] else "STALE (master changed " + m["date"][:10] + ")"}'
-                  f'{"" if m["partnerFresh"] in (None, True) else ", partner not master"}; '
-                  f'{tr["entry"]!r} scenario {tr["scenario"]}, seed {tr["seed"]}, {tr["autoTips"]} AUTO TIPs at '
-                  f'{tr["tipsAt"]}; run {tr["finishedAt"]} on {tr["branch"]} ({tr["commit"][:7]})')
+            write(out, auto, tr)
+            entry = {k: tr[k] for k in INDEX_KEYS}
+            entry['nectarRow'] = row
+            entry['partnerNectarRow'] = partner_row
+            report(auto, tr)
+            if has_off:
+                # The NECTAR OFF trace: the same rules among the NECTAR OFF entries. None built: the
+                # one there was, if any; else null, and the drill plays the ON trace for OFF too.
+                off_name = auto + OFF_SUFFIX
+                try:
+                    chosen = choose(bb, auto, partner, master_blobs, nectar_off=True)
+                    if not chosen:
+                        raise RuntimeError('no published NECTAR OFF run')
+                    off = build(bb, auto, partner, chosen, change, 'OFF')
+                    write(out, off_name, off)
+                    entry['nectarOff'] = {'file': off_name, **{k: off[k] for k in OFF_KEYS}}
+                    report(off_name, off)
+                except Exception as e:
+                    print(f'{off_name}: skipped ({e})', file=sys.stderr)
+                    kept = (before.get(auto) or {}).get('nectarOff')
+                    entry['nectarOff'] = kept if kept and os.path.exists(os.path.join(out, f'{off_name}.json')) else None
+            index.append(entry)
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump({'source': f'biobuzz master {master[:7]} ({AUTOS}) and its {RESULTS} branch',
                    'master': master, 'autos': index}, f, indent=1)

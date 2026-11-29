@@ -37,8 +37,23 @@ export interface AutoTraceMaster {
   subject: string;
 }
 
+/**
+ * The drill's NECTAR switch, as the INIT menu's NECTAR row (biobuzz AutoOption.NECTAR, 36c461f70):
+ * OFF (the default) runs the Auto POLLEN only and the TeleOp after it rejects every NECTAR; ON runs
+ * the Auto as drawn and the TeleOp keeps our NECTAR (the colour gate).
+ */
+export type NectarSwitch = "OFF" | "ON";
+
+/** A NECTAR OFF trace's file beside the Auto's: public/drill/autos/<auto>--nectar-off.json. */
+export const NECTAR_OFF_SUFFIX = "--nectar-off";
+
 export interface AutoTrace {
   auto: string;
+  /**
+   * The NECTAR switch this run stands for: "OFF" (the sim request's NECTAR OFF entry), "ON" (its
+   * default entries), or null (neither robot's Auto has the NECTAR row). Older traces have none.
+   */
+  nectar?: NectarSwitch | null;
   /** As the Driver Station's menu has it (R-RightUnderHive); older traces have none. */
   name?: string;
   source: string;
@@ -89,9 +104,23 @@ export interface AutoTrace {
   };
 }
 
+/** The index's word on an Auto's NECTAR OFF trace: its file, and the run it is. */
+export type AutoNectarOffEntry = Omit<
+  AutoIndexEntry,
+  "auto" | "name" | "alliance" | "nectarOff"
+> & {
+  file: string;
+};
+
 export interface AutoIndexEntry {
   auto: string;
   name?: string;
+  nectar?: NectarSwitch | null;
+  /** Our Auto has the INIT menu's NECTAR row (it uses a NECTAR command); and its pair partner. */
+  nectarRow?: boolean;
+  partnerNectarRow?: boolean | null;
+  /** The NECTAR OFF trace; null where one should be (a NECTAR row) but none was built. */
+  nectarOff?: AutoNectarOffEntry | null;
   alliance: string;
   design: string | null;
   seed: number;
@@ -145,6 +174,63 @@ export function autoFreshness(a: AutoIndexEntry | AutoTrace): {
     fresh: true,
     words: `as on master, ${run}${m.partnerFresh === false ? " (partner not master's)" : ""}`,
   };
+}
+
+/**
+ * Which trace Full Match plays for `auto` with the NECTAR switch at `nectar`: its NECTAR OFF trace
+ * for OFF where the index has one, else the Auto's own (ON). `missing`: OFF was asked of an Auto
+ * that takes NECTAR (it or its partner has the row) but has no OFF trace, so the ON run plays.
+ * Without an index entry (not loaded yet), OFF tries the OFF file (loadNectarTrace falls back).
+ */
+export function nectarTraceFile(
+  auto: string,
+  nectar: NectarSwitch,
+  entry?: AutoIndexEntry,
+): { file: string; missing: boolean } {
+  if (nectar === "ON") return { file: auto, missing: false };
+  if (!entry) return { file: auto + NECTAR_OFF_SUFFIX, missing: false };
+  if (entry.nectarOff)
+    return {
+      file: entry.nectarOff.file || auto + NECTAR_OFF_SUFFIX,
+      missing: false,
+    };
+  // An index from before the NECTAR row says nothing of rows: it has no OFF runs either.
+  const takesNectar =
+    entry.nectarOff === null ||
+    entry.nectarRow !== false ||
+    !!entry.partnerNectarRow;
+  return { file: auto, missing: takesNectar };
+}
+
+/** The index entry as the NECTAR switch has it: an OFF trace's run in place of the ON one's. */
+export function nectarIndexEntry(
+  entry: AutoIndexEntry,
+  nectar: NectarSwitch,
+): AutoIndexEntry {
+  const off = nectar === "OFF" ? entry.nectarOff : null;
+  if (!off) return entry;
+  const { file: _file, ...run } = off;
+  return { ...entry, ...run };
+}
+
+/**
+ * Loads the trace for `auto` with the NECTAR switch at `nectar` (nectarTraceFile); an OFF trace that
+ * does not load falls back to the ON one, `missing`.
+ */
+export async function loadNectarTrace(
+  auto: string,
+  nectar: NectarSwitch,
+  entry?: AutoIndexEntry,
+  fetcher: typeof fetch = fetch,
+): Promise<{ trace: AutoTrace; missing: boolean }> {
+  const pick = nectarTraceFile(auto, nectar, entry);
+  if (pick.file !== auto)
+    try {
+      return { trace: await loadAutoTrace(pick.file, fetcher), missing: false };
+    } catch {
+      return { trace: await loadAutoTrace(auto, fetcher), missing: true };
+    }
+  return { trace: await loadAutoTrace(auto, fetcher), missing: pick.missing };
 }
 
 /** The Autos the drill offers: public/drill/autos/index.json, beside the page. */
@@ -352,7 +438,8 @@ export class AutoPlayback {
     const robotPose = (a: number[], b: number[], offset: number) => {
       const h = a[offset + 2];
       const delta = rad(b[offset + 2] - h);
-      const turn = (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI;
+      const turn =
+        (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI;
       return fromPedro([
         mix(a[offset], b[offset]),
         mix(a[offset + 1], b[offset + 1]),

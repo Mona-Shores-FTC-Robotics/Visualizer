@@ -135,7 +135,7 @@ export function rowFromRun(
     field: r.opponents
       ? `match: opponents skill ${r.opponents.skill}`
       : "empty",
-    intake: r.pollenOnly ? "POLLEN only" : "colour gate",
+    intake: intakeWords(r),
     cornerWheels: r.cornerWheels ? "on" : "off",
     totalTips: total,
     autoTips,
@@ -152,6 +152,21 @@ export function rowFromRun(
     laptop,
     source: "drill",
   };
+}
+
+/**
+ * The intake column: the NECTAR switch, "NECTAR OFF (POLLEN only)" or "NECTAR ON (colour gate)"
+ * (a run from before the switch: its pollenOnly), and, in a full match whose Auto had no run for
+ * that setting, the run its AUTO played.
+ */
+export function intakeWords(
+  r: Pick<RunResult, "nectar" | "pollenOnly" | "auto">,
+): string {
+  const n = r.nectar ?? (r.pollenOnly ? "OFF" : "ON");
+  const w =
+    n === "OFF" ? "NECTAR OFF (POLLEN only)" : "NECTAR ON (colour gate)";
+  const ran = r.auto?.nectar;
+  return ran && ran !== n ? `${w}; AUTO ran NECTAR ${ran} (no ${n} run)` : w;
 }
 
 /** A run saved on this laptop before names were asked: a row with what it kept. */

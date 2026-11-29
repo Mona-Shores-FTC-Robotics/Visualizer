@@ -1,33 +1,61 @@
 {
- "source": "biobuzz master f3121fc (TeamCode/autos) and its sim-results branch",
- "master": "f3121fc9e3f85ad69606d060278bd54adecea213",
+ "source": "biobuzz master ea94c5d (TeamCode/autos) and its sim-results branch",
+ "master": "ea94c5df132db8f140cf8beb4b5fe74e2f1f285a",
  "autos": [
   {
    "auto": "l-clockwise",
    "name": "L-Clockwise",
    "alliance": "RED",
    "design": "real robot",
-   "seed": 12,
-   "scenario": "best",
+   "seed": 19,
+   "scenario": null,
    "entry": "R takes the WALL FLOWER: normal",
    "partnerAuto": "r-clockwise",
-   "autoTips": 3,
+   "nectar": "ON",
+   "autoTips": 2,
    "tipsAt": [
-    7.86,
-    20.580000000000002,
-    28.6
+    6.22,
+    22.080000000000002
    ],
-   "finishedAt": "2026-11-28T00:58:03.482468+00:00",
-   "commit": "f66c6cdd34140e192eb53844c2a69bda9c21d7c6",
-   "branch": "auto/sim-requests-best-case",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46090267842",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-clockwise/f66c6cdd34140e192eb53844c2a69bda9c21d7c6/r-clockwise/r-takes-the-wall-flower-normal",
+   "finishedAt": "2026-11-29T15:20:26.549018+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-clockwise/36c461f70991c6215d4edb72976e398884dbcb29/r-clockwise/r-takes-the-wall-flower-normal",
    "master": {
     "fresh": true,
     "partnerFresh": true,
-    "commit": "c9d14553e8c3f51e8306909d003478edc9396835",
-    "date": "2026-11-20T18:33:50+00:00",
-    "subject": "Clockwise: THREE_TIP backs straight across; L fires from its park, parks on LEFT_AIMED_PARK"
+    "commit": "f007472e0c1c6016e1dbf1f50ebcc114f6ad9b92",
+    "date": "2026-11-28T08:35:26-05:00",
+    "subject": "Clockwise: promote the NECTAR draft (#797) into R-Clockwise and L-Clockwise (#810)"
+   },
+   "nectarRow": true,
+   "partnerNectarRow": true,
+   "nectarOff": {
+    "file": "l-clockwise--nectar-off",
+    "design": "real robot",
+    "seed": 13,
+    "scenario": null,
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): R takes the WALL FLOWER: normal",
+    "partnerAuto": "r-clockwise",
+    "nectar": "OFF",
+    "autoTips": 2,
+    "tipsAt": [
+     6.88,
+     30.92
+    ],
+    "finishedAt": "2026-11-29T15:20:26.549018+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-clockwise/36c461f70991c6215d4edb72976e398884dbcb29/r-clockwise/nectar-off-pollen-only-the-init-default-r-takes-the-wall-flower-normal",
+    "master": {
+     "fresh": true,
+     "partnerFresh": true,
+     "commit": "f007472e0c1c6016e1dbf1f50ebcc114f6ad9b92",
+     "date": "2026-11-28T08:35:26-05:00",
+     "subject": "Clockwise: promote the NECTAR draft (#797) into R-Clockwise and L-Clockwise (#810)"
+    }
    }
   },
   {
@@ -39,23 +67,53 @@
    "scenario": "best",
    "entry": "matching R-LeftUnderHive",
    "partnerAuto": "r-left-under-hive",
+   "nectar": "ON",
    "autoTips": 3,
    "tipsAt": [
     7.9,
-    19.900000000000002,
-    28.46
+    20.86,
+    28.900000000000002
    ],
-   "finishedAt": "2026-11-28T01:02:34.380161+00:00",
-   "commit": "f66c6cdd34140e192eb53844c2a69bda9c21d7c6",
-   "branch": "auto/sim-requests-best-case",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46090267842",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-left-under-hive/f66c6cdd34140e192eb53844c2a69bda9c21d7c6/r-left-under-hive/matching-r-leftunderhive",
+   "finishedAt": "2026-11-29T15:27:22.604403+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-left-under-hive/36c461f70991c6215d4edb72976e398884dbcb29/r-left-under-hive/matching-r-leftunderhive",
    "master": {
     "fresh": true,
-    "partnerFresh": false,
+    "partnerFresh": true,
     "commit": "5909a5717e6c7dffadb340c92442c1b9466b6824",
     "date": "2026-11-20T16:04:35+00:00",
     "subject": "Rename the lane pair R-LeftUnderHive / L-LeftUnderHive"
+   },
+   "nectarRow": false,
+   "partnerNectarRow": true,
+   "nectarOff": {
+    "file": "l-left-under-hive--nectar-off",
+    "design": "real robot",
+    "seed": 10,
+    "scenario": "best",
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): matching R-LeftUnderHive",
+    "partnerAuto": "r-left-under-hive",
+    "nectar": "OFF",
+    "autoTips": 3,
+    "tipsAt": [
+     7.9,
+     20.080000000000002,
+     28.62
+    ],
+    "finishedAt": "2026-11-29T15:27:22.604403+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-left-under-hive/36c461f70991c6215d4edb72976e398884dbcb29/r-left-under-hive/nectar-off-pollen-only-the-init-default-matching-r-leftunderhive",
+    "master": {
+     "fresh": true,
+     "partnerFresh": true,
+     "commit": "5909a5717e6c7dffadb340c92442c1b9466b6824",
+     "date": "2026-11-20T16:04:35+00:00",
+     "subject": "Rename the lane pair R-LeftUnderHive / L-LeftUnderHive"
+    }
    }
   },
   {
@@ -63,26 +121,55 @@
    "name": "L-NoCross",
    "alliance": "RED",
    "design": "real robot",
-   "seed": 3,
+   "seed": 2,
    "scenario": "best",
    "entry": "Everything goes smoothly",
    "partnerAuto": "r-no-cross",
+   "nectar": "ON",
    "autoTips": 2,
    "tipsAt": [
-    6.0600000000000005,
-    22.240000000000002
+    6.58,
+    21.86
    ],
-   "finishedAt": "2026-11-28T00:24:38.494513+00:00",
-   "commit": "5494fe5e2184c1fda846a89f5c9389eab9188586",
-   "branch": "claude/confident-gates-m1w6us",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46085181336",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-no-cross/5494fe5e2184c1fda846a89f5c9389eab9188586/l-no-cross/everything-goes-smoothly",
+   "finishedAt": "2026-11-29T16:00:00.363739+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-no-cross/36c461f70991c6215d4edb72976e398884dbcb29/l-no-cross/everything-goes-smoothly",
    "master": {
     "fresh": true,
     "partnerFresh": true,
-    "commit": "ba224254e586ebc83e2b31567a42750baa47ec83",
-    "date": "2026-11-25T09:41:08-05:00",
-    "subject": "Auto Builder: l-no-cross.pp"
+    "commit": "2aeec65d4bf0d954a60d6dadb704218060135e3c",
+    "date": "2026-11-28T14:52:40+00:00",
+    "subject": "L-NoCross receives the human player's NECTAR 1 at NECTAR_LEFT_CATCH (promotes #805)"
+   },
+   "nectarRow": true,
+   "partnerNectarRow": false,
+   "nectarOff": {
+    "file": "l-no-cross--nectar-off",
+    "design": "real robot",
+    "seed": 3,
+    "scenario": "best",
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): Everything goes smoothly",
+    "partnerAuto": "r-no-cross",
+    "nectar": "OFF",
+    "autoTips": 2,
+    "tipsAt": [
+     6.0600000000000005,
+     21.080000000000002
+    ],
+    "finishedAt": "2026-11-29T16:00:00.363739+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-no-cross/36c461f70991c6215d4edb72976e398884dbcb29/l-no-cross/nectar-off-pollen-only-the-init-default-everything-goes-smoothly",
+    "master": {
+     "fresh": true,
+     "partnerFresh": true,
+     "commit": "2aeec65d4bf0d954a60d6dadb704218060135e3c",
+     "date": "2026-11-28T14:52:40+00:00",
+     "subject": "L-NoCross receives the human player's NECTAR 1 at NECTAR_LEFT_CATCH (promotes #805)"
+    }
    }
   },
   {
@@ -94,23 +181,53 @@
    "scenario": "best",
    "entry": "pair: every shot lands",
    "partnerAuto": "r-right-under-hive",
+   "nectar": "ON",
    "autoTips": 3,
    "tipsAt": [
     6.3,
     16.76,
     26.52
    ],
-   "finishedAt": "2026-11-28T18:29:59.174590+00:00",
-   "commit": "cb244c8d32e2822ba03f545a8aa852705fdd524a",
-   "branch": "claude/confident-gates-m1w6us",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46175823872",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/cb244c8d32e2822ba03f545a8aa852705fdd524a/l-right-under-hive/pair-every-shot-lands",
+   "finishedAt": "2026-11-29T16:07:00.417415+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/36c461f70991c6215d4edb72976e398884dbcb29/l-right-under-hive/pair-every-shot-lands",
    "master": {
     "fresh": true,
     "partnerFresh": true,
     "commit": "d9c12877b48d92a211e34779a361682f27552d98",
     "date": "2026-11-28T08:28:50-05:00",
     "subject": "L-RightUnderHive: NECTAR 2 turn first, WALL FLOWER volley turret-aimed at NECTAR_RIGHT_CATCH (#809)"
+   },
+   "nectarRow": true,
+   "partnerNectarRow": false,
+   "nectarOff": {
+    "file": "l-right-under-hive--nectar-off",
+    "design": "real robot",
+    "seed": 5,
+    "scenario": "best",
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): pair: every shot lands",
+    "partnerAuto": "r-right-under-hive",
+    "nectar": "OFF",
+    "autoTips": 3,
+    "tipsAt": [
+     6.3,
+     20.580000000000002,
+     28.02
+    ],
+    "finishedAt": "2026-11-29T16:07:00.417415+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/36c461f70991c6215d4edb72976e398884dbcb29/l-right-under-hive/nectar-off-pollen-only-the-init-default-pair-every-shot-lands",
+    "master": {
+     "fresh": true,
+     "partnerFresh": true,
+     "commit": "d9c12877b48d92a211e34779a361682f27552d98",
+     "date": "2026-11-28T08:28:50-05:00",
+     "subject": "L-RightUnderHive: NECTAR 2 turn first, WALL FLOWER volley turret-aimed at NECTAR_RIGHT_CATCH (#809)"
+    }
    }
   },
   {
@@ -118,27 +235,55 @@
    "name": "R-Clockwise",
    "alliance": "RED",
    "design": "real robot",
-   "seed": 12,
-   "scenario": "best",
+   "seed": 19,
+   "scenario": null,
    "entry": "R takes the WALL FLOWER: normal",
    "partnerAuto": "l-clockwise",
-   "autoTips": 3,
+   "nectar": "ON",
+   "autoTips": 2,
    "tipsAt": [
-    7.86,
-    20.580000000000002,
-    28.6
+    6.22,
+    22.080000000000002
    ],
-   "finishedAt": "2026-11-28T01:10:03.231809+00:00",
-   "commit": "f66c6cdd34140e192eb53844c2a69bda9c21d7c6",
-   "branch": "auto/sim-requests-best-case",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46090267842",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-clockwise/f66c6cdd34140e192eb53844c2a69bda9c21d7c6/l-clockwise/r-takes-the-wall-flower-normal",
+   "finishedAt": "2026-11-29T15:44:31.556709+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-clockwise/36c461f70991c6215d4edb72976e398884dbcb29/l-clockwise/r-takes-the-wall-flower-normal",
    "master": {
     "fresh": true,
     "partnerFresh": true,
-    "commit": "c9d14553e8c3f51e8306909d003478edc9396835",
-    "date": "2026-11-20T18:33:50+00:00",
-    "subject": "Clockwise: THREE_TIP backs straight across; L fires from its park, parks on LEFT_AIMED_PARK"
+    "commit": "11581bde8b0997ac6a7389b1d4e8eb7052e2fb61",
+    "date": "2026-11-28T08:51:34-05:00",
+    "subject": "Paired three-TIP Autos run TIPS FIRST only: no Endgame row on RightUnderHive, LeftUnderHive or Clockwise (#814)"
+   },
+   "nectarRow": true,
+   "partnerNectarRow": true,
+   "nectarOff": {
+    "file": "r-clockwise--nectar-off",
+    "design": "real robot",
+    "seed": 13,
+    "scenario": null,
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): R takes the WALL FLOWER: normal",
+    "partnerAuto": "l-clockwise",
+    "nectar": "OFF",
+    "autoTips": 2,
+    "tipsAt": [
+     6.88,
+     30.900000000000002
+    ],
+    "finishedAt": "2026-11-29T15:44:31.556709+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-clockwise/36c461f70991c6215d4edb72976e398884dbcb29/l-clockwise/nectar-off-pollen-only-the-init-default-r-takes-the-wall-flower-normal",
+    "master": {
+     "fresh": true,
+     "partnerFresh": true,
+     "commit": "11581bde8b0997ac6a7389b1d4e8eb7052e2fb61",
+     "date": "2026-11-28T08:51:34-05:00",
+     "subject": "Paired three-TIP Autos run TIPS FIRST only: no Endgame row on RightUnderHive, LeftUnderHive or Clockwise (#814)"
+    }
    }
   },
   {
@@ -148,25 +293,55 @@
    "design": "real robot",
    "seed": 10,
    "scenario": "best",
-   "entry": "as drawn",
+   "entry": "matching R-LeftUnderHive",
    "partnerAuto": "l-left-under-hive",
+   "nectar": "ON",
    "autoTips": 3,
    "tipsAt": [
     7.9,
-    19.900000000000002,
-    28.46
+    20.86,
+    28.900000000000002
    ],
-   "finishedAt": "2026-11-28T01:15:20.257107+00:00",
-   "commit": "f66c6cdd34140e192eb53844c2a69bda9c21d7c6",
-   "branch": "auto/sim-requests-best-case",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46090267842",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-left-under-hive/f66c6cdd34140e192eb53844c2a69bda9c21d7c6/l-left-under-hive/as-drawn",
+   "finishedAt": "2026-11-29T15:27:22.604403+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-left-under-hive/36c461f70991c6215d4edb72976e398884dbcb29/r-left-under-hive/matching-r-leftunderhive",
    "master": {
-    "fresh": false,
+    "fresh": true,
     "partnerFresh": true,
     "commit": "5787fb12bbf210ded6f2aba623e55ac0f979de0c",
     "date": "2026-11-28T08:01:08-05:00",
     "subject": "R-LeftUnderHive receives NECTAR 1 on NECTAR_LEFT_CATCH (promotes draft #804) (#807)"
+   },
+   "nectarRow": true,
+   "partnerNectarRow": false,
+   "nectarOff": {
+    "file": "r-left-under-hive--nectar-off",
+    "design": "real robot",
+    "seed": 10,
+    "scenario": "best",
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): matching R-LeftUnderHive",
+    "partnerAuto": "l-left-under-hive",
+    "nectar": "OFF",
+    "autoTips": 3,
+    "tipsAt": [
+     7.9,
+     20.080000000000002,
+     28.62
+    ],
+    "finishedAt": "2026-11-29T15:27:22.604403+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/l-left-under-hive/36c461f70991c6215d4edb72976e398884dbcb29/r-left-under-hive/nectar-off-pollen-only-the-init-default-matching-r-leftunderhive",
+    "master": {
+     "fresh": true,
+     "partnerFresh": true,
+     "commit": "5787fb12bbf210ded6f2aba623e55ac0f979de0c",
+     "date": "2026-11-28T08:01:08-05:00",
+     "subject": "R-LeftUnderHive receives NECTAR 1 on NECTAR_LEFT_CATCH (promotes draft #804) (#807)"
+    }
    }
   },
   {
@@ -174,26 +349,55 @@
    "name": "R-NoCross",
    "alliance": "RED",
    "design": "real robot",
-   "seed": 3,
+   "seed": 2,
    "scenario": "best",
    "entry": "Everything goes smoothly",
    "partnerAuto": "l-no-cross",
+   "nectar": "ON",
    "autoTips": 2,
    "tipsAt": [
-    6.0600000000000005,
-    22.240000000000002
+    6.58,
+    21.86
    ],
-   "finishedAt": "2026-11-28T00:24:38.494513+00:00",
-   "commit": "5494fe5e2184c1fda846a89f5c9389eab9188586",
-   "branch": "claude/confident-gates-m1w6us",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46085181336",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-no-cross/5494fe5e2184c1fda846a89f5c9389eab9188586/l-no-cross/everything-goes-smoothly",
+   "finishedAt": "2026-11-29T16:00:00.363739+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-no-cross/36c461f70991c6215d4edb72976e398884dbcb29/l-no-cross/everything-goes-smoothly",
    "master": {
     "fresh": true,
     "partnerFresh": true,
     "commit": "3d0890534bfd916dddf4fec9bee8321cd151f167",
     "date": "2026-11-27T15:18:33+00:00",
     "subject": "R-NoCross: the FLOWER and GARDEN volleys from RIGHT_AUTO_OFFSET, leaving RIGHT_AUTO_FIX_TIP to L"
+   },
+   "nectarRow": false,
+   "partnerNectarRow": true,
+   "nectarOff": {
+    "file": "r-no-cross--nectar-off",
+    "design": "real robot",
+    "seed": 3,
+    "scenario": "best",
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): Everything goes smoothly",
+    "partnerAuto": "l-no-cross",
+    "nectar": "OFF",
+    "autoTips": 2,
+    "tipsAt": [
+     6.0600000000000005,
+     21.080000000000002
+    ],
+    "finishedAt": "2026-11-29T16:00:00.363739+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-no-cross/36c461f70991c6215d4edb72976e398884dbcb29/l-no-cross/nectar-off-pollen-only-the-init-default-everything-goes-smoothly",
+    "master": {
+     "fresh": true,
+     "partnerFresh": true,
+     "commit": "3d0890534bfd916dddf4fec9bee8321cd151f167",
+     "date": "2026-11-27T15:18:33+00:00",
+     "subject": "R-NoCross: the FLOWER and GARDEN volleys from RIGHT_AUTO_OFFSET, leaving RIGHT_AUTO_FIX_TIP to L"
+    }
    }
   },
   {
@@ -205,23 +409,53 @@
    "scenario": "best",
    "entry": "pair: every shot lands",
    "partnerAuto": "l-right-under-hive",
+   "nectar": "ON",
    "autoTips": 3,
    "tipsAt": [
     6.3,
     16.76,
     26.52
    ],
-   "finishedAt": "2026-11-28T18:29:59.174590+00:00",
-   "commit": "cb244c8d32e2822ba03f545a8aa852705fdd524a",
-   "branch": "claude/confident-gates-m1w6us",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46175823872",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/cb244c8d32e2822ba03f545a8aa852705fdd524a/l-right-under-hive/pair-every-shot-lands",
+   "finishedAt": "2026-11-29T16:07:00.417415+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/36c461f70991c6215d4edb72976e398884dbcb29/l-right-under-hive/pair-every-shot-lands",
    "master": {
     "fresh": true,
     "partnerFresh": true,
     "commit": "50046252c6156d39a9b121d709fd12bc266a6d90",
     "date": "2026-11-27T23:34:05-05:00",
     "subject": "RightUnderHive: no FLOWER load row; R always takes TIP 3 (#793)"
+   },
+   "nectarRow": false,
+   "partnerNectarRow": true,
+   "nectarOff": {
+    "file": "r-right-under-hive--nectar-off",
+    "design": "real robot",
+    "seed": 5,
+    "scenario": "best",
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): pair: every shot lands",
+    "partnerAuto": "l-right-under-hive",
+    "nectar": "OFF",
+    "autoTips": 3,
+    "tipsAt": [
+     6.3,
+     20.580000000000002,
+     28.02
+    ],
+    "finishedAt": "2026-11-29T16:07:00.417415+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-right-under-hive/36c461f70991c6215d4edb72976e398884dbcb29/l-right-under-hive/nectar-off-pollen-only-the-init-default-pair-every-shot-lands",
+    "master": {
+     "fresh": true,
+     "partnerFresh": true,
+     "commit": "50046252c6156d39a9b121d709fd12bc266a6d90",
+     "date": "2026-11-27T23:34:05-05:00",
+     "subject": "RightUnderHive: no FLOWER load row; R always takes TIP 3 (#793)"
+    }
    }
   },
   {
@@ -233,22 +467,51 @@
    "scenario": "best",
    "entry": "alone",
    "partnerAuto": null,
+   "nectar": "ON",
    "autoTips": 2,
    "tipsAt": [
     6.3,
     24.82
    ],
-   "finishedAt": "2026-11-28T12:00:51.553543+00:00",
-   "commit": "81f619b988753d702a2d352d0b6ee58fd00ae362",
-   "branch": "claude/r-solo-shared-nectar-spot",
-   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46142344839",
-   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-solo/81f619b988753d702a2d352d0b6ee58fd00ae362",
+   "finishedAt": "2026-11-29T16:12:39.547603+00:00",
+   "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+   "branch": "claude/nectar-init-row",
+   "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+   "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-solo/36c461f70991c6215d4edb72976e398884dbcb29",
    "master": {
     "fresh": true,
     "partnerFresh": null,
     "commit": "8c6dd5d6460b1913697f6a4a39f43cdc1bb82318",
     "date": "2026-11-28T07:04:52-05:00",
     "subject": "R-Solo receives its NECTAR at NECTAR_LEFT_CATCH (#803)"
+   },
+   "nectarRow": true,
+   "partnerNectarRow": null,
+   "nectarOff": {
+    "file": "r-solo--nectar-off",
+    "design": "real robot",
+    "seed": 3,
+    "scenario": "best",
+    "entry": "NECTAR OFF (POLLEN only, the INIT default): LEAVE-PARK (seen 11 of 32)",
+    "partnerAuto": "partner-leave-park",
+    "nectar": "OFF",
+    "autoTips": 2,
+    "tipsAt": [
+     6.0600000000000005,
+     24.400000000000002
+    ],
+    "finishedAt": "2026-11-29T16:12:39.547603+00:00",
+    "commit": "36c461f70991c6215d4edb72976e398884dbcb29",
+    "branch": "claude/nectar-init-row",
+    "runUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/actions/runs/46277186290",
+    "logsUrl": "https://github.com/Mona-Shores-FTC-Robotics/biobuzz/tree/sim-results/r-solo/36c461f70991c6215d4edb72976e398884dbcb29/partner-leave-park/nectar-off-pollen-only-the-init-default-leave-park-seen-11-of-32",
+    "master": {
+     "fresh": true,
+     "partnerFresh": null,
+     "commit": "8c6dd5d6460b1913697f6a4a39f43cdc1bb82318",
+     "date": "2026-11-28T07:04:52-05:00",
+     "subject": "R-Solo receives its NECTAR at NECTAR_LEFT_CATCH (#803)"
+    }
    }
   }
  ]

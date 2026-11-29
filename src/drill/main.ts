@@ -58,12 +58,15 @@ import {
 import { DrillView, CAMERAS, type CameraMode } from "./view";
 import {
   loadAutoIndex,
-  loadAutoTrace,
+  loadNectarTrace,
+  nectarIndexEntry,
+  nectarTraceFile,
   autoDisplayName,
   autoFreshness,
   type AutoIndexEntry,
   partnerAutoFor,
   type AutoTrace,
+  type NectarSwitch,
 } from "./fullMatch";
 import {
   PadBinder,
@@ -153,11 +156,20 @@ function population(): Population {
 }
 /** The 2:00 drill's opening: R-Solo's 2-TIP or 1-TIP outcome, or either one by turns. */
 const openSel = $<HTMLSelectElement>("opening");
-/** Our robots' NECTAR gate: "pollen" rejects every NECTAR (on for now), "ours" only the other alliance's. */
+/**
+ * The NECTAR switch, as the INIT menu's NECTAR row (biobuzz AutoOption.NECTAR): "off" (the default)
+ * plays the Auto's NECTAR OFF run and the TeleOp rejects every NECTAR (POLLEN only); "on" plays the
+ * Auto as drawn and the TeleOp keeps our NECTAR (the colour gate).
+ */
 const nectarSel = $<HTMLSelectElement>("nectar");
+const nectar = (): NectarSwitch => (nectarSel.value === "on" ? "ON" : "OFF");
 /** Corner wheels on the intake: "on" is the robot as it is (both robots, 26 Nov 2026). */
 const wheelSel = $<HTMLSelectElement>("corner-wheels");
-const traces = new Map<string, AutoTrace>();
+/** The Autos' traces as loaded, by Auto and NECTAR switch (traceKey). */
+const traces = new Map<string, { trace: AutoTrace; missing: boolean }>();
+const traceKey = (auto: string, n = nectar()) => `${auto}|${n}`;
+/** An Auto's trace for the NECTAR switch as it is, once loaded. */
+const traceOf = (auto: string) => traces.get(traceKey(auto))?.trace;
 hpSel.innerHTML = HUMAN_PLAYERS.map(
   (t) => `<option value="${t.value}">${t.label}</option>`,
 ).join("");
@@ -167,8 +179,13 @@ if (prefs.mode) modeSel.value = prefs.mode;
 if (prefs.camera) camSel.value = prefs.camera;
 if (prefs.opening) openSel.value = prefs.opening;
 if (!openSel.value) openSel.value = "varied";
-if (prefs.nectar) nectarSel.value = prefs.nectar;
-if (!nectarSel.value) nectarSel.value = "pollen";
+// Before the switch (29 Nov 2026) the pref was the TeleOp's intake: "pollen" (every NECTAR rejected,
+// the default) is NECTAR OFF, "ours" (the colour gate) is ON.
+if (prefs.nectar)
+  nectarSel.value =
+    ({ pollen: "off", ours: "on" } as Record<string, string>)[prefs.nectar] ??
+    prefs.nectar;
+if (!nectarSel.value) nectarSel.value = "off";
 if (prefs.cornerWheelsFitted) wheelSel.value = prefs.cornerWheelsFitted;
 if (!wheelSel.value) wheelSel.value = "on";
 /** How our robots are drawn: the toy (as they look in match video) or the team's CAD. */
@@ -301,9 +318,14 @@ const autoIndex = new Map<string, AutoIndexEntry>();
  */
 function showMatchInfo() {
   const el = $("match-info");
-  const a = matchSel.value
-    ? (traces.get(matchSel.value) ?? autoIndex.get(matchSel.value))
-    : null;
+  const loaded = matchSel.value
+    ? traces.get(traceKey(matchSel.value))
+    : undefined;
+  const entry = autoIndex.get(matchSel.value);
+  const a = loaded?.trace ?? (entry ? nectarIndexEntry(entry, nectar()) : null);
+  const missing = loaded
+    ? loaded.missing
+    : !!entry && nectarTraceFile(matchSel.value, nectar(), entry).missing;
   if (!a) {
     el.hidden = true;
     return;
@@ -314,7 +336,8 @@ function showMatchInfo() {
     : "";
   const run = [
     a.entry && a.entry !== "alone" ? esc(a.entry) : "alone",
-    a.partnerAuto
+    // A stand-in partner (R-Solo's NECTAR OFF run: partner-leave-park) is named in the entry.
+    a.partnerAuto && !a.partnerAuto.startsWith("partner-")
       ? `beside ${esc(autoDisplayName({ auto: a.partnerAuto }))}`
       : "",
     a.scenario === "best" ? "best case" : "",
@@ -332,15 +355,33 @@ function showMatchInfo() {
   ]
     .filter(Boolean)
     .join(" · ");
-  el.innerHTML = `<b>${esc(autoDisplayName(a))}</b>, ${f.fresh === false ? `<span class="stale">⚠ ${esc(f.words)}</span>` : esc(f.words)}: the Java AutoSim's run (${run}).${tips} ${links}`;
+  // The NECTAR switch: the OFF run's entry says NECTAR OFF; an Auto with no OFF run plays its ON run.
+  const nectarNote = missing
+    ? ` <span class="stale">⚠ NECTAR OFF: sim-results has no NECTAR OFF run of this Auto, so its AUTO plays the NECTAR ON run (TeleOp still rejects every NECTAR).</span>`
+    : a.nectar === null
+      ? " One run for both NECTAR settings (no NECTAR row on this Auto or its partner)."
+      : "";
+  el.innerHTML = `<b>${esc(autoDisplayName(a))}</b>, ${f.fresh === false ? `<span class="stale">⚠ ${esc(f.words)}</span>` : esc(f.words)}: the Java AutoSim's run (${run}).${tips}${nectarNote} ${links}`;
   el.hidden = false;
 }
 
-/** Loads an Auto's trace once; "" (the 2:00 drill) needs none. */
+/** A Full Match option: the Auto, its AUTO TIPs and freshness, for the run the NECTAR switch plays. */
+function matchLabel(entry: AutoIndexEntry): string {
+  const a = nectarIndexEntry(entry, nectar());
+  const f = autoFreshness(a);
+  const missing = nectarTraceFile(entry.auto, nectar(), entry).missing;
+  return `Full match: ${autoDisplayName(a)} (${a.autoTips} AUTO TIP${a.autoTips === 1 ? "" : "s"}${missing ? ", NECTAR ON: no OFF run" : ""}) · ${f.fresh === false ? "⚠ " : ""}${f.words}`;
+}
+
+/** Loads an Auto's trace for the NECTAR switch once; "" (the 2:00 drill) needs none. */
 async function ensureTrace(auto: string) {
-  if (!auto || traces.has(auto)) return;
+  const n = nectar();
+  if (!auto || traces.has(traceKey(auto, n))) return;
   try {
-    traces.set(auto, await loadAutoTrace(auto));
+    traces.set(
+      traceKey(auto, n),
+      await loadNectarTrace(auto, n, autoIndex.get(auto)),
+    );
   } catch (e) {
     $("progress").textContent =
       `The Auto ${auto} did not load: ${(e as Error).message}`;
@@ -362,14 +403,14 @@ function newSession() {
     hpSel.value as HumanPlayerKind,
     population(),
   );
-  session.pollenOnly = nectarSel.value !== "ours";
+  session.pollenOnly = nectar() === "OFF";
   session.cornerWheels = wheelSel.value === "on";
-  const trace = traces.get(matchSel.value);
+  const trace = traceOf(matchSel.value);
   if (matchSel.value && trace) session.playAuto(trace);
   else {
     // The 2:00 drill opens on the field as our R-Solo leaves it, our robot in our LOADING ZONE
     // (the mentor, 23 Nov 2026); should its trace not load, after a 1-TIP Auto.
-    const opening = traces.get(OPENING_AUTO);
+    const opening = traceOf(OPENING_AUTO);
     if (opening) {
       session.openingAuto = opening;
       session.openingKind = openSel.value as OpeningKind;
@@ -379,9 +420,11 @@ function newSession() {
   // Beside R-Solo the partner keeps out of the way, in our alliance wall's left corner; beside
   // another Auto it stands at its own Auto's start.
   const ours = matchSel.value || OPENING_AUTO;
-  if (ours === "r-solo") session.placeDeadPartnerInCorner();
+  // (R-Solo's NECTAR OFF run has a stand-in partner beside it, which the replay poses instead.)
+  if (ours === "r-solo" && !session.playback?.trace.partnerFrames)
+    session.placeDeadPartnerInCorner();
   const partner = ours === "r-solo" ? null : partnerAutoFor(ours);
-  const partnerTrace = partner ? traces.get(partner) : undefined;
+  const partnerTrace = partner ? traceOf(partner) : undefined;
   // A pair run poses the partner itself (it runs its half in the replay).
   if (partnerTrace && !session.playback?.trace.partnerFrames)
     session.placeDeadPartner(partnerTrace);
@@ -629,7 +672,7 @@ function showResults(r: RunResult) {
     <h2>${total >= GOAL_TIPS ? `<span class="goal">${total} TIPs: goal!</span>` : `<span class="miss">${total} of ${GOAL_TIPS} TIPs</span>`}${isBest ? ' <span class="goal">· new best</span>' : ""}</h2>
     ${r.auto ? `<p><b>Full match, ${esc(r.auto.name)}:</b> AUTO ${r.auto.tips} TIP${r.auto.tips === 1 ? "" : "s"} + TeleOp ${r.tips} = <b>${total}</b>, 7 ${total >= GOAL_TIPS ? "reached" : "not reached"}. <span class="dim">The AUTO is the Java AutoSim's typical run (seed ${r.auto.seed}, design "${esc(r.auto.design ?? "?")}").</span></p>` : ""}
     ${r.openingTips ? `<p>${r.openingAuto ? `Opened on ${esc(r.openingAuto)}'s ${r.openingTips}-TIP outcome (AUTO: ${r.openingTips} TIP${r.openingTips === 1 ? "" : "s"}${r.openingCell ? `, ${r.openingCell} in CELL` : ""}), our robot in our LOADING ZONE` : `Opened after a ${r.openingTips}-TIP Auto (our 4 preloads tipped our CELL before 2:00)`}: AUTO ${r.openingTips} + TeleOp ${r.tips} = <b>${total}</b>, 7 ${total >= GOAL_TIPS ? "reached" : "not reached"}.</p>` : ""}
-    <p>${who}, ${timingLabel}${r.pollenOnly ? ", POLLEN only (every NECTAR rejected at the intake)" : ""}${r.cornerWheels ? "" : ", without the corner wheels"}. ${r.balls} balls launched${r.goalAtS != null ? `; the 7th TIP settled at ${clock(r.goalAtS)} of 2:00` : ""}.
+    <p>${who}, ${timingLabel}, ${r.nectar === "ON" ? "NECTAR ON (the colour gate keeps our NECTAR)" : "NECTAR OFF (POLLEN only: every NECTAR rejected at the intake)"}${r.auto?.nectar && r.nectar && r.auto.nectar !== r.nectar ? ` <span class="dim">(the AUTO ran NECTAR ${r.auto.nectar}: no NECTAR ${r.nectar} run of it)</span>` : ""}${r.cornerWheels ? "" : ", without the corner wheels"}. ${r.balls} balls launched${r.goalAtS != null ? `; the 7th TIP settled at ${clock(r.goalAtS)} of 2:00` : ""}.
     TIPs settled at ${r.tipTimes.map((t) => f1(t)).join(", ") || "–"} s.</p>
     ${r.opponents ? `<p>Opponents (planner, ${r.opponents.skill}-TIP skill): ${r.opponents.tips} TIP${r.opponents.tips === 1 ? "" : "s"}. ${session.deadPartnerAt ? ` Our partner stood dead at ${esc(session.deadPartnerAt)}.` : ""}</p>` : ""}
     ${nectarLine}
@@ -1022,7 +1065,6 @@ async function main() {
     hpSel,
     popSel,
     openSel,
-    nectarSel,
     wheelSel,
   ])
     sel.onchange = () => {
@@ -1030,6 +1072,20 @@ async function main() {
       padsKey = "";
       newSession();
     };
+  // The NECTAR switch picks the Autos' runs too: the right traces, then a new session.
+  nectarSel.onchange = async () => {
+    savePrefs();
+    padsKey = "";
+    for (const o of matchSel.options) {
+      const a = autoIndex.get(o.value);
+      if (a) o.textContent = matchLabel(a);
+    }
+    showMatchInfo();
+    await ensureTrace(OPENING_AUTO);
+    await ensureTrace(matchSel.value);
+    await ensureTrace(partnerAutoFor(matchSel.value || OPENING_AUTO) ?? "");
+    newSession();
+  };
   matchSel.onchange = async () => {
     savePrefs();
     showMatchInfo(); // from the index at once; again once the trace has loaded
@@ -1043,10 +1099,9 @@ async function main() {
       for (const a of autos) {
         const o = document.createElement("option");
         o.value = a.auto;
-        const f = autoFreshness(a);
-        o.textContent = `Full match: ${autoDisplayName(a)} (${a.autoTips} AUTO TIP${a.autoTips === 1 ? "" : "s"}) · ${f.fresh === false ? "⚠ " : ""}${f.words}`;
-        matchSel.append(o);
         autoIndex.set(a.auto, a);
+        o.textContent = matchLabel(a);
+        matchSel.append(o);
       }
       const want = prefs.match;
       if (want && autos.some((a) => a.auto === want)) {

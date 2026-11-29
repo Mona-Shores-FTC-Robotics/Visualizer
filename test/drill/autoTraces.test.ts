@@ -6,8 +6,17 @@ import { resolve } from "node:path";
 
 const dir = resolve(import.meta.dirname, "../../public/drill/autos");
 const index = JSON.parse(readFileSync(resolve(dir, "index.json"), "utf8")) as {
-  autos: { auto: string; autoTips: number }[];
+  autos: {
+    auto: string;
+    autoTips: number;
+    nectarOff?: { file: string } | null;
+  }[];
 };
+// Each Auto's file, and its NECTAR OFF one where it has one.
+const files = index.autos.flatMap((a) => [
+  a.auto,
+  ...(a.nectarOff ? [a.nectarOff.file] : []),
+]);
 
 describe("the Full Match Auto traces", () => {
   test("every generated Auto on biobuzz master has one", () => {
@@ -24,11 +33,9 @@ describe("the Full Match Auto traces", () => {
     ]);
   });
 
-  for (const a of index.autos) {
-    test(`${a.auto}: 38 s at 10 Hz, and a hand-off at TeleOp's start on the field`, () => {
-      const t = JSON.parse(
-        readFileSync(resolve(dir, `${a.auto}.json`), "utf8"),
-      );
+  for (const file of files) {
+    test(`${file}: 38 s at 10 Hz, and a hand-off at TeleOp's start on the field`, () => {
+      const t = JSON.parse(readFileSync(resolve(dir, `${file}.json`), "utf8"));
       expect(t.frames).toHaveLength(381);
       expect(t.frames.at(-1)[0]).toBe(38);
       expect(t.columns[0]).toBe("t");

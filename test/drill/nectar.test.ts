@@ -164,6 +164,7 @@ describe("POLLEN only: every NECTAR rejected at the intake (ColorSensorSubsystem
     expect(s.sim.carried).toContain("nectar_red");
     expect(s.teleop.rejects).toBe(0);
     expect(s.result().pollenOnly).toBeUndefined();
+    expect(s.result().nectar).toBe("ON");
   }, 60000);
 
   test("on: our NECTAR is burst back out like the other alliance's, and a POLLEN still comes in", async () => {
@@ -181,5 +182,6 @@ describe("POLLEN only: every NECTAR rejected at the intake (ColorSensorSubsystem
     s.advance(1);
     expect(s.sim.carried).toEqual(["pollen"]);
     expect(s.result().pollenOnly).toBe(true);
+    expect(s.result().nectar).toBe("OFF");
   }, 60000);
 });
