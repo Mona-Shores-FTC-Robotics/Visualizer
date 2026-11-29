@@ -31,7 +31,9 @@ const C = {
   flywheel: 0x6b7078,
   limelight: 0x16181c,
   lens: 0x58e1ff,
-  stick: 0xffd21f,
+  ramp: 0xf36927,
+  blueGuide: 0x3154c5,
+  whiteGuide: 0xeae9e4,
   outline: 0x101216,
   plateText: "#ffffff",
 };
@@ -157,10 +159,9 @@ export class ToyRobotModel {
       g.add(
         box(frame, railH, rail, silver, 0, 2.0 * IN, s * (half - rail / 2)),
       );
-      g.add(
-        box(rail, railH, frame, silver, s * (half - rail / 2), 2.0 * IN, 0),
-      );
     }
+    // The back ties the rails together. The front is open between the intake guides.
+    g.add(box(rail, railH, frame, silver, -half + rail / 2, 2 * IN, 0));
     const wheelGeo = new THREE.CylinderGeometry(
       2.05 * IN,
       2.05 * IN,
@@ -255,13 +256,26 @@ export class ToyRobotModel {
 
     // The intake: a roller across the mouth (9.7 in, the CAD's) with its two side guides.
     const roller = inked(
-      new THREE.CylinderGeometry(0.75 * IN, 0.75 * IN, 9.7 * IN, 16),
+      new THREE.CylinderGeometry(0.3 * IN, 0.3 * IN, 9.7 * IN, 16),
       toon(0x3ad17a),
       50,
     );
     roller.rotation.x = Math.PI / 2;
     roller.position.set(half - 0.4 * IN, 1.8 * IN, 0);
     this.rollerMat = roller.material as THREE.MeshToonMaterial;
+    // The exposed core carries the drill's lane-full colour between dark intake wheels.
+    const tread = toon(C.wheel);
+    const intakeWheel = new THREE.CylinderGeometry(
+      0.85 * IN,
+      0.85 * IN,
+      1.25 * IN,
+      16,
+    );
+    for (const offset of [-3.8, -2.3, -0.8, 0.8, 2.3, 3.8]) {
+      const wheel = new THREE.Mesh(intakeWheel, tread);
+      wheel.position.y = offset * IN;
+      roller.add(wheel);
+    }
     g.add(roller);
     for (const s of [1, -1])
       g.add(
@@ -275,6 +289,35 @@ export class ToyRobotModel {
           s * 4.9 * IN,
         ),
       );
+
+    // In 19429's front photo a white centre finger hangs over the intake wheels
+    // from a perforated silver cross member. Keep the opening below it clear.
+    const intakeBridge = box(
+      0.018,
+      0.022,
+      frame - 2 * post,
+      silver,
+      half - 1.1 * IN,
+      STICK_AT.y,
+      0,
+    );
+    g.add(intakeBridge);
+    const holes = new THREE.InstancedMesh(
+      new THREE.CircleGeometry(0.0035, 8),
+      darkSilver,
+      17,
+    );
+    const face = new THREE.Matrix4().makeRotationY(Math.PI / 2);
+    for (let i = 0; i < holes.count; i++) {
+      face.setPosition(0.0091, 0, ((i - 8) * (frame - 3 * post)) / 17);
+      holes.setMatrixAt(i, face);
+    }
+    intakeBridge.add(holes);
+    if (team === 19429) {
+      intakeBridge.add(
+        box(0.025, 0.048, 0.019, toon(C.whiteGuide), 0.012, -0.013, 0),
+      );
+    }
 
     // The tower at the back right, up to the turret: the lane and feeder, behind a clear panel.
     const towerTop = TURRET_AT.top - 1.6 * IN;
@@ -352,7 +395,8 @@ export class ToyRobotModel {
 
     // Both side arms and the transverse shaft travel together about the servo axis.
     this.stick.position.set(STICK_AT.x, STICK_AT.y, STICK_AT.z);
-    const stickMat = toon(C.stick);
+    // Team front photos: biobuzz/cad/stick-shoulder-19429/photos-2026-11-14.
+    const guideMat = toon(team === 19429 ? C.blueGuide : C.whiteGuide);
     const { x, y, z, span } = STICK_SHAFT;
     const length = Math.hypot(x, y);
     for (const side of [-1, 1]) {
@@ -360,7 +404,7 @@ export class ToyRobotModel {
         0.018,
         length,
         0.012,
-        stickMat,
+        silver,
         x / 2,
         y / 2,
         z + (side * STICK_ARM_SPACING_M) / 2,
@@ -376,6 +420,23 @@ export class ToyRobotModel {
     shaft.rotation.x = Math.PI / 2;
     shaft.position.set(x, y, z);
     this.stick.add(shaft);
+    // Build the pickup end in its deployed orientation. Its parent carries it home.
+    const pickup = new THREE.Group();
+    pickup.position.copy(shaft.position);
+    pickup.rotation.z = (STICK_OUT_DEG * Math.PI) / 180;
+    // The Flower Ramp in model_1.glb spans about 200 mm across the shaft.
+    pickup.add(box(0.05, 0.007, 0.2, toon(C.ramp), -0.018, 0, 0));
+    const bearing = new THREE.CylinderGeometry(0.013, 0.013, 0.012, 12);
+    for (const side of [-1, 1]) {
+      pickup.add(
+        box(0.052, 0.036, 0.004, guideMat, -0.016, 0.017, side * 0.1),
+      );
+      const endWheel = new THREE.Mesh(bearing, tread);
+      endWheel.rotation.x = Math.PI / 2;
+      endWheel.position.z = side * 0.138;
+      pickup.add(endWheel);
+    }
+    this.stick.add(pickup);
     g.add(this.stick);
 
     this.setTurretDeg(0);
