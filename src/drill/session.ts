@@ -43,6 +43,13 @@ export const GOAL_TIPS = 7;
 export const TELEOP_S = 120;
 
 /**
+ * The opponents' weight, lb: a typical competitive robot, so ours do not shove them about like
+ * nothing (mentor, 29 Nov 2026). The simulator's default robot is 22 lb; ours are about 29; R102
+ * allows 42.
+ */
+export const OPPONENT_MASS_LB = 35;
+
+/**
  * After the final buzzer the HIVE is still assessed until it comes to rest (manual TU11 §10.5 A:
  * "Assessment of HIVE TIPS occurs throughout the MATCH and continues until all SCORING ELEMENTS and
  * ROBOTS have come to rest at the conclusion of the MATCH"), so a TIP that completes then counts. The
@@ -259,6 +266,7 @@ export class DrillSession {
           {
             ...defaultBot(2 + slot),
             ...opponentSetup(OPPONENT_SKILL_TELEOP[this.opponentSkill!]),
+            massLb: OPPONENT_MASS_LB,
           },
           2 + slot,
         ),

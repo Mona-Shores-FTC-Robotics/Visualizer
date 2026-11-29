@@ -103,11 +103,28 @@ const prefs = (() => {
       look?: string;
       labels?: string;
       muted?: boolean;
+      /** The bottom-left cycle-times box is open; collapsed by default. */
+      readoutOpen?: boolean;
     };
   } catch {
     return {};
   }
 })();
+/** The cycle-times box (bottom left): collapsed unless opened, remembered per laptop. */
+let readoutOpen = prefs.readoutOpen ?? false;
+function showReadoutOpen() {
+  const toggle = $("readout-toggle");
+  toggle.textContent = readoutOpen ? "Cycle times ▾" : "Cycle times ▸";
+  toggle.setAttribute("aria-expanded", String(readoutOpen));
+  $("readout-body").hidden = !readoutOpen;
+}
+showReadoutOpen();
+$("readout-toggle").onclick = () => {
+  readoutOpen = !readoutOpen;
+  showReadoutOpen();
+  savePrefs();
+};
+
 function savePrefs() {
   try {
     localStorage.setItem(
@@ -126,6 +143,7 @@ function savePrefs() {
         look: lookSel.value,
         labels: labelSel.value,
         muted,
+        readoutOpen,
       }),
     );
   } catch {
@@ -819,7 +837,7 @@ function hud() {
     })
     .filter(Boolean)
     .join(" · ");
-  $("readout").innerHTML = all.map(readoutBox).join("");
+  if (readoutOpen) $("readout-body").innerHTML = all.map(readoutBox).join("");
   const hpCard = humanPlayerCard();
   $("hp-card").innerHTML = hpCard;
   if (!$("hp-mini").hidden)

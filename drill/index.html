@@ -183,9 +183,19 @@
         line-height: 1.45;
         pointer-events: none;
       }
-      #readout {
+      /* Collapsed by default (mentor, 29 Nov 2026: it distracted): the toggle opens it. */
+      #readout-body {
         display: flex;
         gap: 20px;
+        margin-top: 6px;
+      }
+      #readout-body[hidden] {
+        display: none;
+      }
+      #readout-toggle {
+        pointer-events: auto;
+        font-size: 13px;
+        cursor: pointer;
       }
       #readout .big {
         font-size: 20px;
@@ -586,7 +596,12 @@
         <div class="box" id="tips">0 / 7<small>TIPs</small></div>
       </div>
       <div id="note" class="box"></div>
-      <div id="readout" class="box"></div>
+      <div id="readout" class="box">
+        <button id="readout-toggle" type="button" aria-expanded="false">
+          Cycle times ▸
+        </button>
+        <div id="readout-body" hidden></div>
+      </div>
       <div id="ds" aria-label="Driver Station: the robot's Match page"></div>
       <div id="progress"></div>
       <button id="drive-exit" type="button" title="Leave drive mode (F)">

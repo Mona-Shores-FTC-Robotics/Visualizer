@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   SETTLE_MAX_S,
   DrillSession,
+  OPPONENT_MASS_LB,
   type Population,
 } from "../../src/drill/session";
 import { CONTROLS, rapier } from "./helpers";
@@ -45,6 +46,14 @@ describe("the field's population", () => {
     }
     for (const k of seen) expect([1, 3, 5, 7]).toContain(k);
     expect(seen.size).toBeGreaterThan(1);
+  });
+
+  test("the opponents weigh as a competitive robot, more than ours", async () => {
+    const s = await session({ kind: "match", skill: 5 });
+    const kg = OPPONENT_MASS_LB * 0.45359237;
+    expect(s.sim.robots[2].cfg.mass).toBeCloseTo(kg, 1);
+    expect(s.sim.robots[3].cfg.mass).toBeCloseTo(kg, 1);
+    expect(s.sim.robots[2].cfg.mass).toBeGreaterThan(s.sim.robots[0].cfg.mass);
   });
 
   test("the opponents play their end and TIP; the dead partner does not drive", async () => {

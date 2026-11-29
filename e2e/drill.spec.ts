@@ -320,7 +320,10 @@ test("a simulated PS controller drives, toggles the turret and fires a volley", 
     { timeout: 60000 },
   );
   await setPad(page, 0);
-  // The practice readout times the cycle the way the robot does, once the feed has closed.
+  // The practice readout times the cycle the way the robot does, once the feed has closed. It is
+  // collapsed until opened.
+  await expect(page.locator("#readout-body")).toBeHidden();
+  await page.locator("#readout-toggle").click();
   await expect(page.locator("#readout")).toContainText("CYCLE", {
     timeout: 30000,
   });
