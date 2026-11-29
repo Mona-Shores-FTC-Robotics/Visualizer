@@ -558,21 +558,26 @@ function showPeople() {
 for (const el of [driverIn, operatorIn])
   el.onchange = () => {
     savePeople(driverIn.value, operatorIn.value);
-    soundLabel();
-  const activate = (event: Event) => {
-    if (event.target === $("sound") || audio?.state === "running") return;
-    unlockSound();
+    showPeople();
   };
-  document.addEventListener("click", activate, true);
-  document.addEventListener("keydown", activate, true);
-  $("sound").onclick = () => {
-    muted = !muted && audio?.state === "running";
-    if (!muted) unlockSound();
-    soundLabel();
-    savePrefs();
-  };
-  showPeople();
-  };
+
+/**
+ * Sound: the browser lets a page play only after a click or a key, so the first one anywhere
+ * unlocks it (unless muted), and the button mutes and unmutes. Wired once, at load.
+ */
+const unlockOnGesture = (event: Event) => {
+  if (event.target === $("sound") || audio?.state === "running") return;
+  unlockSound();
+};
+document.addEventListener("click", unlockOnGesture, true);
+document.addEventListener("keydown", unlockOnGesture, true);
+$("sound").onclick = () => {
+  muted = !muted && audio?.state === "running";
+  if (!muted) unlockSound();
+  soundLabel();
+  savePrefs();
+};
+soundLabel();
 
 /** The team sheet's line: where runs go, and what is waiting to. */
 function sheetStatus(
