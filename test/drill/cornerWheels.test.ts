@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
+import { Vector3 } from "three";
 import { FIELD } from "../../sim/src/sim/config";
 import { DrillSession } from "../../src/drill/session";
 import {
+  CornerWheelMeshes,
   CORNER_WHEEL_FACE_X_IN,
   CORNER_WHEEL_GRAB_AHEAD_IN,
   CORNER_WHEEL_RAKE_IN_PER_S,
@@ -9,7 +11,7 @@ import {
 } from "../../src/drill/cornerWheels";
 import { CONTROLS, pad, rapier } from "./helpers";
 
-// The corner wheels both robots have (biobuzz #756, mentor 26 Nov 2026): an upright 3.5 in SWYFT
+// The shared rake calibration (biobuzz #756, mentor 26 Nov 2026): an upright 3.5 in SWYFT
 // wheel at each front corner, faces at X 9.3 in, axles at Y +-6.9 in, outside the 9.7 in mouth
 // (|Y| 4.87). Calibrated from the mentor's clip: a ball pressed on a wheel goes inward at about
 // 6.3 in/s, and the intake grabs a ball about 1.2 in ahead of the wheel faces.
@@ -45,6 +47,37 @@ async function creepInto(wheels: boolean | undefined, lateralIn: number) {
 }
 
 describe("corner wheels", () => {
+  test.each([19429, 20245])(
+    "team %i draws both wheels raking inward",
+    (team) => {
+      const model = new CornerWheelMeshes(team);
+      const flat = team === 19429;
+      for (const mount of model.group.children) {
+        const [spin, servo] = mount.children;
+        const centre = spin.getWorldPosition(new Vector3());
+        const offset = servo.getWorldPosition(new Vector3()).sub(centre);
+        if (flat) {
+          expect(offset.y).toBeGreaterThan(0);
+          expect(offset.x).toBeCloseTo(0);
+        } else {
+          expect(offset.x).toBeLessThan(0);
+          expect(offset.y).toBeCloseTo(0);
+        }
+      }
+      // Trace the contact edge through a small turn on each side of the intake.
+      const points = model.group.children.map((mount) => {
+        const centre = mount.getWorldPosition(new Vector3());
+        const edge = flat ? new Vector3(IN, 0, 0) : new Vector3(0, -IN, 0);
+        return mount.children[0].worldToLocal(centre.add(edge));
+      });
+      model.set(true, true, 0.01);
+      model.group.children.forEach((mount, i) => {
+        const contact = mount.children[0].localToWorld(points[i]);
+        expect(Math.abs(contact.z)).toBeLessThan(Math.abs(mount.position.z));
+      });
+    },
+  );
+
   test("on by default: both robots have them", async () => {
     const s = new DrillSession(await rapier(), CONTROLS, 20245, "two", 1);
     expect(s.cornerWheels).toBe(true);

@@ -259,8 +259,11 @@ test("the human player's card is off the field: in the side panel, and by the cl
   await page.locator("#panel-btn").click(); // closed
   await page.locator("#hp-btn").click();
   await expect(page.locator("#hp-section")).toBeInViewport();
-  // Drive mode: hidden until H.
+  // Return focus to the field: shortcuts deliberately ignore focused controls.
+  await page.locator("#canvas").click();
   await page.keyboard.press("f");
+  await expect(page.locator("body")).toHaveClass(/\bdrive\b/);
+  // Drive mode: hidden until H.
   await expect(page.locator("#hp-mini")).toBeHidden();
   await page.keyboard.press("h");
   await expect(page.locator("#hp-mini")).toBeVisible();
