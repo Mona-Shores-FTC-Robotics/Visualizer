@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DrillSession } from "../../src/drill/session";
+import { SETTLE_MAX_S, DrillSession } from "../../src/drill/session";
 import { summarize } from "../../src/drill/history";
 import {
   ROW_COLUMNS,
@@ -45,7 +45,7 @@ async function finishedRun() {
   const s = new DrillSession(await rapier(), CONTROLS, 20245, "two", 1);
   s.openingAuto = null;
   s.start();
-  s.advance(121);
+  s.advance(121 + SETTLE_MAX_S);
   return s.result("2026-11-24T05:00:00.000Z");
 }
 

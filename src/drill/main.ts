@@ -286,6 +286,7 @@ const PHASE_LABEL: Record<DrillSession["phase"], string> = {
   auto: "AUTO",
   transition: "transition",
   teleop: "TeleOp",
+  settling: "buzzer: HIVE settling, TIPs still count",
   ended: "ended",
 };
 
@@ -915,8 +916,9 @@ function frame(now: number) {
       operator: padOf(`${k}:operator`),
     })),
   );
-  if (session.phase !== previousPhase)
-    cue(session.finished ? 220 : 660, session.finished ? 0.55 : 0.25);
+  // The buzzer sounds once, as the HIVE starts settling; the run ends quietly once it has.
+  if (session.phase !== previousPhase && previousPhase !== "settling")
+    cue(session.over ? 220 : 660, session.over ? 0.55 : 0.25);
   else if (session.totalTips > previousTips) cue(880, 0.25);
   else if (session.teleops.reduce((n, t) => n + t.launched, 0) > previousShots)
     cue(330, 0.08);

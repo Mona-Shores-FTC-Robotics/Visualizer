@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { DrillSession, type Population } from "../../src/drill/session";
+import {
+  SETTLE_MAX_S,
+  DrillSession,
+  type Population,
+} from "../../src/drill/session";
 import { CONTROLS, rapier } from "./helpers";
 
 // Who else is on the field: empty, or a match (our dead partner, two planner opponents at a skill).
@@ -48,7 +52,7 @@ describe("the field's population", () => {
     const partner = s.sim.robots[1].body;
     const p0 = partner.translation();
     const blue0 = s.sim.robots[2].body.translation();
-    s.advance(121);
+    s.advance(121 + SETTLE_MAX_S);
     expect(s.finished).toBe(true);
     const r = s.result();
     expect(r.opponents?.skill).toBe(7);

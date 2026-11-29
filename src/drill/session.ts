@@ -41,6 +41,18 @@ export { HUMAN_PLAYERS, type HumanPlayerKind };
 export const GOAL_TIPS = 7;
 export const TELEOP_S = 120;
 
+/**
+ * After the final buzzer the HIVE is still assessed until it comes to rest (manual TU11 §10.5 A:
+ * "Assessment of HIVE TIPS occurs throughout the MATCH and continues until all SCORING ELEMENTS and
+ * ROBOTS have come to rest at the conclusion of the MATCH"), so a TIP that completes then counts. The
+ * drill keeps the physics running with every robot stopped until our HIVE has been still (not held by
+ * the TIP lag, barely turning) for SETTLE_QUIET_S, at most SETTLE_MAX_S (mentor, 29 Nov 2026).
+ */
+export const SETTLE_QUIET_S = 1.0;
+export const SETTLE_MAX_S = 10;
+/** Below this, rad/s, the HIVE counts as still. */
+const SETTLE_STILL_RAD_S = 0.05;
+
 export interface TipRecord {
   /** When the CELL settled the other way, s from PLAY. */
   atS: number;
@@ -181,6 +193,14 @@ export class DrillSession {
   private stepRemainder = 0;
   private nextControlIn = 0;
   finished = false;
+  /** After the buzzer, until our HIVE comes to rest (§10.5 A): robots stopped, TIPs still counted. */
+  settling = false;
+  private settleS = 0;
+  private settleQuietS = 0;
+  /** The match is over for the robots: settling after the buzzer, or finished. */
+  get over(): boolean {
+    return this.finished || this.settling;
+  }
   /** The opponents' skill this match (a match population), or null on an empty field. */
   readonly opponentSkill: OpponentSkill | null = null;
   /** The planner driving each opponent (blue), null for ours and the dead partner. */
@@ -399,8 +419,9 @@ export class DrillSession {
   }
 
   /** Which part of the match is running: the AUTO and transition only in a full match. */
-  get phase(): "pre" | "auto" | "transition" | "teleop" | "ended" {
+  get phase(): "pre" | "auto" | "transition" | "teleop" | "settling" | "ended" {
     if (this.finished) return "ended";
+    if (this.settling) return "settling";
     if (!this.started) return "pre";
     return this.playback ? this.playback.phase : "teleop";
   }
@@ -568,14 +589,14 @@ export class DrillSession {
       if (loop) this.nextControlIn += 0.02;
       this.nextControlIn -= DT;
       this.teleops.forEach((tele, k) => {
-        if (loop && this.started && !this.finished)
+        if (loop && this.started && !this.over)
           tele.update(
             pads[k]?.driver ?? NO_PAD,
             pads[k]?.operator ?? NO_PAD,
             this.t,
             0.02,
           );
-        if (this.finished) this.sim.robots[k].velDrive = { vx: 0, vz: 0, w: 0 };
+        if (this.over) this.sim.robots[k].velDrive = { vx: 0, vz: 0, w: 0 };
       });
       const tipsBefore = this.sim.hives[this.sim.alliance].tips;
       this.sim.step(
@@ -584,13 +605,11 @@ export class DrillSession {
           if (tele)
             return {
               ...NO_INPUT,
-              intake: this.finished ? ("none" as const) : tele.intakeFilter,
+              intake: this.over ? ("none" as const) : tele.intakeFilter,
             };
           // The opponents play on; the dead partner never moves.
           const c = this.coaches[k];
-          return c && !this.finished
-            ? c.update(this.sim.view(k), DT)
-            : NO_INPUT;
+          return c && !this.over ? c.update(this.sim.view(k), DT) : NO_INPUT;
         }),
         this.sim.robots.map((_, k) => !!this.coaches[k]),
       );
@@ -598,10 +617,10 @@ export class DrillSession {
       if (loop && this.started) {
         this.teleops.forEach((tele, k) => {
           const n = this.sim.robots[k].carried.length;
-          const pieceIn = n > this.lastCarried[k] && !this.finished;
+          const pieceIn = n > this.lastCarried[k] && !this.over;
           this.lastCarried[k] = n;
           const before = this.readouts[k].cycles.length;
-          if (!this.finished)
+          if (!this.over)
             this.readouts[k].update(
               this.t,
               pieceIn,
@@ -619,7 +638,7 @@ export class DrillSession {
             tele.lockUsed = tele.lock.held;
           }
         });
-        if (this.hp && !this.finished) {
+        if (this.hp && !this.over) {
           const fed = this.teleops[this.fedRobot];
           this.hp.update(
             this.tips.length,
@@ -630,8 +649,21 @@ export class DrillSession {
           );
         }
       }
-      if (this.started && !this.finished && this.sim.phase === "post")
-        this.finished = true;
+      if (this.started && !this.over && this.sim.phase === "post")
+        this.settling = true;
+      if (this.settling) {
+        this.settleS += DT;
+        const hive = this.sim.hives[this.sim.alliance];
+        const still = !hive.held && Math.abs(hive.omega) < SETTLE_STILL_RAD_S;
+        this.settleQuietS = still ? this.settleQuietS + DT : 0;
+        if (
+          this.settleQuietS >= SETTLE_QUIET_S ||
+          this.settleS >= SETTLE_MAX_S
+        ) {
+          this.settling = false;
+          this.finished = true;
+        }
+      }
     }
   }
 
@@ -639,8 +671,10 @@ export class DrillSession {
     const at = this.t;
     const shots = this.teleops.flatMap((t) => t.shots).filter((s) => s <= at);
     const last = shots.length ? Math.max(...shots) : NaN;
-    if (this.started && at <= TELEOP_S + 1e-9)
-      this.tips.push({ atS: at, lastBallS: last, lagS: at - last });
+    // The match clock stops at the buzzer; a TIP while the HIVE settles is timed past 2:00.
+    const atS = this.settling ? at + this.settleS : at;
+    if (this.started && (at <= TELEOP_S + 1e-9 || this.settling))
+      this.tips.push({ atS, lastBallS: last, lagS: atS - last });
   }
 
   result(date = new Date().toISOString()): RunResult {

@@ -13,6 +13,7 @@ import {
 import { FIELD, TIP_LOAD } from "../../sim/src/sim/config";
 import { toPedro } from "../../src/drill/launchSpot";
 import {
+  SETTLE_MAX_S,
   DrillSession,
   ONE_TIP_CELL,
   type OpeningKind,
@@ -140,7 +141,7 @@ describe("Full Match", () => {
     const t = trace("r-solo");
     const s = await fullMatch("r-solo");
     s.advance(HANDOFF_S);
-    s.advance(121);
+    s.advance(121 + SETTLE_MAX_S);
     expect(s.finished).toBe(true);
     const r = s.result("2026-11-23T00:00:00Z");
     expect(r.auto).toEqual({
@@ -172,7 +173,7 @@ describe("the 2:00 drill opens after a 1-TIP Auto", () => {
     expect(s.tips).toHaveLength(0); // TeleOp's: none yet
     expect(s.totalTips).toBe(1);
     expect(floor()).toBeGreaterThan(before);
-    s.advance(121);
+    s.advance(121 + SETTLE_MAX_S);
     const r = s.result("2026-11-23T00:00:00Z");
     expect(r.openingTips).toBe(1);
     expect(r.auto).toBeUndefined();
