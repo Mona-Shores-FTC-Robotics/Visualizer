@@ -178,6 +178,8 @@ export class DrillSession {
   private rand: () => number;
   private lastCarried: number[] = [];
   private started = false;
+  private stepRemainder = 0;
+  private nextControlIn = 0;
   finished = false;
   /** The opponents' skill this match (a match population), or null on an empty field. */
   readonly opponentSkill: OpponentSkill | null = null;
@@ -557,17 +559,21 @@ export class DrillSession {
       seconds -= this.playback.t - before;
       if (seconds <= 1e-9) return;
     }
-    const steps = Math.max(1, Math.round(seconds / DT));
+    this.stepRemainder += seconds / DT;
+    const steps = Math.floor(this.stepRemainder + 1e-9);
+    this.stepRemainder -= steps;
     // The TeleOp's loop runs at about the robot's 50 Hz; the physics at the simulator's 240 Hz.
     for (let i = 0; i < steps; i++) {
-      const loop = i % 5 === 0;
+      const loop = this.nextControlIn < DT - 1e-9;
+      if (loop) this.nextControlIn += 0.02;
+      this.nextControlIn -= DT;
       this.teleops.forEach((tele, k) => {
         if (loop && this.started && !this.finished)
           tele.update(
             pads[k]?.driver ?? NO_PAD,
             pads[k]?.operator ?? NO_PAD,
             this.t,
-            DT * 5,
+            0.02,
           );
         if (this.finished) this.sim.robots[k].velDrive = { vx: 0, vz: 0, w: 0 };
       });

@@ -312,13 +312,13 @@ export class AutoPlayback {
     ] as const) {
       const a = pf[key][i] ?? [],
         b = pf[key][j] ?? [];
-      const mix = a.length === b.length ? w : 0;
+      const next = a.length === b.length ? b : a;
       for (let k = 0; k + 2 < a.length; k += 3)
         out.push({
           kind,
-          x: (a[k] + (b[k] - a[k]) * mix) / 100,
-          y: (a[k + 1] + (b[k + 1] - a[k + 1]) * mix) / 100,
-          z: (a[k + 2] + (b[k + 2] - a[k + 2]) * mix) / 100,
+          x: (a[k] + (next[k] - a[k]) * w) / 100,
+          y: (a[k + 1] + (next[k + 1] - a[k + 1]) * w) / 100,
+          z: (a[k + 2] + (next[k + 2] - a[k + 2]) * w) / 100,
         });
     }
     return out;
@@ -344,9 +344,23 @@ export class AutoPlayback {
   }
 
   private pose(t: number) {
-    const fr = this.frame(t);
+    const index = this.frameIndex(t);
+    const fr = this.trace.frames[index];
+    const next = this.trace.frames[index + 1] ?? fr;
+    const weight = Math.min(1, Math.max(0, t * 10 - index));
+    const mix = (a: number, b: number) => a + (b - a) * weight;
+    const robotPose = (a: number[], b: number[], offset: number) => {
+      const h = a[offset + 2];
+      const delta = rad(b[offset + 2] - h);
+      const turn = (Math.atan2(Math.sin(delta), Math.cos(delta)) * 180) / Math.PI;
+      return fromPedro([
+        mix(a[offset], b[offset]),
+        mix(a[offset + 1], b[offset + 1]),
+        h + turn * weight,
+      ]);
+    };
     const v = this.sim.view(this.k);
-    const p = fromPedro([fr[1], fr[2], fr[3]]);
+    const p = robotPose(fr, next, 1);
     const b = v.robot;
     b.setTranslation({ x: p.x, y: b.translation().y, z: p.z }, true);
     b.setRotation(
@@ -358,9 +372,9 @@ export class AutoPlayback {
     v.carried = carriedOf(fr[4], fr[10]);
     // A pair run's partner: robot `partner`, posed from the trace as ours is.
     const pf = this.trace.partnerFrames;
-    if (pf && this.partner >= 0) {
-      const q = pf[Math.min(pf.length - 1, this.frameIndex(t))];
-      placeRobot(this.sim, this.partner, fromPedro([q[0], q[1], q[2]]));
+    if (pf?.length && this.partner >= 0) {
+      const q = pf[Math.min(pf.length - 1, index)];
+      placeRobot(this.sim, this.partner, robotPose(q, pf[index + 1] ?? q, 0));
       this.sim.robots[this.partner].carried = carriedOf(q[3], q[4]);
     }
     // The HIVEs' tilt (positive with the rear CELL up, as the simulator has it).
@@ -368,7 +382,7 @@ export class AutoPlayback {
       ["red", 5],
       ["blue", 7],
     ] as const) {
-      const phi = rad(fr[i]);
+      const phi = rad(mix(fr[i], next[i]));
       const hive = this.sim.hives[a],
         h = hive.body;
       h.setRotation(
