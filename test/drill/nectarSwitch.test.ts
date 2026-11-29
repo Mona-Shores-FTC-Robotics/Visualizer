@@ -11,7 +11,7 @@ import {
 } from "../../src/drill/fullMatch";
 import { toPedro } from "../../src/drill/launchSpot";
 import { DrillSession } from "../../src/drill/session";
-import { intakeWords, rowFromRun } from "../../src/drill/stats";
+import { autoFellBack, intakeWords, rowFromRun } from "../../src/drill/stats";
 import { CONTROLS, rapier } from "./helpers";
 
 // The NECTAR switch, as the INIT menu's NECTAR row (biobuzz AutoOption.NECTAR, 36c461f70): OFF (the
@@ -168,21 +168,33 @@ describe("Full Match with NECTAR OFF", () => {
     const r = s.result();
     expect(r.nectar).toBe("OFF");
     expect(r.auto?.nectar).toBe("OFF");
-    expect(rowFromRun(r, { driver: "", operator: "" }, "lap").intake).toBe(
-      "NECTAR OFF (POLLEN only)",
-    );
+    const row = rowFromRun(r, { driver: "", operator: "" }, "lap");
+    expect(row.intake).toBe("POLLEN only");
+    expect(row.match).toBe("full match: r-solo");
   }, 60000);
 
-  test("the intake column", () => {
-    expect(intakeWords({ nectar: "ON" })).toBe("NECTAR ON (colour gate)");
-    expect(intakeWords({ pollenOnly: true })).toBe("NECTAR OFF (POLLEN only)");
-    expect(intakeWords({})).toBe("NECTAR ON (colour gate)");
-    expect(
-      intakeWords({
-        nectar: "OFF",
-        pollenOnly: true,
-        auto: { name: "r-solo", tips: 2, design: null, seed: 5, nectar: "ON" },
-      }),
-    ).toBe("NECTAR OFF (POLLEN only); AUTO ran NECTAR ON (no OFF run)");
+  test("the intake column keeps the sheet's words; a fallen-back AUTO is said in the match column", () => {
+    expect(intakeWords({ nectar: "ON" })).toBe("colour gate");
+    expect(intakeWords({ nectar: "OFF" })).toBe("POLLEN only");
+    expect(intakeWords({ pollenOnly: true })).toBe("POLLEN only");
+    expect(intakeWords({})).toBe("colour gate");
+    const r = {
+      nectar: "OFF" as const,
+      pollenOnly: true,
+      auto: {
+        name: "r-solo",
+        tips: 2,
+        design: null,
+        seed: 5,
+        nectar: "ON" as const,
+      },
+    };
+    expect(autoFellBack(r)).toBe(true);
+    expect(autoFellBack({ ...r, auto: { ...r.auto, nectar: "OFF" } })).toBe(
+      false,
+    );
+    expect(autoFellBack({ ...r, auto: { ...r.auto, nectar: null } })).toBe(
+      false,
+    );
   });
 });

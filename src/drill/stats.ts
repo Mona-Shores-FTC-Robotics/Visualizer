@@ -126,7 +126,7 @@ export function rowFromRun(
     robot: r.robots.map((x) => x.team).join(" + "),
     players: PLAYERS[r.mode] ?? r.mode,
     match: r.auto
-      ? `full match: ${r.auto.name}`
+      ? `full match: ${r.auto.name}${autoFellBack(r) ? ` (AUTO ran NECTAR ${r.auto.nectar}: no ${nectarOf(r)} run)` : ""}`
       : r.openingAuto
         ? `2:00 from ${r.openingAuto} (${r.openingTips ?? 0} TIP${r.openingTips === 1 ? "" : "s"}${r.openingCell ? `, ${r.openingCell} in CELL` : ""})`
         : r.openingTips
@@ -154,19 +154,28 @@ export function rowFromRun(
   };
 }
 
+/** The NECTAR switch a run had (a run from before the switch: its pollenOnly). */
+function nectarOf(r: Pick<RunResult, "nectar" | "pollenOnly">) {
+  return r.nectar ?? (r.pollenOnly ? "OFF" : "ON");
+}
+
+/** A full match whose Auto had no run for the switch, so its AUTO played the other one. */
+export function autoFellBack(
+  r: Pick<RunResult, "nectar" | "pollenOnly" | "auto">,
+): boolean {
+  const ran = r.auto?.nectar;
+  return !!ran && ran !== nectarOf(r);
+}
+
 /**
- * The intake column: the NECTAR switch, "NECTAR OFF (POLLEN only)" or "NECTAR ON (colour gate)"
- * (a run from before the switch: its pollenOnly), and, in a full match whose Auto had no run for
- * that setting, the run its AUTO played.
+ * The intake column: the NECTAR switch, exactly "POLLEN only" (OFF) or "colour gate" (ON), the words
+ * the team sheet splits runs by (the Hub, 29 Nov 2026). An AUTO that fell back to the other run is
+ * said in the match column (autoFellBack).
  */
 export function intakeWords(
-  r: Pick<RunResult, "nectar" | "pollenOnly" | "auto">,
+  r: Pick<RunResult, "nectar" | "pollenOnly">,
 ): string {
-  const n = r.nectar ?? (r.pollenOnly ? "OFF" : "ON");
-  const w =
-    n === "OFF" ? "NECTAR OFF (POLLEN only)" : "NECTAR ON (colour gate)";
-  const ran = r.auto?.nectar;
-  return ran && ran !== n ? `${w}; AUTO ran NECTAR ${ran} (no ${n} run)` : w;
+  return nectarOf(r) === "OFF" ? "POLLEN only" : "colour gate";
 }
 
 /** A run saved on this laptop before names were asked: a row with what it kept. */
