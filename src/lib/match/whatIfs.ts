@@ -79,6 +79,11 @@ const TRIGGER: Record<string, { label: string; means: string }> = {
     means:
       "the CELL at the robot's end of the field, the one it is aimed at, read up by the camera (at once if it already was)",
   },
+  CellLastSeenUp: {
+    label: "Aimed CELL last seen up",
+    means:
+      "the CELL at the robot's end of the field was up when the camera last saw the HIVE, and has not been seen tipping since: for a check made facing away from the HIVE (a NECTAR catch spot)",
+  },
   Tip: {
     label: "TIP read",
     means: "one of our CELLs read settled the other way since the wait began",
@@ -219,7 +224,9 @@ function stopOf(card: FirstOfCard, here: Here, endOf: EndOf): Stop | null {
   const what =
     condition === "CellUp" && here.y !== null
       ? `${aimedLeft(here.y) ? "LEFT" : "RIGHT"} CELL read up`
-      : triggerLabel(condition);
+      : condition === "CellLastSeenUp" && here.y !== null
+        ? `${aimedLeft(here.y) ? "LEFT" : "RIGHT"} CELL last seen up`
+        : triggerLabel(condition);
   return {
     cardId: card.id,
     name: card.label?.trim() || `Wait for ${what}`,

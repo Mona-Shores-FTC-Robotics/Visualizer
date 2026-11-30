@@ -87,6 +87,13 @@ test("CELL up, Tip and IntakeFull answer from the TIPs and the robot's state", (
   assertEqual(t.trueAt("LeftCellUp", 0), 2.3);
   assertEqual(t.trueAt("RightCellUp", 3), 7.5);
   assertEqual(t.trueAt("LeftCellUp", 1.5), 2.3, "mid-swing is neither");
+  // biobuzz's CellLastSeenUp (a check facing away from the HIVE): the preview's camera sees the
+  // HIVE from anywhere, so it answers as CellUp does, for the CELL at the robot's end.
+  assertEqual(
+    t.trueAt("CellLastSeenUp", 0, { x: 40, y: 120.8 }),
+    t.trueAt("CellUp", 0, { x: 40, y: 120.8 }),
+  );
+  assertEqual(t.trueAt("CellLastSeenUp", 3, { x: 40, y: 17 }), 7.5);
   assertEqual(
     t.trueAt("Tip", 1.5),
     1.5,
