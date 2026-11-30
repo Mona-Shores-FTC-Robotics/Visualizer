@@ -1216,7 +1216,8 @@
         "CellUp",
         "Tip",
         "CameraBlind",
-        "Always"
+        "Always",
+        "CellLastSeenUp"
       ],
       "events": [
         "Tip"

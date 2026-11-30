@@ -455,9 +455,18 @@ function cellUpFrom(tips: Tip[], t0: number, cell: "right" | "left"): number {
 
 /**
  * Conditions that mean "a CELL tipped". `Tip` is the camera's; the others are the tracker's, and
- * `CellUp` is the CELL the robot is aimed at (the simple builder's one wait).
+ * `CellUp` is the CELL the robot is aimed at (the simple builder's one wait). `CellLastSeenUp` is
+ * biobuzz's check where the robot faces away from the HIVE (a NECTAR catch spot): the same CELL,
+ * last seen up and not seen tipping since. The preview's camera sees the HIVE from anywhere, so
+ * there it reads as `CellUp`.
  */
-export const TIP_CONDITIONS = ["Tip", "LeftCellUp", "RightCellUp", "CellUp"];
+export const TIP_CONDITIONS = [
+  "Tip",
+  "LeftCellUp",
+  "RightCellUp",
+  "CellUp",
+  "CellLastSeenUp",
+];
 
 /**
  * The preview's answers for one robot, for these values and TIPs. It keeps that robot's state (is
@@ -511,6 +520,7 @@ export function previewTiming(
     trueAt(condition, t0, at) {
       switch (condition) {
         case "CellUp":
+        case "CellLastSeenUp":
           // With no pose (never in a preview), the robot's end is taken to be RIGHT's.
           return cellUpFrom(tips, t0, at && aimedLeft(at.y) ? "left" : "right");
         case "RightCellUp":

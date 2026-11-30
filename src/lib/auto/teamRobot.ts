@@ -53,6 +53,7 @@ export function teamRegistry(): AutoRegistry {
       "LeftCellUp",
       "RightCellUp",
       "CellUp",
+      "CellLastSeenUp",
       "Tip",
       "CameraBlind",
       "Always",
