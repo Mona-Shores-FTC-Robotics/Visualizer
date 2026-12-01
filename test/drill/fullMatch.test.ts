@@ -530,6 +530,37 @@ describe("a pair run plays both halves, and says which run of master it is", () 
     expect(s.deadPartnerAt).toContain("l-right-under-hive");
   }, 60000);
 
+  test("alliance drill: our second driven robot runs the partner's half, then TeleOp from where it ended", async () => {
+    const t = trace("r-right-under-hive");
+    const s = new DrillSession(
+      await rapier(),
+      CONTROLS,
+      [
+        { team: 20245, driverOnly: true },
+        { team: 19429, driverOnly: true },
+      ],
+      "alliance",
+      1,
+    );
+    s.playAuto(t);
+    s.start();
+    const at = () => {
+      const v = s.sim.view(1);
+      const p = v.robot.translation();
+      return toPedro(p.x, p.z, v.heading);
+    };
+    for (const sec of [5, 15, 25]) {
+      s.advance(sec - s.playback!.t);
+      const q = t.partnerFrames![sec * 10];
+      expect(at()[0], `${sec} s`).toBeCloseTo(q[0], 0);
+      expect(at()[1], `${sec} s`).toBeCloseTo(q[1], 0);
+    }
+    s.advance(HANDOFF_S);
+    const end = t.partnerFrames!.at(-1)!;
+    expect(at()[0]).toBeCloseTo(end[0], 0);
+    expect(s.deadPartnerAt).toBeNull();
+  }, 60000);
+
   test("the trace is of master's .pp, and the picker says so; a stale one says since when", () => {
     const t = trace("r-solo");
     expect(t.master?.fresh).toBe(true);

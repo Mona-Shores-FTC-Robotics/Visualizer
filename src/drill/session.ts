@@ -473,10 +473,19 @@ export class DrillSession {
   playAuto(trace: AutoTrace): void {
     if (this.started) throw new Error("playAuto: the run has started");
     // A pair run carries its partner too: our dead partner (a match field) runs that Auto in the
-    // replay, and stays where it ended for TeleOp.
-    const k = trace.partnerFrames ? this.deadPartnerIndex() : -1;
+    // replay, and stays where it ended for TeleOp. In an alliance drill, with no dead partner, our
+    // second driven robot runs it instead (the mentor, 30 Nov 2026: it sat at its start through the
+    // whole AUTO), and its driver takes it over at the hand-off from where the partner's half ended.
+    const dead = this.deadPartnerIndex();
+    const k = !trace.partnerFrames
+      ? -1
+      : dead >= 0
+        ? dead
+        : this.teleops.length > 1
+          ? 1
+          : -1;
     this.playback = new AutoPlayback(trace, this.sim, 0, k);
-    if (k >= 0 && trace.partnerAuto)
+    if (k >= 0 && k === dead && trace.partnerAuto)
       this.deadPartnerAt = `the end of ${trace.partnerAuto}'s AUTO`;
   }
 
