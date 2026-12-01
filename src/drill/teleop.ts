@@ -719,8 +719,7 @@ export class TeleOp {
    * along the robot is the robot's. With the wheels fitted the intake grabs a ball
    * CORNER_WHEEL_GRAB_AHEAD_IN ahead of their faces (the simulator's intake reach). They run by
    * CornerWheelSubsystem.stopFor's rules: the intake taking in, fewer than 4 held (G407), no wrong
-   * NECTAR in or being spat out (G408), and the FLOWER stick up (G418): so through a GARDEN gather
-   * (the stick stays up) and not through a FLOWER pick (it lowers the stick).
+   * NECTAR in or being spat out (G408). Both robots keep raking with the stick down (biobuzz #840).
    */
   private rakeCorners(): void {
     const sim = this.sim,
@@ -760,7 +759,7 @@ export class TeleOp {
   }
   /**
    * Whether the corner wheels turn now (CornerWheelSubsystem.stopFor): fitted, the intake taking in,
-   * fewer than 4 held, no wrong NECTAR in or being spat out, and the FLOWER stick up. The drill draws
+   * fewer than 4 held, no wrong NECTAR in or being spat out. The drill draws
    * them turning while this holds.
    */
   get cornerWheelsRunning(): boolean {
@@ -771,7 +770,6 @@ export class TeleOp {
       this.intakeFilter !== "none" &&
       now >= this.rejectUntil &&
       now >= this.suspectUntil &&
-      !sim.robots[sim.me].stickDown &&
       sim.carried.length < this.preset.laneCapacity
     );
   }
