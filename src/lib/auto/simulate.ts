@@ -527,7 +527,12 @@ export function simulateAuto(
    * wheels, so it makes nothing happen and a wait beside it is answered as if it ran alone.
    */
   const fireTime = (card: FirstOfCard, row: AutoRow, t0: number): number => {
-    const causes = !!card.alongside && card.alongside !== "SpinUp";
+    // Fork: CatchNectar only runs the intake; the human player's roll brings the NECTAR, and the
+    // timing says when it is in (NectarIn). Without timing the robot's list times it, as before.
+    const causes =
+      !!card.alongside &&
+      card.alongside !== "SpinUp" &&
+      !(card.alongside === "CatchNectar" && timing);
     const alongEnd = causes
       ? t0 + alongsideSeconds(auto, card, timing, t0)
       : Infinity;

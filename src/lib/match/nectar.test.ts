@@ -6,6 +6,7 @@ import {
   NECTAR_FLIGHT_S,
   NECTAR_HELD_IN,
   NECTAR_RELEASE,
+  NECTAR_ROLL_AFTER_CALL_S,
   NECTAR_ROLL_SPEED,
   NECTAR_SHORT,
   nectarAt,
@@ -335,5 +336,31 @@ describe("the human player's NECTAR", () => {
     const [track] = nectarTracks(TIP, [r]);
     expect(track.roll).toBeUndefined();
     expect(nectarAt(track, 20)!.state).toBe("zone");
+  });
+  it("a NECTAR already in when the volley ends (NectarIn ✓ at once, no hold) is drawn caught during the volley and fired", () => {
+    // Biobuzz's Autos ask NectarIn right after the volley (3 Dec 2026): the roll came during it.
+    const r = robot({ calls: [7.9], shot: { t0: 11.1, t1: 12.3 } });
+    r.preview.waits.push({
+      cardId: "in",
+      label: "NECTAR 1 already in?",
+      t0: 11.1,
+      t1: 11.1,
+      limitAt: 11.1,
+      ended: "trigger",
+      condition: "NectarIn",
+      branched: true,
+    });
+    const [track] = nectarTracks([{ settled: 7.8 }], [r]);
+    const mouth = intakeMouth(r, 11.1);
+    const arrives =
+      7.9 +
+      NECTAR_ROLL_AFTER_CALL_S +
+      Math.hypot(mouth.x - track.from.x, mouth.y - track.from.y) /
+        NECTAR_ROLL_SPEED;
+    expect(track.roll).toMatchObject({ robot: 0, caught: true });
+    expect(track.roll!.t1).toBeCloseTo(arrives, 6);
+    expect(track.roll!.t1).toBeLessThan(11.1);
+    expect(nectarAt(track, 10.9)!.state).toBe("held");
+    expect(track.flight?.t1).toBe(12.3);
   });
 });
