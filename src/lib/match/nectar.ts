@@ -15,6 +15,9 @@
  *   NECTAR still in the zone that no other robot called for;
  * - a catch whose wait ends on `NectarIn` (✓) takes its NECTAR: it rolls in a straight line to the
  *   robot's intake mouth (the front of its frame) and arrives as the wait ends;
+ * - a wait that finds `NectarIn` already true (✓ the moment it starts, no hold: the human rolled it
+ *   during the robot's volley) takes it too: it arrives when it reached the robot, rolled
+ *   NECTAR_ROLL_AFTER_CALL_S after the call, as the preview's timing says it came in (lib/timing/model.ts);
  * - a NECTAR called for but never caught (the robot skipped its hold, as L-RightUnderHive does on a
  *   late TIP 1) is still rolled, as the biobuzz simulator's human rolls it: once it is in the zone
  *   and the caller has come to rest (turned to face the zone), to where the caller's intake mouth
@@ -35,29 +38,26 @@ import { polygonsOverlap } from "../../utils/geometry";
 import { aimedLeft } from "../timing/model";
 import { RED_CELLS } from "./hiveView";
 import { TURRET_AXIS } from "../simple/aim";
+import {
+  LOADING_ZONE,
+  NECTAR_RELEASE,
+  NECTAR_ROLL_AFTER_CALL_S,
+  NECTAR_ROLL_SPEED,
+} from "./nectarField";
 
 interface Point {
   x: number;
   y: number;
 }
 
-/** Red's LOADING ZONE, Pedro's frame, inches (biobuzz PR #782). */
-export const LOADING_ZONE = { x: 0, y: 94, w: 11, h: 24 };
-/**
- * Where the human lets a NECTAR go: the zone's middle, 5 in off the wall. A placeholder until the
- * human player's release is measured.
- */
-export const NECTAR_RELEASE: Point = {
-  x: 5,
-  y: LOADING_ZONE.y + LOADING_ZONE.h / 2,
-};
+export {
+  LOADING_ZONE,
+  NECTAR_RELEASE,
+  NECTAR_ROLL_AFTER_CALL_S,
+  NECTAR_ROLL_SPEED,
+} from "./nectarField";
 /** How far apart NECTARs waiting in the zone are drawn, along the wall, so two are seen as two. */
 export const NECTAR_SPACING_IN = 4;
-/**
- * Inches a second a NECTAR rolls across the tiles; a placeholder. A caught one arrives as its wait
- * ends whatever this says, so it only sets when the roll starts (never before the piece appears).
- */
-export const NECTAR_ROLL_SPEED = 30;
 /** How far toward the intake a NECTAR that is not caught rolls before it stops (0 to 1). */
 export const NECTAR_SHORT = 0.5;
 /** Seconds the NECTAR is drawn flying to the CELL, the last of its launch. */
@@ -210,10 +210,13 @@ export function nectarTracks(
   });
   if (!tracks.length) return tracks;
 
-  /** Each robot's catches (CatchNectar beside a wait), in the order they start. */
+  /**
+   * Each robot's catches, in the order they start: a hold (CatchNectar beside a wait), and a wait
+   * that found the NECTAR already in (NectarIn ✓ with no hold: it came in during the volley).
+   */
   const catches = robots
-    .flatMap((robot, index) =>
-      robot.preview.launches
+    .flatMap((robot, index) => {
+      const holds = robot.preview.launches
         .filter((launch) => launch.command === CATCH_COMMAND)
         .flatMap((launch) => {
           const wait = robot.preview.waits.find(
@@ -221,8 +224,17 @@ export function nectarTracks(
               w.cardId === launch.cardId && Math.abs(w.t0 - launch.t0) < 1e-6,
           );
           return wait ? [{ robot: index, wait }] : [];
-        }),
-    )
+        });
+      const already = robot.preview.waits
+        .filter(
+          (w) =>
+            w.ended === "trigger" &&
+            w.condition === NECTAR_IN &&
+            !holds.some((h) => h.wait === w),
+        )
+        .map((wait) => ({ robot: index, wait }));
+      return [...holds, ...already];
+    })
     .sort((a, b) => a.wait.t0 - b.wait.t0);
   /** LaunchOneAimed runs already given a NECTAR, by robot. */
   const fired = robots.map(() => new Set<object>());
@@ -282,13 +294,24 @@ export function nectarTracks(
       };
       continue;
     }
+    // It comes in as the wait ends on it, unless the wait found it already in (ended the moment it
+    // began): then it came in during the volley before, when it reached the robot, rolled once the
+    // caller had turned to the zone (as the preview's NectarIn times it).
+    const rolled =
+      track.call && wait.t1 - wait.t0 < 1e-6
+        ? Math.max(track.appearAt, track.call.t + NECTAR_ROLL_AFTER_CALL_S)
+        : null;
+    const rollS = distance(track.from, mouth) / NECTAR_ROLL_SPEED;
+    const arrives =
+      rolled !== null ? Math.min(wait.t1, rolled + rollS) : wait.t1;
+    const caughtMouth = intakeMouth(robot, arrives);
     track.roll = {
       t0: Math.max(
         track.appearAt,
-        wait.t1 - distance(track.from, mouth) / NECTAR_ROLL_SPEED,
+        arrives - distance(track.from, caughtMouth) / NECTAR_ROLL_SPEED,
       ),
-      t1: wait.t1,
-      to: mouth,
+      t1: arrives,
+      to: caughtMouth,
       robot: index,
       caught: true,
     };

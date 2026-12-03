@@ -94,3 +94,45 @@ test("the human player's NECTAR shows in the CELL as a NECTAR, not as its weight
     scored: 1,
   });
 });
+
+test("a NECTAR fired after the tipping volley, before the swing starts, scores in that CELL: no miss", () => {
+  // RIGHT TIPs on the volley at 3 s (swing 3.5-4.5 s); a NECTAR lands at 3.3 s, in the TIP lag, as
+  // R-Solo's NECTAR does after its LEFT volley (3 Dec 2026). One at 3.7 s, mid-swing, still misses.
+  const h = hiveHistory(
+    [
+      { t: 3, robot: 0 },
+      { t: 3.3, robot: 0, load: NECTAR_WEIGHT, nectar: 1 },
+      { t: 3.7, robot: 0, load: NECTAR_WEIGHT, nectar: 1 },
+      { t: 8, robot: 1 },
+    ],
+    values,
+  );
+  assertEqual(
+    h.volleys.map((v) => [v.counted, v.intoTip ?? null]),
+    [
+      [true, null],
+      [true, 0],
+      [false, null],
+      [true, null],
+    ],
+  );
+  assertEqual(h.tips.length, 1, "the NECTAR does not start a TIP of its own");
+  assertEqual(missesAt(h, values, 3.4), []);
+  assertEqual(missesAt(h, values, 3.8).length, 1, "the mid-swing one");
+  assertEqual(hiveAt(h, values, 3.4).right, {
+    down: 0,
+    pollen: 4,
+    nectar: true,
+    scored: 1,
+  });
+  assertEqual(
+    hiveAt(h, values, 4).right.scored,
+    1,
+    "it goes down with the CELL",
+  );
+  assertEqual(
+    hiveAt(h, values, 9).left,
+    { down: 0, pollen: 4, nectar: false, scored: 0 },
+    "the CELL raised next gains nothing from it",
+  );
+});

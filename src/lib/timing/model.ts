@@ -18,6 +18,11 @@
  */
 import type { PreviewTiming } from "../auto/simulate";
 import { FIELD_SIZE } from "../../config/defaults";
+import {
+  NECTAR_RELEASE,
+  NECTAR_ROLL_AFTER_CALL_S,
+  NECTAR_ROLL_SPEED,
+} from "../match/nectarField";
 
 /** One fact the team estimates, then measures. */
 export interface TimingFact {
@@ -188,6 +193,12 @@ export function oneShotWeight(command: string): number {
 export const GATHER_COMMAND = "GardenGather";
 /** The command that starts the launcher and finishes at once (biobuzz LaunchCards.spinUp). */
 export const SPIN_UP_COMMAND = "SpinUp";
+/** Fork: biobuzz's command that calls for the human player's NECTAR (the light), as the robot turns to the zone. */
+export const NECTAR_CALL_COMMAND = "CallNectar";
+/** Fork: biobuzz's one-piece aimed shot, which fires the NECTAR the lane holds. */
+export const NECTAR_SHOT_COMMAND = "LaunchOneAimed";
+/** Fork: biobuzz's trigger "our NECTAR is in the lane". */
+export const NECTAR_IN_CONDITION = "NectarIn";
 
 export type TimingValues = Record<string, number>;
 
@@ -327,6 +338,12 @@ export interface VolleyEffect extends Volley {
   load: number;
   /** The TIP it started, by index in `tips`, or null. */
   tip: number | null;
+  /**
+   * Fork: the TIP (index in `tips`) whose CELL it landed in after that TIP's volley and before its
+   * swing began: the CELL was still up, so its pieces count there (a NECTAR fired during the TIP
+   * lag scores) and add nothing to the CELL raised next.
+   */
+  intoTip?: number;
 }
 
 /** A TIP and the volley that started it (index in `volleys`). */
@@ -367,6 +384,22 @@ export function hiveHistory(
   let missed = 0;
   for (const volley of [...volleys].sort((a, b) => a.t - b.t)) {
     if (volley.t < settledAt - 1e-9) {
+      const last = tips[tips.length - 1];
+      if (volley.t < last.start - 1e-9) {
+        // Before the swing (the TIP lag): the tipping CELL is still up and takes the pieces.
+        const before = effects
+          .filter((e, i) => i === last.cause || e.intoTip === tips.length - 1)
+          .pop()!.load;
+        effects.push({
+          ...volley,
+          counted: true,
+          load:
+            before + (volley.load ?? values.volleyLoad) * (volley.volleys ?? 1),
+          tip: null,
+          intoTip: tips.length - 1,
+        });
+        continue;
+      }
       // Mid-swing: the pieces do not count.
       effects.push({ ...volley, counted: false, load, tip: null });
       continue;
@@ -480,19 +513,77 @@ export function previewTiming(
   let full = true;
   // When the launcher was first asked to spin (SpinUp or a LaunchAll); it is left spinning after.
   let spunAt: number | null = null;
+  // Fork: the human player's NECTAR, as this robot sees it (see `nectarInAt`).
+  /** When each of the robot's CallNectar ended. */
+  const calls: number[] = [];
+  /** When the feed of each volley the robot fired began. */
+  const feeds: number[] = [];
+  /** The TIPs (index in `tips`) whose NECTAR this robot has taken in. */
+  const taken = new Set<number>();
+  /** When the NECTAR now in the lane came in; null when none is. */
+  let heldNectar: number | null = null;
+
+  /**
+   * Fork: when the human player's NECTAR is in this robot's lane (biobuzz `NectarIn`: the entrance
+   * colour sensor classed our NECTAR going in), asked at `t0` from `at`. As biobuzz's simulator
+   * rolls it: the NECTAR of the latest TIP settled by the robot's call (else the next to settle) is
+   * rolled once the call has turned the robot to the zone (NECTAR_ROLL_AFTER_CALL_S) and the NECTAR
+   * is there, across the tiles to the robot, and the intake (always on in an Auto) takes it in as it
+   * arrives, though not before a volley fired since the call has begun to empty the lane. So a
+   * NECTAR rolled during the robot's volley is already in when the volley ends. With no call, the
+   * hold itself calls (its light), from `t0`.
+   */
+  const nectarInAt = (t0: number, at?: { x: number; y: number }): number => {
+    if (heldNectar !== null) return Math.max(t0, heldNectar);
+    const call = calls.filter((c) => c <= t0 + 1e-9).pop() ?? t0;
+    const open = tips
+      .map((tip, index) => ({ tip, index }))
+      .filter(({ index }) => !taken.has(index));
+    const tip =
+      open.filter(({ tip }) => tip.settled <= call + 1e-9).pop() ?? open[0];
+    if (!tip) return Infinity;
+    const from = NECTAR_RELEASE;
+    const to = at ?? { x: 40, y: from.y };
+    const rolls = Math.max(tip.tip.settled, call + NECTAR_ROLL_AFTER_CALL_S);
+    const arrives =
+      rolls + Math.hypot(to.x - from.x, to.y - from.y) / NECTAR_ROLL_SPEED;
+    const feed = feeds.find((f) => f >= call - 1e-9);
+    return Math.max(t0, feed !== undefined ? Math.max(arrives, feed) : arrives);
+  };
+  /** The TIP whose NECTAR a call at `t0` is for (as `nectarInAt` picks it), or -1. */
+  const nectarTip = (t0: number): number => {
+    const call = calls.filter((c) => c <= t0 + 1e-9).pop() ?? t0;
+    const open = tips
+      .map((tip, index) => ({ tip, index }))
+      .filter(({ index }) => !taken.has(index));
+    return (
+      (open.filter(({ tip }) => tip.settled <= call + 1e-9).pop() ?? open[0])
+        ?.index ?? -1
+    );
+  };
   return {
-    commandRan(name, t0, _t1, fed = true) {
+    commandRan(name, t0, t1, fed = true) {
       const launches = volleysIn(name) > 0 || oneShotWeight(name) > 0;
       if ((name === SPIN_UP_COMMAND || launches) && spunAt === null)
         spunAt = t0;
+      if (name === NECTAR_CALL_COMMAND) calls.push(t1);
+      if (volleysIn(name) > 0 && fed)
+        feeds.push(Math.max(t0, (spunAt ?? t0) + values.spinUpS));
+      // The one-piece shot fires the NECTAR the lane holds.
+      if (name === NECTAR_SHOT_COMMAND && fed) heldNectar = null;
       if (launches && fed) full = false;
       // A GARDEN gather that runs its step takes the row's four (biobuzz's simulator with the
       // corner wheels, PR #774): the lane is full as it ends, so an IntakeFull check right after
       // it reads full at once, as on the robot.
       if (name === GATHER_COMMAND) full = true;
     },
-    becameTrue(condition) {
+    becameTrue(condition, t) {
       if (condition === "IntakeFull") full = true;
+      if (condition === NECTAR_IN_CONDITION && heldNectar === null) {
+        const index = nectarTip(t);
+        if (index >= 0) taken.add(index);
+        heldNectar = t;
+      }
     },
     actionSeconds(name, t0 = 0) {
       if (name === SPIN_UP_COMMAND) return 0;
@@ -538,6 +629,8 @@ export function previewTiming(
           return full ? t0 : t0 + values.intakeFullS;
         case "Empty":
           return full ? undefined : t0;
+        case NECTAR_IN_CONDITION:
+          return nectarInAt(t0, at);
       }
       return undefined;
     },
