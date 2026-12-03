@@ -327,6 +327,12 @@ export interface VolleyEffect extends Volley {
   load: number;
   /** The TIP it started, by index in `tips`, or null. */
   tip: number | null;
+  /**
+   * Fork: the TIP (index in `tips`) whose CELL it landed in after that TIP's volley and before its
+   * swing began: the CELL was still up, so its pieces count there (a NECTAR fired during the TIP
+   * lag scores) and add nothing to the CELL raised next.
+   */
+  intoTip?: number;
 }
 
 /** A TIP and the volley that started it (index in `volleys`). */
@@ -367,6 +373,22 @@ export function hiveHistory(
   let missed = 0;
   for (const volley of [...volleys].sort((a, b) => a.t - b.t)) {
     if (volley.t < settledAt - 1e-9) {
+      const last = tips[tips.length - 1];
+      if (volley.t < last.start - 1e-9) {
+        // Before the swing (the TIP lag): the tipping CELL is still up and takes the pieces.
+        const before = effects
+          .filter((e, i) => i === last.cause || e.intoTip === tips.length - 1)
+          .pop()!.load;
+        effects.push({
+          ...volley,
+          counted: true,
+          load:
+            before + (volley.load ?? values.volleyLoad) * (volley.volleys ?? 1),
+          tip: null,
+          intoTip: tips.length - 1,
+        });
+        continue;
+      }
       // Mid-swing: the pieces do not count.
       effects.push({ ...volley, counted: false, load, tip: null });
       continue;

@@ -63,17 +63,27 @@ export function hiveAt(
    * The CELL raised after `n` TIPs, as at `t` (or up to the volley `until`): its weight, what landed
    * since the TIP that raised it, and how many of the human player's NECTAR are in that.
    */
-  const contentsAfter = (n: number, until = Infinity) => {
+  const contentsAfter = (n: number) => {
     const from = n === 0 ? -1 : tips[n - 1].cause;
     let load = n === 0 ? values.startLoad : 0;
     let scored = 0;
-    for (let i = from + 1; i < volleys.length && i <= until; i++) {
+    let tipped = false;
+    for (let i = from + 1; i < volleys.length; i++) {
       const v = volleys[i];
       if (v.t > t + 1e-9) break;
       if (!v.counted) continue;
+      // A volley in the TIP lag landed in the CELL that TIP took down: this one's if it is TIP n.
+      if (v.intoTip !== undefined) {
+        if (v.intoTip === n) {
+          load = v.load;
+          scored += v.nectar ?? 0;
+        }
+        continue;
+      }
+      if (tipped) continue;
       load = v.load;
       scored += v.nectar ?? 0;
-      if (v.tip !== null) break;
+      if (v.tip !== null) tipped = true;
     }
     return { load, scored };
   };
@@ -97,7 +107,7 @@ export function hiveAt(
           Math.max(1e-6, swinging.settled - swinging.start),
       ),
     );
-    const tipped = contentsAfter(n, swinging.cause);
+    const tipped = contentsAfter(n);
     view[from] = {
       down: p,
       pollen: pollenIn(n, tipped),
