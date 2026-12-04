@@ -30,17 +30,14 @@ async function lines(drive: (s: DrillSession) => void = () => {}) {
 }
 
 describe("the Match page, from biobuzz's export", () => {
-  test("at PLAY: the header, then the robot's own lines in its order", async () => {
+  test("at PLAY: the header, then the robot's one-screen page in its order", async () => {
     expect(await lines()).toEqual([
       "MATCH  (1/3 · Share (Back) for next page)",
-      "AIM: Circle fires",
-      "LAUNCH TRIM 0",
-      "IDLE",
-      "0 PIECES",
+      "AIM 0",
+      "LAUNCH 0",
+      "AIM · IDLE · 0 IN",
       expect.stringMatching(/^OUR CELL (UP|DOWN)$/),
-      "LOOP -- ms",
-      "PINPOINT OK",
-      "AIM TRIM 0",
+      "Pinpoint OK · loop -- ms",
     ]);
   }, 60000);
 
@@ -58,9 +55,9 @@ describe("the Match page, from biobuzz's export", () => {
       tap("SQUARE");
       s.advance(1.5);
     });
-    expect(l).toContain("LAUNCH TRIM +50");
-    expect(l).toContain("READY");
-    expect(l).toContain("AIM TRIM L 1.5°");
+    expect(l).toContain("LAUNCH +50");
+    expect(l.some((x) => x.includes("READY"))).toBe(true);
+    expect(l).toContain("AIM L 1.5°");
     expect(l).toContain("FLOWER STICK OUT");
   }, 60000);
 
