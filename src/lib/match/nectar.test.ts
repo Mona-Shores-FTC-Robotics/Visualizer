@@ -236,6 +236,17 @@ describe("the human player's NECTAR", () => {
     expect(track.flight).toBeUndefined();
   });
 
+  it("is caught by a hold that runs its time asking something else, when it reaches the robot first", () => {
+    // L-NoCross's NECTAR 2 hold (4 Dec 2026): NECTAR 1 kept, so it waits on CellLastSeenUp to 28.3 s
+    // with the intake on, and the NECTAR rolled to it comes in.
+    const r = robot({ wait: { t0: 8, t1: 12, caught: false } });
+    r.preview.waits[0].asks = ["CellLastSeenUp"];
+    const [track] = nectarTracks(TIP, [r]);
+    expect(track.roll).toMatchObject({ caught: true });
+    expect(track.roll!.t1).toBeLessThan(12);
+    expect(nectarAt(track, 12.5)!.state).toBe("held");
+  });
+
   it("is not entered while a robot is in the zone (G427.C): it appears once the robot has left", () => {
     // A robot parked in the zone until 9 s, then gone in a second.
     const inZone = (t: number): Pose => ({

@@ -292,6 +292,8 @@ export interface WaitRecord {
   condition: string | null;
   /** Its Otherwise (time) row's cards ran: a branch, not a plain wait. */
   branched: boolean;
+  /** Fork: the conditions its trigger rows ask, whether or not one ended it. */
+  asks?: string[];
 }
 
 /** A drive that is not a project path (routine pattern, exit, goTo). */
@@ -649,6 +651,7 @@ export function simulateAuto(
         ended: "guard",
         condition: null,
         branched: false,
+        asks: card.rows.flatMap((row) => ("when" in row ? row.when : [])),
       });
       note(`${label}: cut short by the endgame guard`, "warn", card.id);
       return { abortTo: deadline };
@@ -714,6 +717,7 @@ export function simulateAuto(
       limitAt,
       ended: "when" in row ? "trigger" : "time",
       condition: fired,
+      asks: card.rows.flatMap((r) => ("when" in r ? r.when : [])),
       branched: !("when" in row) && row.cards.length > 0,
     });
     const hasCards = card.rows.some((r) => r.cards.length > 0);
