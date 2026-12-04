@@ -281,7 +281,26 @@ export function nectarTracks(
     }
     if (!track) continue;
     const mouth = intakeMouth(robot, wait.t1);
-    const caught = wait.ended === "trigger" && wait.condition === NECTAR_IN;
+    const onTrigger = wait.ended === "trigger" && wait.condition === NECTAR_IN;
+    // Fork (4 Dec 2026): a hold that runs its time with the intake on (CatchNectar) still takes a
+    // NECTAR rolled to it before it ends: L-NoCross's NECTAR 2 hold, drawn as a plain wait to 28.3 s
+    // because NectarIn is already true with NECTAR 1 kept, caught it on the robot and in biobuzz's
+    // simulator ("holds 2"), but was drawn stopped halfway.
+    const rolledAt = track.call
+      ? Math.max(
+          track.appearAt,
+          track.call.t + NECTAR_ROLL_AFTER_CALL_S,
+          wait.t0,
+        )
+      : Math.max(track.appearAt, wait.t0);
+    const reachedAt =
+      rolledAt + distance(track.from, mouth) / NECTAR_ROLL_SPEED;
+    // A hold asking NectarIn that ran out is one the NECTAR never reached (a scenario's NectarIn ✗).
+    const onTime =
+      !onTrigger &&
+      !(wait.asks ?? [NECTAR_IN]).includes(NECTAR_IN) &&
+      reachedAt <= wait.t1 + 1e-9;
+    const caught = onTrigger || onTime;
     if (!caught) {
       const to = lerp(track.from, mouth, NECTAR_SHORT);
       const t0 = Math.max(track.appearAt, wait.t0);
@@ -302,8 +321,11 @@ export function nectarTracks(
         ? Math.max(track.appearAt, track.call.t + NECTAR_ROLL_AFTER_CALL_S)
         : null;
     const rollS = distance(track.from, mouth) / NECTAR_ROLL_SPEED;
-    const arrives =
-      rolled !== null ? Math.min(wait.t1, rolled + rollS) : wait.t1;
+    const arrives = onTime
+      ? reachedAt
+      : rolled !== null
+        ? Math.min(wait.t1, rolled + rollS)
+        : wait.t1;
     const caughtMouth = intakeMouth(robot, arrives);
     track.roll = {
       t0: Math.max(
