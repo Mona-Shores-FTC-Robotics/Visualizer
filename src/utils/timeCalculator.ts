@@ -13,6 +13,7 @@ import {
   timeAtDistance,
   turnLimitedTimes,
 } from "../sim/motionProfile";
+import { SIM_JOIN_IN } from "../lib/timing/simDrive";
 import { getAngularDifference } from "./math";
 import { segmentHeadingAt } from "./headingInterpolation";
 import {
@@ -163,6 +164,9 @@ export function calculatePathTime(
       },
       settings.turnShareRadPerS ?? settings.aVelocity,
       settings.turnShareRadPerS ? cruiseSpeed(settings) : 0,
+      settings.turnShareRadPerS && settings.maxTurnRadPerS
+        ? { within: SIM_JOIN_IN, aVelocity: settings.maxTurnRadPerS }
+        : undefined,
     );
     const timeAt = (d: number) =>
       turn ? timeInTable(turn, d) : timeAtDistance(profile, d);

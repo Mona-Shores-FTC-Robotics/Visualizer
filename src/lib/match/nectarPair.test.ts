@@ -69,8 +69,10 @@ function nectarOf(values: TimingValues) {
 const L = 1;
 
 describe("RightUnderHive's NECTARs", () => {
-  it("with the team's facts TIP 1 comes too late for L's hold: NECTAR 1 is still rolled to L, and NECTAR 2 is the one L catches at RIGHT", () => {
-    const [n1, n2] = nectarOf(TEAM);
+  // A TIP 1 0.4 s slower than the team's (last ball to CELL read up 4.6 s, inside the films' 6.7 s):
+  // with the team's own, L's turns at the simulator's rate (4 Dec 2026) now catch NECTAR 1.
+  it("with a slow TIP 1, too late for L's hold: NECTAR 1 is still rolled to L, and NECTAR 2 is the one L catches at RIGHT", () => {
+    const [n1, n2] = nectarOf({ ...TEAM, tipStartS: 3.0 });
     // NECTAR 1: L turned to the zone at NECTAR_LEFT_CATCH; rolled there, not caught.
     expect(n1.call?.robot).toBe(L);
     expect(n1.roll).toMatchObject({ robot: L, caught: false });
