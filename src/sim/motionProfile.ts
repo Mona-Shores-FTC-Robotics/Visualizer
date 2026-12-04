@@ -124,6 +124,7 @@ export function turnLimitedTimes(
   headingAt: (distance: number) => number,
   aVelocity: number,
   maxSpeed = 0,
+  endTurn?: { within: number; aVelocity: number },
 ): { distances: number[]; times: number[] } | null {
   if (!(totalLength > 0) || !(aVelocity > 0)) return null;
   // A coarse look first: a path whose heading barely changes (most of them) costs 9 samples.
@@ -154,9 +155,16 @@ export function turnLimitedTimes(
     aVelocity;
   // The least time a step takes for its turn, with the wheels shared with its driving.
   const share = maxSpeed > 0 ? totalLength / steps / maxSpeed : 0;
+  // Fork: in the last `endTurn.within` inches the robot turns the rest of the way at its own turn
+  // rate, the wheels no longer shared with driving (biobuzz AutoSim.SimDrive: JOIN_IN, maxTurn), so
+  // a turn in place takes the turn at the drivetrain's rate, as the simulator's does.
+  const inEnd = (i: number) =>
+    !!endTurn && (totalLength * i) / steps > totalLength - endTurn.within;
   const turnOf = (i: number) => {
     const turn = turnOnly(i);
-    return turn > 0 ? share + turn : 0;
+    if (!(turn > 0)) return 0;
+    if (inEnd(i) && endTurn) return (turn * aVelocity) / endTurn.aVelocity;
+    return share + turn;
   };
   let anyLimited = false;
   for (let i = 1; i <= steps && !anyLimited; i++)

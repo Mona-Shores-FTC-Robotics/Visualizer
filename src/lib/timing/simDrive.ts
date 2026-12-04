@@ -11,6 +11,12 @@
  */
 import type { Settings } from "../../types";
 
+/**
+ * AutoSim.SimDrive.JOIN_IN, 4 in: in a path's last 4 in the robot turns the rest of the way to its
+ * end heading at MAX_TURN_RAD_PER_S, no longer sharing the wheels with driving (4 Dec 2026: the
+ * preview took L-NoCross's 160° turn in place at 130°/s, 1.2 s; the simulator 0.5 s).
+ */
+export const SIM_JOIN_IN = 4.0;
 export const SIM_TURN_SHARE_RAD_PER_S = (130 * Math.PI) / 180;
 export const SIM_MAX_TURN_RAD_PER_S = (300 * Math.PI) / 180;
 

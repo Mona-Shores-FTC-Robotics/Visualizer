@@ -214,6 +214,38 @@ export interface TeamFact {
 export interface TimingFile {
   version: 1;
   facts: Record<string, TeamFact>;
+  /**
+   * Fork: each robot's own facts (ROBOT_FACTS only) as biobuzz's Java simulator ran it, by design
+   * name ("19429", "20245"), written by biobuzz `tools/sim-timing/sim_timing.py` (4 Dec 2026). The
+   * preview runs an Auto with its robot's, so its volleys, picks and gathers take the simulator's
+   * time for that robot, not one shared guess.
+   */
+  robots?: Record<string, Record<string, TeamFact>>;
+  /** Fork: the design each Auto was simulated as, by Auto name (`r-no-cross`). */
+  autos?: Record<string, string>;
+  /**
+   * Fork: what differs by Auto rather than by robot (where its FLOWER and GARDEN are): its FLOWER
+   * pick and GARDEN gather as the simulator ran them on its own design, by Auto name.
+   */
+  autoFacts?: Record<string, Record<string, TeamFact>>;
+}
+
+/**
+ * Fork: the simulator's facts for `autoName`: its robot's (the file's `autos` and `robots`), then
+ * its own (`autoFacts`) over them; undefined when the file has none for it.
+ */
+export function simRobotFacts(
+  file: TimingFile | null | undefined,
+  autoName: string,
+): Partial<TimingValues> | undefined {
+  const design = file?.autos?.[autoName];
+  const robot = design ? file?.robots?.[design] : undefined;
+  const own = file?.autoFacts?.[autoName];
+  if (!robot && !own) return undefined;
+  const out: Partial<TimingValues> = {};
+  for (const [id, fact] of Object.entries({ ...robot, ...own }))
+    out[id] = fact.value;
+  return out;
 }
 
 export function fallbackValues(): TimingValues {
@@ -254,7 +286,53 @@ export function parseTimingFile(text: string): TimingFile {
       note: typeof entry?.note === "string" ? entry.note : undefined,
     };
   }
-  return { version: 1, facts };
+  // Fork: each robot's and each Auto's own facts, and the Autos' designs (see TimingFile.robots).
+  const robots = robotSections(data?.robots);
+  const autoFacts = robotSections(data?.autoFacts);
+  const autos: Record<string, string> = {};
+  if (data?.autos && typeof data.autos === "object") {
+    for (const [name, design] of Object.entries(
+      data.autos as Record<string, unknown>,
+    ))
+      if (typeof design === "string") autos[name] = design;
+  }
+  return {
+    version: 1,
+    facts,
+    ...(Object.keys(robots).length ? { robots } : {}),
+    ...(Object.keys(autos).length ? { autos } : {}),
+    ...(Object.keys(autoFacts).length ? { autoFacts } : {}),
+  };
+}
+
+/** Fork: a section of facts by robot or by Auto, ROBOT_FACTS only, each checked. */
+function robotSections(raw: unknown): Record<string, Record<string, TeamFact>> {
+  const robots: Record<string, Record<string, TeamFact>> = {};
+  if (raw && typeof raw === "object") {
+    for (const [design, rawFacts] of Object.entries(
+      raw as Record<string, unknown>,
+    )) {
+      if (!rawFacts || typeof rawFacts !== "object") continue;
+      const own: Record<string, TeamFact> = {};
+      for (const fact of FACTS) {
+        if (!ROBOT_FACTS.includes(fact.id)) continue;
+        const entry = (rawFacts as Record<string, unknown>)[fact.id] as
+          { value?: unknown; source?: unknown; note?: unknown } | undefined;
+        const value = cleanValue(
+          fact,
+          entry && typeof entry === "object" ? entry.value : entry,
+        );
+        if (value === null) continue;
+        own[fact.id] = {
+          value,
+          source: typeof entry?.source === "string" ? entry.source : undefined,
+          note: typeof entry?.note === "string" ? entry.note : undefined,
+        };
+      }
+      if (Object.keys(own).length) robots[design] = own;
+    }
+  }
+  return robots;
 }
 
 /** The file for `values`, keeping the team file's notes and marking changed values as estimates. */
@@ -273,7 +351,13 @@ export function timingFileText(
       ...(before?.note ? { note: before.note } : {}),
     };
   }
-  return JSON.stringify({ version: 1, facts }, null, 2) + "\n";
+  // Fork: the simulator's per-robot sections are kept as the team's file has them.
+  const kept = {
+    ...(team?.robots ? { robots: team.robots } : {}),
+    ...(team?.autos ? { autos: team.autos } : {}),
+    ...(team?.autoFacts ? { autoFacts: team.autoFacts } : {}),
+  };
+  return JSON.stringify({ version: 1, facts, ...kept }, null, 2) + "\n";
 }
 
 /** One TIP: the HIVE leaves its stop at `start` and settles the other way at `settled`. */

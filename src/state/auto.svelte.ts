@@ -33,7 +33,11 @@ import {
   type FieldEntry,
   type TogetherResult,
 } from "../lib/timing/together";
-import { hiveHistory, type TimingValues } from "../lib/timing/model";
+import {
+  hiveHistory,
+  simRobotFacts,
+  type TimingValues,
+} from "../lib/timing/model";
 import type { HiveHistory } from "../lib/match/hiveView";
 import {
   nectarTracks,
@@ -65,7 +69,16 @@ import {
   type TeamSpots,
 } from "../lib/team/teamSpots";
 import { editSpot, teamSpots, unlockedSpots } from "../lib/team/spotsStore";
-import { timingValues } from "../lib/timing/store";
+import { teamTiming, timingValues } from "../lib/timing/store";
+import { currentFilePath } from "../stores";
+
+/** Fork: a robot's facts, the simulator's with the Match view's own over them. */
+function ownFacts(
+  sim: Partial<TimingValues> | undefined,
+  own: Partial<TimingValues> | undefined,
+): Partial<TimingValues> | undefined {
+  return sim || own ? { ...sim, ...own } : undefined;
+}
 import type { Tip } from "../lib/timing/model";
 import type { EditorState } from "./editor.svelte";
 import type { Overlay, Overlays } from "./overlays.svelte";
@@ -96,6 +109,9 @@ export class AutoState {
   #scenario = fromStore(previewScenario);
   #partnerTip = fromStore(partnerTipAt);
   #timingValues = fromStore(timingValues);
+  /** Fork: the team's timing file, for each Auto's robot facts (simRobotFacts). */
+  #teamTiming = fromStore(teamTiming);
+  #filePath = fromStore(currentFilePath);
   #selection = fromStore(selectedCardId);
   /** Fork: the team's spots and which are unlocked (lib/team/spotsStore.ts). */
   #teamSpots = fromStore(teamSpots);
@@ -142,7 +158,15 @@ export class AutoState {
     // Alone, nothing models the partner's Auto, so a tip we wait for is
     // taken to come.
     return previewTogether(
-      [this.#entry(doc, this.#getSettings(), this.#scenario.current)],
+      [
+        {
+          ...this.#entry(doc, this.#getSettings(), this.#scenario.current),
+          own: simRobotFacts(
+            this.#teamTiming.current?.file,
+            laneName(this.#filePath.current ?? ""),
+          ),
+        },
+      ],
       this.match.withTips(this.#timingValues.current),
       true,
       { tipsCome: true, partnerTip: this.#partnerTip.current },
@@ -198,7 +222,14 @@ export class AutoState {
         this.#overlays.settingsFor(overlay),
         match.scenario[overlay.filePath] ?? {},
       ),
-      own: match.own[overlay.filePath],
+      // Fork: the Auto's robot's facts as the simulator ran it, under any set in the Match view.
+      own: ownFacts(
+        simRobotFacts(
+          this.#teamTiming.current?.file,
+          laneName(overlay.filePath),
+        ),
+        match.own[overlay.filePath],
+      ),
       still: match.still[overlay.filePath] ?? false,
     }));
     let tips: Tip[] = [];
