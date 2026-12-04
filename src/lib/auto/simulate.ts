@@ -40,6 +40,7 @@ import {
  */
 export const FEEDING_LAUNCHES: ReadonlySet<string> = new Set([
   "LaunchAll",
+  "LaunchAllAimed",
   "LaunchOne",
   "LaunchOneAimed",
   "PickFlowerLaunch",
@@ -906,8 +907,11 @@ export function simulateAuto(
           if (!watching.parked) parkFromHere(watching);
         return null;
       }
-      case "firstOf":
-        return runFirstOf(card, guards);
+      case "firstOf": {
+        const signal = runFirstOf(card, guards);
+        if (goingFor === card.id) goingFor = null;
+        return signal;
+      }
       case "rejoin": {
         const own: PathCard = {
           id: card.id,
@@ -1011,6 +1015,24 @@ export function simulateAuto(
   };
 
   /**
+   * The volley a card is, if any: a feeding launch, or a CELL check (a wait whose one trigger row
+   * starts with a feeding launch, with a time limit), which the robot's guard counts as its volley
+   * (biobuzz AutoKit.checkPlan).
+   */
+  const volleyOf = (card: AutoCard): ActionCard | null => {
+    if (card.kind === "action")
+      return FEEDING_LAUNCHES.has(card.name) ? card : null;
+    if (card.kind !== "firstOf" || card.alongside || card.choice) return null;
+    const triggers = card.rows.filter((row) => "when" in row);
+    const limited = card.rows.some((row) => "afterMs" in row);
+    if (triggers.length !== 1 || !limited) return null;
+    const first = triggers[0].cards[0];
+    return first?.kind === "action" && FEEDING_LAUNCHES.has(first.name)
+      ? first
+      : null;
+  };
+
+  /**
    * Fork: biobuzz AutoKit.goForVolleyIfItFits, with Priority on the TIP: from `list[from]`, the
    * cards up to the next feeding launch in this list, at their planned times, then that volley:
    * when it ends by 30 s the guard goes for it (`goingFor`). A card with no planned time (a wait)
@@ -1020,25 +1042,35 @@ export function simulateAuto(
     let at = t;
     for (let i = from; i < list.length; i++) {
       const card = list[i];
-      if (card.kind === "action") {
-        const seconds = commandSeconds(auto, card, timing, at);
-        if (FEEDING_LAUNCHES.has(card.name)) {
-          if (at + seconds <= AUTO_LENGTH_S + 1e-9) {
-            goingFor = card.id;
-            note(
-              `Endgame: the next volley's last piece is out at ${(at + seconds).toFixed(1)} s: going for it, not parking (Priority: the TIP before the park)`,
-              "guard",
-              card.id,
-            );
-          }
-          return;
+      // A CELL check counts as its volley, as if the CELL were up at once (biobuzz
+      // AutoKit.checkPlan); before 4 Dec 2026 the look-ahead stopped at it, so the preview parked
+      // R-NoCross before its third volley, which the robot fires.
+      const volley = volleyOf(card);
+      if (volley) {
+        const seconds = commandSeconds(auto, volley, timing, at);
+        if (at + seconds <= AUTO_LENGTH_S + 1e-9) {
+          goingFor = card.id;
+          note(
+            `Endgame: the next volley's last piece is out at ${(at + seconds).toFixed(1)} s: going for it, not parking (Priority: the TIP before the park)`,
+            "guard",
+            card.id,
+          );
         }
-        at += seconds;
+        return;
+      }
+      if (card.kind === "action") {
+        at += commandSeconds(auto, card, timing, at);
       } else if (card.kind === "path") {
         if (card.park) return;
         const path = catalog.byId.get(card.lineId);
         if (!path) return;
         at += parkSeconds(path.drawnSeconds ?? path.seconds);
+      } else if (card.kind === "firstOf" && isPlainWait(card)) {
+        const limits = card.rows.flatMap((row) =>
+          "afterMs" in row ? [timeRowFiresAt(row, at)] : [],
+        );
+        if (!limits.length) return;
+        at = Math.min(...limits);
       } else return;
     }
   };
@@ -1059,18 +1091,6 @@ export function simulateAuto(
   ): string | null => {
     const now = t;
     let at = t;
-    const volleyOf = (card: AutoCard): ActionCard | null => {
-      if (card.kind === "action")
-        return FEEDING_LAUNCHES.has(card.name) ? card : null;
-      if (card.kind !== "firstOf" || card.alongside || card.choice) return null;
-      const triggers = card.rows.filter((row) => "when" in row);
-      const limited = card.rows.some((row) => "afterMs" in row);
-      if (triggers.length !== 1 || !limited) return null;
-      const first = triggers[0].cards[0];
-      return first?.kind === "action" && FEEDING_LAUNCHES.has(first.name)
-        ? first
-        : null;
-    };
     const last = list[list.length - 1];
     const end =
       last && last.kind === "firstOf" && volleyOf(last)
