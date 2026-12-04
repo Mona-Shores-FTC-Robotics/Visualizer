@@ -79,6 +79,33 @@ function nearestKey(row: MatchPageRow, value: number): string | null {
   return best;
 }
 
+function launcherKey(st: TeleOpStatus): string {
+  return st.launcher === "AT SPEED"
+    ? "READY"
+    : st.launcher === "SPINNING UP"
+      ? "SPIN"
+      : "IDLE";
+}
+
+/**
+ * The alert row's keys that hold now, in the export's order. The drill knows the firing arc, wrong
+ * NECTAR, the intake, the FLOWER stick and the aim trim; the rest never hold here.
+ */
+function alertsHolding(row: MatchPageRow, s: MatchPageState): string[] {
+  const st = s.status;
+  const aim = st.turretMode === "AIM";
+  const holds: Record<string, boolean> = {
+    "TURN ROBOT TO FIRE": st.firingArc === "blocked" && aim,
+    "WAIT: OUT OF ARC": st.firingArc === "blocked" && !aim,
+    "OUT OF ARC: MAY HIT": st.firingArc === "outside",
+    "WRONG NECTAR: EJECT": st.wrongNectar,
+    "INTAKE OFF": !s.intakeRunning,
+    "FLOWER STICK OUT": st.stickOut,
+    "TURRET ZERO OFF?": !s.turretLockedForward && Math.abs(st.aimTrimDeg) > 5,
+  };
+  return Object.keys(row.samples).filter((k) => holds[k]);
+}
+
 /**
  * The page's lines now: the header, then each row whose state the drill knows, in the export's
  * order. A row the export lacks, or a state it has no sample for, is left out.
@@ -114,14 +141,7 @@ export function matchPageLines(
         pick(row, nearestKey(row, st.launcherTrimTps));
         break;
       case "launcher":
-        pick(
-          row,
-          st.launcher === "AT SPEED"
-            ? "READY"
-            : st.launcher === "SPINNING UP"
-              ? "SPIN"
-              : "IDLE",
-        );
+        pick(row, launcherKey(st));
         break;
       case "pieces":
         pick(row, `${Math.min(4, s.lane)}${s.laneFull ? "_full" : ""}`);
@@ -146,16 +166,32 @@ export function matchPageLines(
             pick(row, k);
         }
         break;
-      case "alert": {
-        // The first that holds, in the export's order; the drill knows two of them.
-        const holds: Record<string, boolean> = {
-          "INTAKE OFF": !s.intakeRunning,
-          "FLOWER STICK OUT": st.stickOut,
-        };
-        const key = Object.keys(row.samples).find((k) => holds[k]);
-        if (key) pick(row, key);
+      case "alert":
+        // The first that holds, in the export's order.
+        pick(row, alertsHolding(row, s)[0] ?? null);
+        break;
+      case "also": {
+        // Under the alert slot: the others that hold (biobuzz #907's one-screen page).
+        const alertRow = file.rows.find((r) => r.id === "alert");
+        const rest = alertRow ? alertsHolding(alertRow, s).slice(1) : [];
+        if (rest.length > 0)
+          pick(
+            row,
+            rest.join(" | ") in row.samples ? rest.join(" | ") : rest[0],
+          );
         break;
       }
+      case "status":
+        // The one-screen page's status line: turret mode, launcher, lane in one row.
+        pick(
+          row,
+          `${s.turretLockedForward ? "-" : st.turretMode === "AIM" ? "AIM" : "LOCKED"}|${launcherKey(st)}|` +
+            `${Math.min(4, s.lane)}${s.laneFull ? "_full" : ""}`,
+        );
+        break;
+      case "footer":
+        pick(row, "OK");
+        break;
       case "keepHolding":
         if (st.resetHeld) pick(row, "holding");
         break;

@@ -227,9 +227,10 @@ test("the robot's Match page is a Driver Station in the top-right corner, from b
   const ds = page.locator("#ds");
   await expect(ds).toBeVisible();
   await expect(ds).toContainText("MATCH");
-  await expect(ds).toContainText("AIM: Circle fires");
-  await expect(ds).toContainText("LAUNCH TRIM 0");
-  await expect(ds).toContainText("PINPOINT OK");
+  // biobuzz's page before and after its one-screen layout (#907): the export is read live from master.
+  await expect(ds).toContainText(/AIM: Circle fires|AIM · /);
+  await expect(ds).toContainText(/LAUNCH (TRIM )?0/);
+  await expect(ds).toContainText(/Pinpoint OK/i);
   // It replaces the drill's own status box.
   await expect(page.locator("#robot")).toBeHidden();
   // Top-right, off the field (mentor, 28 Nov 2026), and the TIPs box beside it, not under it.
