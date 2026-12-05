@@ -47,36 +47,30 @@ async function creepInto(wheels: boolean | undefined, lateralIn: number) {
 }
 
 describe("corner wheels", () => {
-  test.each([19429, 20245])(
-    "team %i draws both wheels raking inward",
-    (team) => {
-      const model = new CornerWheelMeshes(team);
-      const flat = team === 19429;
-      for (const mount of model.group.children) {
-        const [spin, servo] = mount.children;
-        const centre = spin.getWorldPosition(new Vector3());
-        const offset = servo.getWorldPosition(new Vector3()).sub(centre);
-        if (flat) {
-          expect(offset.y).toBeGreaterThan(0);
-          expect(offset.x).toBeCloseTo(0);
-        } else {
-          expect(offset.x).toBeLessThan(0);
-          expect(offset.y).toBeCloseTo(0);
-        }
-      }
-      // Trace the contact edge through a small turn on each side of the intake.
-      const points = model.group.children.map((mount) => {
-        const centre = mount.getWorldPosition(new Vector3());
-        const edge = flat ? new Vector3(IN, 0, 0) : new Vector3(0, -IN, 0);
-        return mount.children[0].worldToLocal(centre.add(edge));
-      });
-      model.set(true, true, 0.01);
-      model.group.children.forEach((mount, i) => {
-        const contact = mount.children[0].localToWorld(points[i]);
-        expect(Math.abs(contact.z)).toBeLessThan(Math.abs(mount.position.z));
-      });
-    },
-  );
+  test("both upright wheels have their servo behind the axle and rake inward at the bottom", () => {
+    const model = new CornerWheelMeshes();
+    expect(model.group.children).toHaveLength(2);
+    const edges = model.group.children.map((mount) => {
+      const [spin, servo] = mount.children;
+      const centre = spin.getWorldPosition(new Vector3());
+      const offset = servo.getWorldPosition(new Vector3()).sub(centre);
+      expect(offset.x).toBeLessThan(0);
+      expect(offset.y).toBeCloseTo(0);
+      expect(offset.z).toBeCloseTo(0);
+      return spin.worldToLocal(centre.add(new Vector3(0, -IN, 0)));
+    });
+    model.set(true, true, 0.01);
+    model.group.children.forEach((mount, i) => {
+      const contact = mount.children[0].localToWorld(edges[i]);
+      expect(Math.abs(contact.z)).toBeLessThan(Math.abs(mount.position.z));
+    });
+  });
+
+  test("the wheels keep raking with the FLOWER stick down", async () => {
+    const session = await bare();
+    session.sim.robots[session.sim.me].stickDown = true;
+    expect(session.teleop.cornerWheelsRunning).toBe(true);
+  });
 
   test("on by default: both robots have them", async () => {
     const s = new DrillSession(await rapier(), CONTROLS, 20245, "two", 1);
