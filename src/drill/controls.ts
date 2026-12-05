@@ -78,7 +78,12 @@ export function validate(file: ControlsFile): void {
     throw new Error(`controls.json does not bind ${missing.join(", ")}`);
 }
 
-/** The actions the drill's TeleOp reads; a file without them is not the layout the drill knows. */
+/**
+ * The actions the drill's TeleOp reads; a file without them is not the layout the drill knows.
+ * LAUNCHER_TOGGLE is not one: since biobuzz's 4 Dec layout the launcher idles by itself in a match
+ * (TeleOpConfig.idleAtPlay) and its spin-up/idle toggle is bench-only (ControlScheme.BENCH_ONLY).
+ * The drill still honours it when an older file binds it; unbound, it is never pressed.
+ */
 export const REQUIRED = [
   "DRIVE",
   "TURN",
@@ -91,7 +96,6 @@ export const REQUIRED = [
   "TURRET_LOCK",
   "OPERATOR_INTAKE",
   "UNJAM",
-  "LAUNCHER_TOGGLE",
 ];
 
 /**
