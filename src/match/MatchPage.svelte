@@ -13,7 +13,9 @@
     PARTNER_COLOR,
     runBeside,
     type BesideResult,
+    type Look,
   } from "../partner/beside";
+  import type { TipToggle } from "../lib/match/tipToggles";
   import { drawField, marksOf, routesOf } from "../partner/field";
   import {
     ourAutos,
@@ -31,9 +33,10 @@
   /** Left robot first, right second: the field, the timeline and the results keep that order. */
   const COLORS = [OUR_COLOR, PARTNER_COLOR];
   const PLAIN = { choices: {}, tips: {} };
+  const hashParams = new URLSearchParams(location.hash.slice(1));
 
   function fromHash(key: "l" | "r", list: OurAuto[], fallback: string) {
-    const want = new URLSearchParams(location.hash.slice(1)).get(key);
+    const want = hashParams.get(key);
     return (
       list.find((a) => a.file === want) ??
       list.find((a) => a.file === fallback) ??
@@ -43,20 +46,59 @@
   let left = $state.raw(fromHash("l", LEFT, "l-no-cross.pp"));
   let right = $state.raw(fromHash("r", RIGHT, "r-no-cross.pp"));
 
-  let result = $derived.by((): BesideResult | null =>
+  /** The TIPs set to miss their first try (1-based, in the HIVE's order). */
+  let miss = $state.raw<number[]>(
+    (hashParams.get("miss") ?? "")
+      .split(",")
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0),
+  );
+  function pick(side: Side, auto: OurAuto) {
+    if (side === "L") left = auto;
+    else right = auto;
+    miss = [];
+  }
+  function setTip(tip: number, lands: boolean) {
+    miss = lands
+      ? miss.filter((n) => n !== tip)
+      : [...new Set([...miss, tip])].sort((a, b) => a - b);
+  }
+
+  /** As planned: every TIP lands on its first try. */
+  let planned = $derived.by((): BesideResult | null =>
     left && right
-      ? runBeside(left.robot, right.robot, PLAIN, values, false)
+      ? runBeside(left.robot, right.robot, PLAIN, values, true)
       : null,
   );
+  /** As shown: the TIPs set to miss, miss. */
+  let result = $derived.by((): BesideResult | null =>
+    left && right && planned && miss.length
+      ? runBeside(left.robot, right.robot, lookOf(miss), values, true)
+      : planned,
+  );
+  function lookOf(tips: number[]): Look {
+    return {
+      choices: {},
+      tips: Object.fromEntries(tips.map((n) => [n, false])),
+    };
+  }
   let robots = $derived(left && right ? [left.robot, right.robot] : []);
   let span = $derived(result?.span ?? 30);
   let routes = $derived(result ? routesOf(robots, result.previews, span) : []);
   let marks = $derived(result ? marksOf(robots, result.previews, span) : []);
+  /** The planned paths, drawn faintly under the ones shown while a TIP misses. */
+  let ghosts = $derived(
+    planned && miss.length
+      ? routesOf(robots, planned.previews, planned.span)
+      : [],
+  );
 
-  // The link names the pair, so it can be sent and opened on the same pair.
+  // The link names the pair and the TIPs that miss, so it opens on the same look.
   $effect(() => {
     if (!left || !right) return;
-    const hash = `#l=${left.file}&r=${right.file}`;
+    const hash =
+      `#l=${left.file}&r=${right.file}` +
+      (miss.length ? `&miss=${miss.join(",")}` : "");
     if (hash !== location.hash) history.replaceState(null, "", hash);
   });
 
@@ -124,6 +166,7 @@
       previews: result.previews,
       colors: COLORS,
       routes,
+      ghosts,
       marks,
       t,
       contact: result.contact,
@@ -142,6 +185,59 @@
       seen: tip.settled,
     })),
   );
+  const fmtWhat = (toggle: TipToggle) => {
+    const first = toggle.tryList[0];
+    const auto = first ? [left, right][first.robot] : null;
+    return first && auto ? `${auto.name} ${first.what}, ${s(first.t)}` : "";
+  };
+  /** In one line, how a look ends: where they touch, and any robot that does not park. */
+  function outcome(r: BesideResult): Outcome {
+    const unparked = [left, right].filter(
+      (_, i) => r.ends[i].parkedAt === null,
+    );
+    const parts = [
+      r.contact ? `contact at ${s(r.contact.t)}` : "no contact",
+      unparked.length
+        ? `${unparked.map((a) => a?.name).join(" and ")} not parked`
+        : "both park",
+    ];
+    return {
+      text: parts.join(", "),
+      bad: r.contact !== null || unparked.length > 0,
+    };
+  }
+  type Outcome = { text: string; bad: boolean };
+  /** What happens if each planned TIP alone misses: worked out once per pair, not per tap. */
+  let ifMiss = $derived.by((): Record<number, Outcome> => {
+    if (!left || !right || !planned) return {};
+    const l = left.robot;
+    const r = right.robot;
+    return Object.fromEntries(
+      planned.toggles.map((toggle) => [
+        toggle.tip,
+        outcome(runBeside(l, r, lookOf([toggle.tip]), values, false)),
+      ]),
+    );
+  });
+  /**
+   * Each TIP the robots try for, with what happens if it alone misses (from the plan), so the
+   * risky ones show without trying each. A TIP set to miss that the look no longer tries for stays
+   * listed, so it can be set back.
+   */
+  let tipRows = $derived.by(() => {
+    if (!result || !planned) return [];
+    const rows: { tip: number; what: string; ifMiss: Outcome | null }[] = [];
+    const add = (tip: number, what: string) => {
+      if (!rows.some((row) => row.tip === tip))
+        rows.push({ tip, what, ifMiss: ifMiss[tip] ?? null });
+    };
+    for (const toggle of [...result.toggles, ...planned.toggles])
+      add(toggle.tip, fmtWhat(toggle));
+    for (const n of miss) add(n, "");
+    return rows.sort((a, b) => a.tip - b.tip);
+  });
+  let plannedOutcome = $derived(planned ? outcome(planned) : null);
+
   const built = new Date(SOURCE.date).toLocaleDateString(undefined, {
     day: "numeric",
     month: "short",
@@ -210,8 +306,7 @@
                 <button
                   class="pick"
                   aria-pressed={on}
-                  onclick={() =>
-                    slot.side === "L" ? (left = auto) : (right = auto)}
+                  onclick={() => pick(slot.side as Side, auto)}
                   >{auto.name}</button
                 >
               {/each}
@@ -237,6 +332,11 @@
               <b>{auto.name}</b>: {result.ends[i].words}
             </p>
           {/each}
+          {#if miss.length && plannedOutcome}
+            <p class="line text-body" data-testid="planned">
+              As planned (every TIP lands): {plannedOutcome.text}.
+            </p>
+          {/if}
           {#each tips as tip (tip.n)}
             <p class="line">
               <span class="dot" style:background="var(--color-warning)"></span>
@@ -248,6 +348,47 @@
             <p class="line bad">No TIP in AUTO.</p>
           {/each}
         </section>
+
+        {#if tipRows.length}
+          <section class="card" aria-label="If a TIP misses">
+            <h2 class="mb-1 text-sm font-semibold text-body">
+              If a TIP misses
+            </h2>
+            {#each tipRows as row (row.tip)}
+              {@const missed = miss.includes(row.tip)}
+              <div class="tiprow" role="group" aria-label="TIP {row.tip}">
+                <div class="min-w-0">
+                  <b>TIP {row.tip}</b>
+                  {#if row.what}<span class="text-sm text-body">
+                      · {row.what}</span
+                    >{/if}
+                  {#if row.ifMiss}
+                    <div
+                      class="text-sm"
+                      class:bad-text={row.ifMiss.bad}
+                      class:good-text={!row.ifMiss.bad}
+                    >
+                      Misses → {row.ifMiss.text === plannedOutcome?.text
+                        ? `same as the plan (${row.ifMiss.text})`
+                        : row.ifMiss.text}
+                    </div>
+                  {/if}
+                </div>
+                <div class="seg">
+                  <button
+                    aria-pressed={!missed}
+                    onclick={() => setTip(row.tip, true)}>Lands</button
+                  >
+                  <button
+                    class="off"
+                    aria-pressed={missed}
+                    onclick={() => setTip(row.tip, false)}>Misses</button
+                  >
+                </div>
+              </div>
+            {/each}
+          </section>
+        {/if}
       {/if}
     </div>
   </div>
@@ -328,6 +469,51 @@
   .line.bad {
     color: var(--color-danger);
     font-weight: 700;
+  }
+  .tiprow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .tiprow:first-of-type {
+    border-top: 0;
+  }
+  .seg {
+    display: flex;
+    flex: none;
+  }
+  .seg button {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    background: var(--color-base);
+    font-weight: 600;
+  }
+  .seg button:first-child {
+    border-radius: 8px 0 0 8px;
+  }
+  .seg button:last-child {
+    border-radius: 0 8px 8px 0;
+    border-left: 0;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--color-success);
+    border-color: var(--color-success);
+    color: #0b1a10;
+  }
+  .seg button.off[aria-pressed="true"] {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: #fff;
+  }
+  .bad-text {
+    color: var(--color-danger);
+  }
+  .good-text {
+    color: var(--color-success);
   }
   .dot {
     display: inline-block;

@@ -41,3 +41,29 @@ describe("our Autos, built in", () => {
       }
   });
 });
+
+describe("a TIP that misses", () => {
+  const find = (file: string) => autos.find((a) => a.file === file)!;
+  const l = find("l-no-cross.pp").robot;
+  const r = find("r-no-cross.pp").robot;
+
+  it("is offered for each TIP the pair tries for, named by the volley that tries first", () => {
+    const planned = runBeside(l, r, plain, values, true);
+    expect(planned.toggles.length).toBeGreaterThan(0);
+    expect(planned.toggles[0].tip).toBe(1);
+    expect(planned.toggles[0].tryList[0].what).toBe("preloads");
+  });
+
+  it("changes the match: TIP 1 missing moves TIP 1 later or loses it", () => {
+    const planned = runBeside(l, r, plain, values, false);
+    const missed = runBeside(
+      l,
+      r,
+      { choices: {}, tips: { 1: false } },
+      values,
+      false,
+    );
+    const first = (res: typeof planned) => res.tips[0]?.settled ?? Infinity;
+    expect(first(missed)).toBeGreaterThan(first(planned));
+  });
+});
