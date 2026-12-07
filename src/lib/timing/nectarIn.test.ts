@@ -70,4 +70,25 @@ describe("NectarIn in the preview", () => {
     timing.commandRan?.("CallNectar", 26, 26.1);
     expect(timing.trueAt("NectarIn", 27, at)).toBe(Infinity);
   });
+
+  it("a volley right before CallNectar calls it at its first ball (biobuzz #1003)", () => {
+    const timing = previewTiming(values, [{ start: 6.2, settled: 7.8 }]);
+    timing.commandRan?.("LaunchAllAimed", 10.0, 13.0);
+    timing.commandRan?.("CallNectar", 13.0, 13.1);
+    // Spun from rest at 10.0: the feed (first ball) at 11.1, the roll a second later.
+    expect(timing.trueAt("NectarIn", 13.1, at)).toBeCloseTo(
+      Math.max(13.1, 11.1 + NECTAR_ROLL_AFTER_CALL_S + rollS),
+      6,
+    );
+  });
+
+  it("a card between the volley and CallNectar leaves the call where it is", () => {
+    const timing = previewTiming(values, [{ start: 6.2, settled: 7.8 }]);
+    timing.commandRan?.("LaunchAllAimed", 10.0, 13.0);
+    timing.commandRan?.("CallNectar", 13.5, 13.6);
+    expect(timing.trueAt("NectarIn", 13.6, at)).toBeCloseTo(
+      13.6 + NECTAR_ROLL_AFTER_CALL_S + rollS,
+      6,
+    );
+  });
 });

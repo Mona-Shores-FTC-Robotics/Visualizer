@@ -606,6 +606,8 @@ export function previewTiming(
   const taken = new Set<number>();
   /** When the NECTAR now in the lane came in; null when none is. */
   let heldNectar: number | null = null;
+  /** Fork: the volley that just ended (its end and its feed start), for a CallNectar right after it. */
+  let lastVolley: { t1: number; feed: number } | null = null;
 
   /**
    * Fork: when the human player's NECTAR is in this robot's lane (biobuzz `NectarIn`: the entrance
@@ -650,7 +652,18 @@ export function previewTiming(
       const launches = volleysIn(name) > 0 || oneShotWeight(name) > 0;
       if ((name === SPIN_UP_COMMAND || launches) && spunAt === null)
         spunAt = t0;
-      if (name === NECTAR_CALL_COMMAND) calls.push(t1);
+      // A volley drawn right before CallNectar, no card between, calls the NECTAR itself at its
+      // first ball (biobuzz #1003, LaunchCards.callNectarAtShot), so the human rolls while it fires.
+      if (name === NECTAR_CALL_COMMAND)
+        calls.push(
+          lastVolley && Math.abs(lastVolley.t1 - t0) < 1e-6
+            ? lastVolley.feed
+            : t1,
+        );
+      lastVolley =
+        volleysIn(name) > 0 && fed
+          ? { t1, feed: Math.max(t0, (spunAt ?? t0) + values.spinUpS) }
+          : null;
       if (volleysIn(name) > 0 && fed)
         feeds.push(Math.max(t0, (spunAt ?? t0) + values.spinUpS));
       // The one-piece shot fires the NECTAR the lane holds.

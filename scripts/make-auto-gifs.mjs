@@ -80,6 +80,7 @@ export const CARDS = [
     group: "solo",
     name: "R-Solo",
     files: ["r-solo.pp"],
+    endgame: true,
     tag: "Default",
   },
 ];
@@ -386,9 +387,22 @@ async function pageLook(look) {
 
 /** The card's switches and every combination's look, previewed. */
 async function scenarios(page, card, letters) {
-  const choices = await page.evaluate(pageChoices);
+  // NECTAR is always on (biobuzz #997): a drawn NECTAR route choice runs its ON leg, no switch.
+  const drawn = await page.evaluate(pageChoices);
+  const pinned = {};
+  for (const c of drawn) if (/^nectar$/i.test(c.option)) pinned[c.condition] = false;
+  const choices = drawn.filter((c) => !/^nectar$/i.test(c.option));
+  // The Endgame row (biobuzz AutoOption.ENDGAME, never drawn): TIPS FIRST, or PARK FIRST as the
+  // preview's `Endgame` false. Only where the card asks for it, as it doubles the looks.
+  if (card.endgame)
+    choices.unshift({
+      option: "Endgame",
+      condition: "Endgame",
+      legs: ["Tips first", "Park first"],
+      owners: [{ robot: 0, legs: ["Tips first", "Park first"] }],
+    });
   const pair = card.files.length > 1;
-  const base = { choices: {}, tips: {}, waitTips: {} };
+  const base = { choices: { ...pinned }, tips: {}, waitTips: {} };
   const first = await page.evaluate(pageLook, base);
   // TIPs: a pair's Match rows; alone, the TIPs its branching waits are for, found by previewing
   // until no new wait turns up (a wait inside a fallback is reached only when a TIP does not come).
@@ -399,7 +413,7 @@ async function scenarios(page, card, letters) {
       let grew = false;
       for (const n of [...tipNumbers].sort()) {
         const seen = await page.evaluate(pageLook, {
-          choices: {},
+          choices: { ...pinned },
           tips: { [n]: false },
           waitTips,
         });
@@ -456,7 +470,7 @@ async function scenarios(page, card, letters) {
     // A TIP that misses answers no only the waits the best case reaches for it (alone, the preview
     // takes a wait's TIP to come, the partner's included). A check inside the fallback reads the
     // HIVE as the miss left it: R-Solo's fix at RIGHT sees RIGHT still up and fires.
-    const look = { choices: {}, tips: {}, waitTips: first.waits };
+    const look = { choices: { ...pinned }, tips: {}, waitTips: first.waits };
     shown.forEach((s, i) => {
       const flip = Boolean((bits >> i) & 1);
       if (s.kind === "choice") look.choices[s.condition] = !flip;

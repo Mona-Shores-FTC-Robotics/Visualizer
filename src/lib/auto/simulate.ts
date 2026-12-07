@@ -276,6 +276,8 @@ export interface ActionRecord {
   t1: number;
   /** A launch whose time limit passed before its feed started: nothing was launched. */
   unfired?: true;
+  /** Fork: a feeding launch's feed start (its first ball), as the timing model has it. */
+  feedAt?: number;
 }
 
 /** A wait (a firstOf card), and how it ended. */
@@ -836,12 +838,16 @@ export function simulateAuto(
             card.id,
           );
         stay(busy);
+        const feedAt = FEEDING_LAUNCHES.has(card.name)
+          ? timing?.feedStartsAt?.(card.name, t - busy)
+          : undefined;
         actions.push({
           cardId: card.id,
           command: card.name,
           t0: t - busy,
           t1: t,
           ...(unfired ? { unfired: true as const } : {}),
+          ...(feedAt !== undefined ? { feedAt } : {}),
         });
         // A pick that squared up ends on the FLOWER's line, where its push started.
         if (pick?.ok && pick.squares) {
