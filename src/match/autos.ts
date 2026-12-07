@@ -11,8 +11,15 @@ import {
 import { robotFromText, type Robot } from "../partner/beside";
 import { displayName } from "../partner/load";
 import source from "./autos/source.json";
+import { FIELD_SIZE } from "../config/defaults";
 
 const FILES = import.meta.glob("./autos/*.pp", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+/** The partner stand-ins, biobuzz TeamCode/autos/partners/: drawn as partners run. */
+const STAND_INS = import.meta.glob("./autos/partners/*.pp", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -26,8 +33,10 @@ const TIMING = import.meta.glob("./autos/timing.json", {
 export type Side = "L" | "R";
 
 export interface OurAuto {
-  /** "r-no-cross.pp" */
+  /** "r-no-cross.pp", or "partners/partner-leave-park.pp" for a stand-in. */
   file: string;
+  /** One of ours, or a stand-in for a partner. */
+  standIn: boolean;
   /** As the robot's Auto menu shows it: its export name ("R-NoCross"), else from the file. */
   name: string;
   side: Side;
@@ -43,11 +52,36 @@ export function ourAutos(files: Record<string, string> = FILES): OurAuto[] {
     .map(([path, text]): OurAuto => {
       const file = path.replace(/^.*\//, "");
       const robot = robotFromText(displayName(file), text);
+      const name = robot.doc.auto?.exportName || displayName(file);
       return {
         file,
-        name: robot.doc.auto?.exportName || displayName(file),
+        standIn: false,
+        name,
         side: file.startsWith("l-") ? "L" : "R",
-        robot: { ...robot, name: robot.doc.auto?.exportName || robot.name },
+        robot: { ...robot, name },
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The stand-ins, by side, in name order: on the side its start is on (the left start is the top
+ * half of the field in red's frame), named without "Partner-" and the side ("Launch-Park").
+ */
+export function standIns(files: Record<string, string> = STAND_INS): OurAuto[] {
+  return Object.entries(files)
+    .map(([path, text]): OurAuto => {
+      const file = `partners/${path.replace(/^.*\//, "")}`;
+      const robot = robotFromText(displayName(file), text);
+      const name = (robot.doc.auto?.exportName || displayName(file))
+        .replace(/^Partner-/i, "")
+        .replace(/^[LR]-/, "");
+      return {
+        file,
+        standIn: true,
+        name,
+        side: robot.doc.startPoint.y > FIELD_SIZE / 2 ? "L" : "R",
+        robot: { ...robot, name: `Partner ${name}` },
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));

@@ -1,8 +1,9 @@
 // Copies our Autos from biobuzz master into the Auto Match Planning page (src/match/autos), so the
 // page has them built in and works on a pit tablet with no internet:
 //   node scripts/refresh-match-autos.mjs [out dir, default src/match/autos]
-// Copied: TeamCode/autos/l-*.pp and r-*.pp (not drafts/ or partners/), timing.json (the team's
-// timing facts the preview runs on), and source.json: the commit, its date and subject, which the
+// Copied: TeamCode/autos/l-*.pp and r-*.pp (not drafts/), the partner stand-ins
+// (partners/*.pp, to partners/), timing.json (the team's timing facts the preview runs on), and
+// source.json: the commit, its date and subject, which the
 // page shows so everyone can see how fresh its Autos are. Old .pp files are removed first, so an
 // Auto deleted on master leaves the page too. The Pages workflow runs this before each build; the
 // committed copy is what tests and a build without biobuzz use.
@@ -37,14 +38,21 @@ try {
     URL,
     "+refs/heads/master:refs/heads/master",
   );
-  const files = git("ls-tree", "--name-only", "master", `${DIR}/`)
+  const files = git("ls-tree", "-r", "--name-only", "master", `${DIR}/`)
     .split("\n")
     .map((p) => p.slice(DIR.length + 1))
-    .filter((f) => /^[lr]-[a-z0-9-]+\.pp$/.test(f) || f === "timing.json");
+    .filter(
+      (f) =>
+        /^[lr]-[a-z0-9-]+\.pp$/.test(f) ||
+        /^partners\/[a-z0-9-]+\.pp$/.test(f) ||
+        f === "timing.json",
+    );
   if (!files.some((f) => f.endsWith(".pp")))
     throw new Error(`biobuzz master has no Autos in ${DIR}.`);
   mkdirSync(out, { recursive: true });
   for (const f of readdirSync(out)) if (f.endsWith(".pp")) rmSync(join(out, f));
+  rmSync(join(out, "partners"), { recursive: true, force: true });
+  mkdirSync(join(out, "partners"), { recursive: true });
   for (const f of files)
     writeFileSync(join(out, f), git("show", `master:${DIR}/${f}`));
   const [commit, date, subject] = git(
