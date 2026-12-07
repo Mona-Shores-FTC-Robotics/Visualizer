@@ -26,6 +26,11 @@ export interface FieldScene {
   markerPx?: number;
   /** Routes' widths are scaled by this (a thumbnail's are thicker, to read small). */
   lineScale?: number;
+  /**
+   * Each robot's route as planned, drawn faint and dashed under `routes` when the look shown
+   * differs (a TIP misses), so where the robot goes instead stands out.
+   */
+  ghosts?: BasePoint[][];
   /** Each robot's spot at every {@link MARK_EVERY_S} s, labelled with the time: where it is when. */
   marks?: TimeMark[][];
 }
@@ -171,6 +176,15 @@ export function drawField(
     ctx.lineCap = "round";
     ctx.stroke();
   };
+
+  // Planned routes, while the look shown differs: faint and dashed, under the routes.
+  scene.ghosts?.forEach((route, i) => {
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.setLineDash([Math.max(4, scale * 2), Math.max(4, scale * 2)]);
+    line(route, scene.colors[i], Math.max(1.5, scale * 0.6));
+    ctx.restore();
+  });
 
   // Routes: a dark casing under each so they read on the light and dark field alike.
   const k = scene.lineScale ?? 1;

@@ -36,6 +36,24 @@ test("two of our Autos, one per start, run together with no internet", async ({
   ).toContainText(/TIP 1 seen at \d+\.\d s/);
   await expect(page.getByTestId("source")).toContainText("biobuzz master");
 
+  // A TIP that misses: what it comes to is listed before it is tried, and setting it shows the
+  // match as it goes then, beside the plan; the link carries it.
+  const tip1 = page
+    .getByRole("region", { name: "If a TIP misses" })
+    .getByRole("group", { name: "TIP 1" });
+  await expect(tip1).toContainText("preloads");
+  await expect(tip1).toContainText(/Misses → (same as the plan|no contact|contact at)/);
+  await expect(page.getByTestId("planned")).toHaveCount(0);
+  await tip1.getByRole("button", { name: "Misses" }).click();
+  await expect(tip1.getByRole("button", { name: "Misses" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByTestId("planned")).toContainText("As planned");
+  await expect(page).toHaveURL(/&miss=1$/);
+  await tip1.getByRole("button", { name: "Lands" }).click();
+  await expect(page.getByTestId("planned")).toHaveCount(0);
+
   // A crossing Auto beside a NoCross one: they touch, and the link names the pair.
   await right.getByRole("button", { name: "R-LeftUnderHive" }).click();
   await expect(page.getByTestId("contact")).toHaveText(/^Contact at \d+\.\d s/);
