@@ -29,6 +29,8 @@
     robotLength?: number;
     robotWidth?: number;
     launchSpots?: ReadonlySet<string>;
+    /** Fork: draw the decision diamonds and named points (off for the scenario videos). */
+    markers?: boolean;
   }
 
   let {
@@ -41,6 +43,7 @@
     robotLength = 0,
     robotWidth = 0,
     launchSpots = new Set<string>(),
+    markers = true,
   }: Props = $props();
 
   let size = $derived(x(FIELD_SIZE));
@@ -218,7 +221,7 @@
     />
   {/if}
 
-  {#each decisionSpots as spot (spot.id)}
+  {#each markers ? decisionSpots : [] as spot (spot.id)}
     <rect
       x={x(spot.at.x) - unit * 1.6}
       y={y(spot.at.y) - unit * 1.6}
@@ -281,7 +284,7 @@
   {/if}
 
   <!-- Named points. A point that nothing uses is drawn hollow and grey. -->
-  {#each Object.entries(auto.points) as [name, point] (name)}
+  {#each markers ? Object.entries(auto.points) : [] as [name, point] (name)}
     {@const used = isUsed(uses.get(name))}
     <circle
       cx={x(point[0])}

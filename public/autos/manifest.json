@@ -337,7 +337,7 @@
           "best": false,
           "tips": [
             {
-              "settled": 20.9
+              "settled": 20.2
             }
           ],
           "robots": [
@@ -365,7 +365,7 @@
           "best": false,
           "tips": [
             {
-              "settled": 20.9
+              "settled": 20.2
             }
           ],
           "robots": [
@@ -393,7 +393,7 @@
           "best": false,
           "tips": [
             {
-              "settled": 20.9
+              "settled": 20.2
             }
           ],
           "robots": [
@@ -421,7 +421,7 @@
           "best": false,
           "tips": [
             {
-              "settled": 20.9
+              "settled": 20.2
             }
           ],
           "robots": [
@@ -445,28 +445,28 @@
             "r": "lane--000--r",
             "l": "lane--000--l"
           },
-          "caption": "Best case \u00b7 3 TIPs \u00b7 R parked at 28.5 s \u00b7 L parked at 26.4 s \u00b7 no contact",
+          "caption": "Best case \u00b7 3 TIPs \u00b7 R not parked \u00b7 L parked at 24.1 s \u00b7 no contact",
           "best": true,
           "tips": [
             {
-              "settled": 7.8
+              "settled": 7.4
             },
             {
-              "settled": 18.9
+              "settled": 17.7
             },
             {
-              "settled": 29.6
+              "settled": 28.9
             }
           ],
           "robots": [
             {
               "robot": "r",
-              "parked": 28.5,
-              "parkedBy": null
+              "parked": null,
+              "why": "not parked"
             },
             {
               "robot": "l",
-              "parked": 26.4,
+              "parked": 24.1,
               "parkedBy": null
             }
           ],
@@ -478,25 +478,25 @@
             "r": "lane--010--r",
             "l": "lane--010--l"
           },
-          "caption": "R park; L park, then fire at LEFT from the park if it is up. 2 TIPs \u00b7 R parked at 29.1 s \u00b7 L parked at 29.2 s \u00b7 no contact",
+          "caption": "R park; L park, then fire at LEFT from the park if it is up. 2 TIPs \u00b7 R parked at 29.0 s \u00b7 L parked at 28.4 s \u00b7 no contact",
           "best": false,
           "tips": [
             {
-              "settled": 7.8
+              "settled": 7.4
             },
             {
-              "settled": 33.4
+              "settled": 32.6
             }
           ],
           "robots": [
             {
               "robot": "r",
-              "parked": 29.1,
+              "parked": 29,
               "parkedBy": null
             },
             {
               "robot": "l",
-              "parked": 29.2,
+              "parked": 28.4,
               "parkedBy": null
             }
           ],
@@ -509,25 +509,25 @@
             "r": "lane--001--r",
             "l": "lane--001--l"
           },
-          "caption": "2 TIPs \u00b7 R parked at 28.5 s \u00b7 L parked at 26.4 s \u00b7 no contact",
+          "caption": "2 TIPs \u00b7 R not parked \u00b7 L parked at 24.1 s \u00b7 no contact",
           "best": false,
           "tips": [
             {
-              "settled": 7.8
+              "settled": 7.4
             },
             {
-              "settled": 18.9
+              "settled": 17.7
             }
           ],
           "robots": [
             {
               "robot": "r",
-              "parked": 28.5,
-              "parkedBy": null
+              "parked": null,
+              "why": "not parked"
             },
             {
               "robot": "l",
-              "parked": 26.4,
+              "parked": 24.1,
               "parkedBy": null
             }
           ],
@@ -539,25 +539,25 @@
             "r": "lane--010--r",
             "l": "lane--010--l"
           },
-          "caption": "R park; L park, then fire at LEFT from the park if it is up. 2 TIPs \u00b7 R parked at 29.1 s \u00b7 L parked at 29.2 s \u00b7 no contact",
+          "caption": "R park; L park, then fire at LEFT from the park if it is up. 2 TIPs \u00b7 R parked at 29.0 s \u00b7 L parked at 28.4 s \u00b7 no contact",
           "best": false,
           "tips": [
             {
-              "settled": 7.8
+              "settled": 7.4
             },
             {
-              "settled": 33.4
+              "settled": 32.6
             }
           ],
           "robots": [
             {
               "robot": "r",
-              "parked": 29.1,
+              "parked": 29,
               "parkedBy": null
             },
             {
               "robot": "l",
-              "parked": 29.2,
+              "parked": 28.4,
               "parkedBy": null
             }
           ],
@@ -1683,29 +1683,11 @@
       "id": "r-solo",
       "group": "solo",
       "name": "R-Solo",
-      "endgame": true,
       "tag": "Default",
       "files": [
         "r-solo.pp"
       ],
       "switches": [
-        {
-          "kind": "choice",
-          "label": "Endgame",
-          "options": [
-            "Tips first",
-            "Park first"
-          ],
-          "owners": [
-            {
-              "robot": "r",
-              "options": [
-                "Tips first",
-                "Park first"
-              ]
-            }
-          ]
-        },
         {
           "kind": "tip",
           "label": "TIP 1",
@@ -1716,52 +1698,9 @@
         }
       ],
       "scenarios": {
-        "10": {
+        "0": {
           "gif": {
-            "both": "r-solo--00--both"
-          },
-          "caption": "Endgame: Park first. 2 TIPs by this robot \u00b7 parked at 24.7 s",
-          "best": false,
-          "tips": [
-            {
-              "settled": 7.4
-            },
-            {
-              "settled": 25.1
-            }
-          ],
-          "robots": [
-            {
-              "robot": "r",
-              "parked": 24.7,
-              "parkedBy": null
-            }
-          ],
-          "contact": null
-        },
-        "11": {
-          "gif": {
-            "both": "r-solo--01--both"
-          },
-          "caption": "Endgame: Park first. 1 TIP by this robot \u00b7 parked at 21.9 s",
-          "best": false,
-          "tips": [
-            {
-              "settled": 22.2
-            }
-          ],
-          "robots": [
-            {
-              "robot": "r",
-              "parked": 21.9,
-              "parkedBy": null
-            }
-          ],
-          "contact": null
-        },
-        "00": {
-          "gif": {
-            "both": "r-solo--00--both"
+            "both": "r-solo--0--both"
           },
           "caption": "Best case \u00b7 2 TIPs by this robot \u00b7 parked at 24.7 s",
           "best": true,
@@ -1782,9 +1721,9 @@
           ],
           "contact": null
         },
-        "01": {
+        "1": {
           "gif": {
-            "both": "r-solo--01--both"
+            "both": "r-solo--1--both"
           },
           "caption": "1 TIP by this robot \u00b7 parked at 21.9 s",
           "best": false,

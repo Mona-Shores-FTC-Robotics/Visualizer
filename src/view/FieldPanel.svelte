@@ -576,6 +576,7 @@
             robotLength={settings.rLength}
             robotWidth={settings.rWidth}
             {launchSpots}
+            markers={!overlays.hideMarkers}
           />
         {/if}
 
@@ -802,7 +803,7 @@
                 {/if}
               {/each}
               {#each overlays.items as overlay, index (overlay.filePath)}
-                {#if overlays.drawHidden !== index}
+                {#if overlays.drawHidden !== index && !overlays.hideMarkers}
                   <PathMarkers
                     startPoint={overlay.doc.startPoint}
                     lines={overlay.doc.lines}
@@ -856,19 +857,21 @@
                   pointer-events="none"
                 />
               {/each}
-              <PathMarkers
-                startPoint={doc.startPoint}
-                lines={doc.lines}
-                idPrefix="point"
-                selection={{
-                  lineId: editor.selectedLineId,
-                  index: editor.selectedPointIndex,
-                }}
-                showAll={settings.showAllPoints}
-                handlesFor={autoActive ? auto.handleSegments : undefined}
-                hidden={auto.hiddenIds}
-                onPointDown={onProjectPointDown}
-              />
+              {#if !overlays.hideMarkers}
+                <PathMarkers
+                  startPoint={doc.startPoint}
+                  lines={doc.lines}
+                  idPrefix="point"
+                  selection={{
+                    lineId: editor.selectedLineId,
+                    index: editor.selectedPointIndex,
+                  }}
+                  showAll={settings.showAllPoints}
+                  handlesFor={autoActive ? auto.handleSegments : undefined}
+                  hidden={auto.hiddenIds}
+                  onPointDown={onProjectPointDown}
+                />
+              {/if}
             {/if}
             <!-- Fork: the human player's NECTAR, over the paths so a piece on one is seen. -->
             {#if (auto.nectar.length || auto.pollen.length) && /biobuzz/.test(fieldMapSrc)}
