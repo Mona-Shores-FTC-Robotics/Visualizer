@@ -48,6 +48,13 @@ const { chromium } = require("playwright");
 /** The Team Autos page's cards. The page takes its names and order from the manifest. */
 export const CARDS = [
   {
+    id: "right-under",
+    group: "pair",
+    name: "R-RightUnderHive + L-RightUnderHive",
+    files: ["r-right-under-hive.pp", "l-right-under-hive.pp"],
+    halves: ["R-RightUnderHive", "L-RightUnderHive"],
+  },
+  {
     id: "lane",
     group: "pair",
     name: "R-LeftUnderHive + L-LeftUnderHive",

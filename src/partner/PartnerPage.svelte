@@ -31,6 +31,7 @@
   import PresetCards, { type Card } from "./PresetCards.svelte";
   import RouteEditor, { type ShotTimes } from "./RouteEditor.svelte";
   import ScoutPanel from "./ScoutPanel.svelte";
+  import { GONE_MARGIN_S, TIP_LAG_WORST_S, tellThem } from "./tellThem";
   import QrCode from "./QrCode.svelte";
   import QrScanner from "./QrScanner.svelte";
   import InboxPanel from "./InboxPanel.svelte";
@@ -204,6 +205,17 @@
   );
   const span = $derived(result?.span ?? 30);
   const contact = $derived(paired ? (result?.contact ?? null) : null);
+
+  /** What the drive coach tells the partner: when to be gone from each spot, and when to shoot. */
+  const tell = $derived.by(() => {
+    if (!result || !paired || !oursRobot || !partnerRobot) return null;
+    try {
+      return tellThem(oursRobot, partnerRobot, partner, result);
+    } catch (error) {
+      console.error("Could not work out what to tell them:", error);
+      return null;
+    }
+  });
 
   /** When each of the partner's drives gets there, by step index. */
   const partnerArrivals = $derived(arrivalsOf(result?.previews[1]));
@@ -1064,6 +1076,52 @@
     </div>
 
     <div class="controls">
+      {#if tell && (tell.stops.length || tell.tips.length)}
+        <section class="tell">
+          <h2>Tell them</h2>
+          <ul>
+            {#each tell.stops as stop (stop.label)}
+              <li class:bad={!stop.ok}>
+                <span class="spot">{stop.label}</span>
+                {#if stop.goneBy === null}
+                  <span>We never come near: stay as long as you like.</span>
+                {:else if stop.leave === null}
+                  <span
+                    >We reach it at <b>{fmt(stop.goneBy + GONE_MARGIN_S)}</b>:
+                    don't end here</span
+                  >
+                {:else}
+                  <span
+                    >Be gone by <b>{fmt(stop.goneBy)}</b>
+                    <small
+                      >they leave at {fmt(stop.leave)}{stop.ok
+                        ? ""
+                        : `, ${fmt(stop.leave - stop.goneBy)} late`}</small
+                    ></span
+                  >
+                {/if}
+              </li>
+            {/each}
+            {#each tell.tips as tip (tip.n)}
+              <li>
+                <span class="spot">T{tip.n}</span>
+                <span
+                  >Our TIP {tip.n}: CELL up about <b>{fmt(tip.up)}</b>. On a
+                  timer, shoot no earlier than <b>{fmt(tip.shootFrom)}</b>
+                  <small
+                    >our last ball {fmt(tip.lastBall)} + {TIP_LAG_WORST_S} s, the
+                    slowest TIP filmed</small
+                  ></span
+                >
+              </li>
+            {/each}
+          </ul>
+          <small class="note"
+            >Gone means {GONE_MARGIN_S} s before our robot would touch a robot standing
+            there. Drag their spots or set their times to try another plan.</small
+          >
+        </section>
+      {/if}
       {#if sharing}
         <section>
           <h2>Your team</h2>
@@ -1391,6 +1449,37 @@
   .fixitfixes {
     align-items: center;
     margin: -2px 10px 8px;
+  }
+  .tell ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .tell li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+  .tell li small,
+  .tell .note {
+    display: block;
+    opacity: 0.7;
+  }
+  .tell li.bad {
+    color: #d33;
+  }
+  .tell .spot {
+    flex: none;
+    min-width: 1.8em;
+    text-align: center;
+    font-weight: 700;
+    border-radius: 6px;
+    background: #4ecdc433;
+  }
+  .tell .note {
+    margin-top: 6px;
   }
   .fixitfixes .clear {
     font-size: 13px;
