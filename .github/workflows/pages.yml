@@ -34,6 +34,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # Auto Match Planning builds our Autos in (src/match/autos): master's, as of this build.
+      # Should biobuzz not be reachable, the committed copy builds as it is.
+      - name: Our Autos for Auto Match Planning, from biobuzz master
+        run: node scripts/refresh-match-autos.mjs || echo "::warning::refresh-match-autos.mjs failed; building the committed Autos"
       - run: pnpm build
       # The match and drill simulator (sim/, its own npm project), at /Visualizer/sim-lab/sim/.
       - run: npm ci --ignore-scripts

@@ -93,6 +93,8 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, "index.html"),
         partner: resolve(import.meta.dirname, "partner.html"),
+        // Fork: Auto Match Planning's new base (src/match): our Autos built in, no internet.
+        match: resolve(import.meta.dirname, "match.html"),
         share: resolve(import.meta.dirname, "share.html"),
         // Fork: the driver drill (src/drill), its own page at drill/.
         drill: resolve(import.meta.dirname, "drill/index.html"),

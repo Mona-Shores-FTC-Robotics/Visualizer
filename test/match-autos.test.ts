@@ -1,0 +1,43 @@
+// Auto Match Planning's base (src/match): our Autos built in from biobuzz master, one per start,
+// run together.
+import { describe, expect, it } from "vitest";
+import { ourAutos, ourValues, SOURCE } from "../src/match/autos";
+import { runBeside } from "../src/partner/beside";
+import { marksOf } from "../src/partner/field";
+
+const autos = ourAutos();
+const values = ourValues();
+const plain = { choices: {}, tips: {} };
+
+describe("our Autos, built in", () => {
+  it("has Autos for both starts, each on its own side by its file name", () => {
+    const left = autos.filter((a) => a.side === "L");
+    const right = autos.filter((a) => a.side === "R");
+    expect(left.length).toBeGreaterThan(0);
+    expect(right.length).toBeGreaterThan(0);
+    for (const a of left) expect(a.file).toMatch(/^l-.*\.pp$/);
+    for (const a of right) expect(a.file).toMatch(/^r-.*\.pp$/);
+    expect(autos.map((a) => a.file)).toEqual(
+      expect.arrayContaining(["l-no-cross.pp", "r-no-cross.pp"]),
+    );
+  });
+
+  it("says which commit of biobuzz master they are", () => {
+    expect(SOURCE.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(Number.isNaN(Date.parse(SOURCE.date))).toBe(false);
+  });
+
+  it("uses the team's timing facts, not only the preview's own", () => {
+    expect(Object.keys(values).length).toBeGreaterThan(0);
+  });
+
+  it("runs every left Auto beside every right one, with a mark every 5 s", () => {
+    for (const l of autos.filter((a) => a.side === "L"))
+      for (const r of autos.filter((a) => a.side === "R")) {
+        const result = runBeside(l.robot, r.robot, plain, values, false);
+        expect(result.previews).toHaveLength(2);
+        const marks = marksOf([l.robot, r.robot], result.previews, result.span);
+        expect(marks[0].map((m) => m.t)).toEqual([5, 10, 15, 20, 25, 30]);
+      }
+  });
+});
