@@ -89,30 +89,50 @@ function stopsOf(
   return out;
 }
 
-/** The first time from `from` that our robot touches a robot standing at `at`; null if never. */
-function firstTouch(
-  ours: Robot,
-  partner: Robot,
-  result: BesideResult,
-  at: Spot,
-  from: number,
-): number | null {
-  const theirs: BasePoint[] = robotFootprint(
-    { x: at.x, y: at.y, heading: at.h },
-    { ...partner.settings, safetyMargin: 0 },
-  );
+/** Our robot's frame every {@link CONTACT_STEP_S} through AUTO, with its bounding box: worked out once. */
+interface Frame {
+  t: number;
+  corners: BasePoint[];
+  box: [number, number, number, number];
+}
+
+function boxOf(p: BasePoint[]): [number, number, number, number] {
+  const xs = p.map((q) => q.x);
+  const ys = p.map((q) => q.y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+function ourFrames(ours: Robot, result: BesideResult): Frame[] {
   const end = Math.min(result.span, AUTO_S);
-  for (
-    let k = Math.ceil(from / CONTACT_STEP_S);
-    k * CONTACT_STEP_S <= end + 1e-9;
-    k++
-  ) {
+  const out: Frame[] = [];
+  for (let k = 0; k * CONTACT_STEP_S <= end + 1e-9; k++) {
     const t = k * CONTACT_STEP_S;
-    const frame = robotFootprint(poseOf(ours, result.previews[0], t), {
+    const corners = robotFootprint(poseOf(ours, result.previews[0], t), {
       ...ours.settings,
       safetyMargin: 0,
     });
-    if (polygonsOverlap(frame, theirs)) return t;
+    out.push({ t, corners, box: boxOf(corners) });
+  }
+  return out;
+}
+
+/** The first frame from `from` where our robot touches a robot standing at `at`; null if never. */
+function firstTouch(
+  frames: Frame[],
+  partner: Robot,
+  at: Spot,
+  from: number,
+): number | null {
+  const theirs = robotFootprint(
+    { x: at.x, y: at.y, heading: at.h },
+    { ...partner.settings, safetyMargin: 0 },
+  );
+  const [x0, y0, x1, y1] = boxOf(theirs);
+  for (const f of frames) {
+    if (f.t < from - 1e-9) continue;
+    const [a0, b0, a1, b1] = f.box;
+    if (a1 < x0 || a0 > x1 || b1 < y0 || b0 > y1) continue;
+    if (polygonsOverlap(f.corners, theirs)) return f.t;
   }
   return null;
 }
@@ -124,8 +144,9 @@ export function tellThem(
   route: PartnerRoute,
   result: BesideResult,
 ): TellThem {
+  const frames = ourFrames(ours, result);
   const stops = stopsOf(route, result).map((s): StopLine => {
-    const touch = firstTouch(ours, partner, result, s.at, s.arrive);
+    const touch = firstTouch(frames, partner, s.at, s.arrive);
     const goneBy = touch === null ? null : Math.max(0, touch - GONE_MARGIN_S);
     const ok =
       goneBy === null || (s.leave !== null && s.leave <= goneBy + 1e-9);

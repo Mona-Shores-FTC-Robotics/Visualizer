@@ -1071,58 +1071,57 @@
               {/if}
             </div>
           {/if}
-          {#if tell && (tell.stops.length || tell.tips.length)}
-            <div class="tell">
-              <h3>Tell them</h3>
-              <ul>
-                {#each tell.stops as stop (stop.label)}
-                  <li class:bad={!stop.ok}>
-                    <span class="spot">{stop.label}</span>
-                    {#if stop.goneBy === null}
-                      <span>We never come near: stay as long as you like.</span>
-                    {:else if stop.leave === null}
-                      <span
-                        >We reach it at <b>{fmt(stop.goneBy + GONE_MARGIN_S)}</b
-                        >: don't end here</span
-                      >
-                    {:else}
-                      <span
-                        >Be gone by <b>{fmt(stop.goneBy)}</b>
-                        <small
-                          >they leave at {fmt(stop.leave)}{stop.ok
-                            ? ""
-                            : `, ${fmt(stop.leave - stop.goneBy)} late`}</small
-                        ></span
-                      >
-                    {/if}
-                  </li>
-                {/each}
-                {#each tell.tips as tip (tip.n)}
-                  <li>
-                    <span class="spot">T{tip.n}</span>
-                    <span
-                      >Our TIP {tip.n}: CELL up about <b>{fmt(tip.up)}</b>. On a
-                      timer, shoot no earlier than <b>{fmt(tip.shootFrom)}</b>
-                      <small
-                        >our last ball {fmt(tip.lastBall)} + {TIP_LAG_WORST_S} s,
-                        the slowest TIP filmed</small
-                      ></span
-                    >
-                  </li>
-                {/each}
-              </ul>
-              <small class="note"
-                >Gone means {GONE_MARGIN_S} s before our robot would touch a robot
-                standing there. Drag their spots or set their times to try another
-                plan.</small
-              >
-            </div>
-          {/if}
         </div>
       {/if}
     </div>
 
     <div class="controls">
+      {#if tell && (tell.stops.length || tell.tips.length)}
+        <section class="tell">
+          <h2>Tell them</h2>
+          <ul>
+            {#each tell.stops as stop (stop.label)}
+              <li class:bad={!stop.ok}>
+                <span class="spot">{stop.label}</span>
+                {#if stop.goneBy === null}
+                  <span>We never come near: stay as long as you like.</span>
+                {:else if stop.leave === null}
+                  <span
+                    >We reach it at <b>{fmt(stop.goneBy + GONE_MARGIN_S)}</b>:
+                    don't end here</span
+                  >
+                {:else}
+                  <span
+                    >Be gone by <b>{fmt(stop.goneBy)}</b>
+                    <small
+                      >they leave at {fmt(stop.leave)}{stop.ok
+                        ? ""
+                        : `, ${fmt(stop.leave - stop.goneBy)} late`}</small
+                    ></span
+                  >
+                {/if}
+              </li>
+            {/each}
+            {#each tell.tips as tip (tip.n)}
+              <li>
+                <span class="spot">T{tip.n}</span>
+                <span
+                  >Our TIP {tip.n}: CELL up about <b>{fmt(tip.up)}</b>. On a
+                  timer, shoot no earlier than <b>{fmt(tip.shootFrom)}</b>
+                  <small
+                    >our last ball {fmt(tip.lastBall)} + {TIP_LAG_WORST_S} s, the
+                    slowest TIP filmed</small
+                  ></span
+                >
+              </li>
+            {/each}
+          </ul>
+          <small class="note"
+            >Gone means {GONE_MARGIN_S} s before our robot would touch a robot standing
+            there. Drag their spots or set their times to try another plan.</small
+          >
+        </section>
+      {/if}
       {#if sharing}
         <section>
           <h2>Your team</h2>
@@ -1450,16 +1449,6 @@
   .fixitfixes {
     align-items: center;
     margin: -2px 10px 8px;
-  }
-  .tell {
-    margin-top: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--line, #ccc4);
-    border-radius: 10px;
-  }
-  .tell h3 {
-    margin: 0 0 6px;
-    font-size: 0.95rem;
   }
   .tell ul {
     list-style: none;
