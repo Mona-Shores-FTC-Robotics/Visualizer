@@ -39,6 +39,12 @@ export class Overlays {
    * match. Only scripts/make-auto-gifs.mjs sets it, through the dev server's window.__visualizer.
    */
   drawHidden = $state<number | null>(null);
+  /**
+   * Fork: no path points (start, ends, control points) drawn, only the strokes, for the scenario
+   * videos (mentor, 7 Dec 2026: the dots only made the Auto Playbook look busy). Only
+   * scripts/make-auto-gifs.mjs sets it, through the dev server's window.__visualizer.
+   */
+  hideMarkers = $state(false);
 
   #project: ProjectStore;
   #getSettings: () => Settings;

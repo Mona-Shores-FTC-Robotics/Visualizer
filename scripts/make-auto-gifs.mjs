@@ -80,7 +80,6 @@ export const CARDS = [
     group: "solo",
     name: "R-Solo",
     files: ["r-solo.pp"],
-    endgame: true,
     tag: "Default",
   },
 ];
@@ -390,7 +389,8 @@ async function scenarios(page, card, letters) {
   // NECTAR is always on (biobuzz #997): a drawn NECTAR route choice runs its ON leg, no switch.
   const drawn = await page.evaluate(pageChoices);
   const pinned = {};
-  for (const c of drawn) if (/^nectar$/i.test(c.option)) pinned[c.condition] = false;
+  for (const c of drawn)
+    if (/^nectar$/i.test(c.option)) pinned[c.condition] = false;
   const choices = drawn.filter((c) => !/^nectar$/i.test(c.option));
   // The Endgame row (biobuzz AutoOption.ENDGAME, never drawn): TIPS FIRST, or PARK FIRST as the
   // preview's `Endgame` false. Only where the card asks for it, as it doubles the looks.
@@ -568,6 +568,8 @@ async function capture(page, card, look, hide, targets) {
   await page.evaluate(pageLook, look);
   await page.evaluate((h) => {
     window.__visualizer.overlays.drawHidden = h;
+    // No path points in a video: the strokes show the route, the dots only made it busy.
+    window.__visualizer.overlays.hideMarkers = true;
   }, hide);
   const box = await page.evaluate(() => window.__gifBox);
   const dir = mkdtempSync(join(tmpdir(), `gif-${card.id}-`));
