@@ -16,6 +16,10 @@
  *   and the left stick snaps to a field axis. Circle's turns win over its turn.
  * - Cross held picks at the nearest FLOWER; Triangle held gathers at our GARDEN. A stick moved
  *   after the press (`CANCEL_STICK`) hands the robot back.
+ * - Square held (FACE_HIVE, biobuzz #994, ./faceHive.ts): the robot turns to face our near CELL so the
+ *   camera sees its tags, the left stick still driving, and with the turret AIMing shoots from where it
+ *   is once the camera has a two-tag range and the turret is on the CELL at speed. A file from before
+ *   #994 binds LAUNCH_SPOT instead: Square drives to a fixed launch spot (./launchSpot.ts).
  * - The operator: Cross spins the launcher up or idles it, L1/R1 trim its speed, the D-pad trims
  *   the aim (Circle held for fine steps), R2/L2 intake and unjam, Square the FLOWER stick.
  */
@@ -27,6 +31,13 @@ import { IN, type RobotPreset } from "./presets";
 import { limitDrive } from "../../sim/src/sim/robots/mona-shores";
 import robotModel from "../../sim/src/sim/robots/mona-shores.json";
 import { LaunchSpotDrive, stallRefusal, type SpotStep } from "./launchSpot";
+import {
+  cameraView,
+  HiveFace,
+  squareMayFeed,
+  squareNumbers,
+  type FaceSource,
+} from "./faceHive";
 import { FreshSticks } from "./freshSticks";
 import { Indicator } from "./indicator";
 import {
@@ -123,6 +134,15 @@ export interface TeleOpStatus {
   resetHeld: boolean;
   /** The launcher trim in ticks/s, as the robot keeps it. */
   launcherTrimTps: number;
+  /**
+   * The driver's Square in a FACE_HIVE file (./faceHive.ts): held, where its heading comes from, the
+   * camera's two-tag range (NaN without one) and whether it shoots (the turret AIMing). Null while up.
+   */
+  square?: {
+    source: FaceSource;
+    cameraRangeIn: number;
+    shoots: boolean;
+  } | null;
 }
 
 /** One gauss draw. */
@@ -163,6 +183,15 @@ export class TeleOp {
     wantsLauncher: false,
   };
   private spotWas = false;
+  /** The controls file binds FACE_HIVE (biobuzz #994): Square faces the HIVE and shoots from here. */
+  private readonly faceHive: boolean;
+  private face = new HiveFace();
+  private squareHeld = false;
+  /** Square is held with the turret AIMing: the launcher is its until let go (LauncherOwner). */
+  private squareSpin = false;
+  /** The camera sees two or more of the near CELL's tags this loop. */
+  private squareCamera = false;
+  private squareRangeIn = NaN;
   private spotStartS = Infinity;
   private lastNow = 0;
   private stallRange = NaN;
@@ -215,8 +244,9 @@ export class TeleOp {
     this.lock = new HeadingLock(headingLockNumbers(t));
     this.turretMode = t.startTurretAiming === false ? "LOCKED" : "AIM";
     this.fieldForward = sim.alliance === "red" ? 0 : Math.PI;
+    this.faceHive = !!controls.binding("FACE_HIVE");
     const spots = controls.launchSpots;
-    if (spots)
+    if (spots && !this.faceHive)
       this.spot = new LaunchSpotDrive(
         spots,
         String(preset.team) as "19429" | "20245",
@@ -417,6 +447,45 @@ export class TeleOp {
     const rel = wrap180(aim.deg - this.aimTrimDeg);
     const insideArc = rel <= arcLeft && rel >= -arcRight;
 
+    // --- Square: face the HIVE (FACE_HIVE) ------------------------------------------------------
+    // BasicDriveTeleOp.updateSquare: the near CELL's bearing from the robot's centre, the camera's
+    // while it is in view, the odometry's (exact here) otherwise.
+    const tolDeg = this.num("aimToleranceDeg", 3);
+    const sq = squareNumbers(this.t);
+    const squareHeld = this.faceHive && c.held("FACE_HIVE") && !this.routine;
+    const bearing = this.cellBearingDeg();
+    const view = cameraView(bearing);
+    this.squareCamera = view.twoTags;
+    const faceErr = this.face.update(
+      squareHeld,
+      view.sees ? bearing : NaN,
+      bearing,
+      deg(sim.heading),
+      now,
+      sq.offsetDeg,
+      0.5 * tolDeg,
+      sq.searchAfterS,
+      sq.spanDeg,
+    );
+    if (squareHeld && !this.squareHeld)
+      this.say(
+        this.turretMode === "AIM"
+          ? "Square: facing the HIVE, shoots on the camera's range"
+          : "Square: facing the HIVE, no shot with the turret LOCKED",
+        now,
+      );
+    this.squareHeld = squareHeld;
+    const squareWantsLauncher = squareHeld && this.turretMode === "AIM";
+    if (squareWantsLauncher && !this.squareSpin) this.squareSpin = true;
+    else if (!squareWantsLauncher && this.squareSpin) {
+      // LauncherOwner.squarePressEnded: letting go is "done shooting", whoever spun it up.
+      this.squareSpin = false;
+      this.operatorSpin = false;
+      this.squareKeepUntil =
+        now + clamp(this.num("launcherKeepSpinningAfterSquareS", 3), 0, 10);
+    }
+    this.squareRangeIn = this.squareCamera ? this.rangeIn(aim) : NaN;
+
     // --- fire (driver's Circle) -------------------------------------------------------------
     // A Square press that fires owns the shot: Circle feeds nothing until it ends (BasicDriveTeleOp.fire).
     // A press that stalled short of its spot has handed its shot to Circle's AIM path: it fires
@@ -426,10 +495,13 @@ export class TeleOp {
     const circle =
       c.held("CHASSIS_AIM") &&
       !(this.spotStep.wantsLauncher && !this.spot?.firingFromStall);
-    const fireHeld = circle || stallFires;
-    // The readout's press is the driver's own; a Square volley times from the gate (CycleReadout).
-    this.firePress = circle && !this.circleWas;
-    this.circleWas = circle;
+    // Square with the turret aiming is a fire too, gated on the camera's range below; a Circle held
+    // with it is the driver's own call and fires as Circle does.
+    const squareFires = squareWantsLauncher && !circle;
+    const fireHeld = circle || stallFires || squareFires;
+    // The readout's press is the driver's own; a launch-spot volley times from the gate (CycleReadout).
+    this.firePress = (circle || squareFires) && !this.circleWas;
+    this.circleWas = circle || squareFires;
     if (fireHeld && !this.fireHeldWas) {
       const spun =
         this.spinning(now) &&
@@ -453,7 +525,7 @@ export class TeleOp {
       : turn;
     this.arcTurning = false;
     this.chassisAiming = false;
-    if (fireHeld && !this.routine) {
+    if (fireHeld && !this.routine && !squareFires) {
       if (this.turretMode === "AIM" && this.flag("circleTurnsIntoArc", true)) {
         const margin = Math.min(
           this.num("arcTurnMarginDeg", 10),
@@ -480,6 +552,15 @@ export class TeleOp {
       }
     }
     this.arcTurningWas = this.arcTurning;
+    // Square's turn, under Circle's: the chassis aim's gains, slower while it searches; the right
+    // stick's turn is ignored while it is held.
+    if (squareHeld && !this.arcTurning && !this.chassisAiming)
+      turnCmd =
+        this.aimTurnPower(
+          faceErr,
+          0.5 * tol,
+          this.face.isSearching ? sq.searchTurn : undefined,
+        ) * scale;
 
     // --- turret ------------------------------------------------------------------------------
     let want: number;
@@ -586,6 +667,8 @@ export class TeleOp {
       fireHeld &&
       now >= this.readyAt &&
       aimed &&
+      (!squareFires ||
+        squareMayFeed(true, this.squareCamera, aimed, now >= this.readyAt)) &&
       arcOk &&
       arcTurnDone &&
       !underHive;
@@ -779,8 +862,12 @@ export class TeleOp {
   cornerRakes = 0;
 
   /** `ChassisAimTurn.power`: kP on the error in radians, between the min and max turn. */
-  private aimTurnPower(errDeg: number, stopDeg: number): number {
-    const max = clamp(this.num("chassisAimMaxTurn", 0.5), 0, 1);
+  private aimTurnPower(
+    errDeg: number,
+    stopDeg: number,
+    maxTurn?: number,
+  ): number {
+    const max = maxTurn ?? clamp(this.num("chassisAimMaxTurn", 0.5), 0, 1);
     const min = Math.min(clamp(this.num("chassisAimMinTurn", 0.2), 0, 1), max);
     if (Math.abs(errDeg) <= stopDeg) return 0;
     const t = Math.abs(this.num("chassisAimKp", 1) * rad(errDeg));
@@ -822,6 +909,22 @@ export class TeleOp {
     const fwd = dx * Math.cos(th) - dz * Math.sin(th);
     const left = -dx * Math.sin(th) - dz * Math.cos(th);
     return { deg: deg(Math.atan2(left, fwd)) + this.aimTrimDeg, ox, oz, mouth };
+  }
+
+  /**
+   * The near CELL's bearing from the robot's centre, degrees from its forward, + left: where the
+   * chassis-mounted camera sees it (CellSighting.bearingRad). Call after aimNow, which picks the CELL.
+   */
+  private cellBearingDeg(): number {
+    const sim = this.sim,
+      p = sim.robot.translation(),
+      th = sim.heading;
+    const mouth = raisedMouth(sim.alliance, this.nearCell);
+    const dx = mouth.x - p.x,
+      dz = mouth.z - p.z;
+    const fwd = dx * Math.cos(th) - dz * Math.sin(th);
+    const left = -dx * Math.sin(th) - dz * Math.cos(th);
+    return deg(Math.atan2(left, fwd));
   }
 
   /** From the turret to the raised CELL's mouth, inches (TurretAim's range for the speed table). */
@@ -976,7 +1079,7 @@ export class TeleOp {
         this.endRoutine();
       }
     };
-    if (this.spot?.busy) return;
+    if (this.spot?.busy || this.squareHeld) return;
     // The operator's stick toggle holds while no grab runs.
     this.sim.robots[this.sim.me].stickDown = this.stickOut;
     if (c.on("FLOWER_PICK")) start("pick");
@@ -995,6 +1098,10 @@ export class TeleOp {
     sticksMoved: boolean,
   ) {
     const none: SpotStep = { drive: null, feed: false, wantsLauncher: false };
+    if (this.faceHive) {
+      this.spotStep = none; // Square is FACE_HIVE in this file (see update)
+      return;
+    }
     if (!this.spot || !c.binding("LAUNCH_SPOT")) {
       if (c.on("LAUNCH_SPOT"))
         this.say(
@@ -1052,6 +1159,7 @@ export class TeleOp {
     return (
       this.operatorSpin ||
       this.spotStep.wantsLauncher ||
+      this.squareSpin ||
       now < this.squareKeepUntil
     );
   }
@@ -1086,7 +1194,14 @@ export class TeleOp {
         ? `${this.routine.kind === "pick" ? "FLOWER pick" : "GARDEN gather"}: ${this.routine.last?.phase ?? "starting"}`
         : this.spot?.busy
           ? this.spot.line(this.sim, this.lastNow)
-          : null,
+          : this.squareHeld
+            ? `Square: ${this.face.source === "CAMERA" ? "camera on the CELL" : this.face.source === "SEARCH" ? "no tags yet, searching" : "no tags yet, turning by odometry"}` +
+              (this.turretMode === "AIM"
+                ? this.squareCamera
+                  ? " · camera range: shoots on target"
+                  : " · no shot until 2 tags"
+                : " · turret LOCKED: no shot")
+            : null,
       arcTurning: this.arcTurning,
       chassisAiming: this.chassisAiming,
       aimTrimDeg: this.aimTrimDeg,
@@ -1108,6 +1223,13 @@ export class TeleOp {
       headingLock: this.lock.holding
         ? `holding ${Math.round((this.lock.targetRad * 180) / Math.PI)}°`
         : "",
+      square: this.squareHeld
+        ? {
+            source: this.face.source,
+            cameraRangeIn: this.squareRangeIn,
+            shoots: this.turretMode === "AIM",
+          }
+        : null,
     };
   }
 

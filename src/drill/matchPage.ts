@@ -102,6 +102,8 @@ function alertsHolding(row: MatchPageRow, s: MatchPageState): string[] {
     "INTAKE OFF": !s.intakeRunning,
     "FLOWER STICK OUT": st.stickOut,
     "TURRET ZERO OFF?": !s.turretLockedForward && Math.abs(st.aimTrimDeg) > 5,
+    // Square held with the turret LOCKED: it only faces the HIVE (biobuzz #994).
+    "SQUARE: AIM TURRET": !!st.square && !st.square.shoots,
   };
   return Object.keys(row.samples).filter((k) => holds[k]);
 }
@@ -188,6 +190,17 @@ export function matchPageLines(
           `${s.turretLockedForward ? "-" : st.turretMode === "AIM" ? "AIM" : "LOCKED"}|${launcherKey(st)}|` +
             `${Math.min(4, s.lane)}${s.laneFull ? "_full" : ""}`,
         );
+        break;
+      case "squareRange":
+        // In the range line's place while Square is held (biobuzz #994): the camera's range once two
+        // tags are in view, else NO TAGS. No shot yet in the drill's page: the plain samples.
+        if (st.square)
+          pick(
+            row,
+            Number.isNaN(st.square.cameraRangeIn)
+              ? "none"
+              : nearestKey(row, st.square.cameraRangeIn),
+          );
         break;
       case "footer":
         pick(row, "OK");

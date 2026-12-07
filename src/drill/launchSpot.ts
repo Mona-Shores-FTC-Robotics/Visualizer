@@ -1,5 +1,7 @@
 /**
- * The driver's Square, held: go to launch spot. A port of biobuzz's `LaunchSpots.choose` (which spot)
+ * The driver's Square, held, in a controls file from before biobuzz #994 (one that binds LAUNCH_SPOT
+ * and has `launchSpots`): go to launch spot. Since #994 (7 Dec 2026) Square faces the HIVE and shoots
+ * from where the robot is instead (./faceHive.ts); this stays for older and pinned files. A port of biobuzz's `LaunchSpots.choose` (which spot)
  * and `LaunchSpotDrive` with its `SpotVolley` (the drive there and the volley on arrival), on the
  * numbers biobuzz exports with the controls (`launchSpots` in `controls.json`, from
  * `LaunchSpotsExport`). The spots themselves are never typed in here: each comes from the file, as
