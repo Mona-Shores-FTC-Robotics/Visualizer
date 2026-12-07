@@ -35,7 +35,7 @@ import type { PreviewResult } from "../auto/simulate";
 import type { RobotConfig } from "../../types";
 import { boxCentre, robotFootprint } from "../../model/collision";
 import { polygonsOverlap } from "../../utils/geometry";
-import { aimedLeft } from "../timing/model";
+import { aimedLeft, volleysIn } from "../timing/model";
 import { RED_CELLS } from "./hiveView";
 import { TURRET_AXIS } from "../simple/aim";
 import {
@@ -239,12 +239,23 @@ export function nectarTracks(
   /** LaunchOneAimed runs already given a NECTAR, by robot. */
   const fired = robots.map(() => new Set<object>());
 
-  // Each CallNectar, in the order they run, asks for the next NECTAR.
+  // Each CallNectar, in the order they run, asks for the next NECTAR. One drawn right after a
+  // volley, no card between, is called by that volley at its first ball (biobuzz #1003), as the
+  // preview's timing has it (lib/timing/model.ts).
   const calls = robots
     .flatMap((robot, index) =>
       robot.preview.actions
         .filter((a) => a.command === CALL_COMMAND)
-        .map((a) => ({ robot: index, t: a.t1 })),
+        .map((a) => {
+          const volley = robot.preview.actions.find(
+            (v) =>
+              v.feedAt !== undefined &&
+              volleysIn(v.command) > 0 &&
+              !v.unfired &&
+              Math.abs(v.t1 - a.t0) < 1e-6,
+          );
+          return { robot: index, t: volley ? volley.feedAt! : a.t1 };
+        }),
     )
     .sort((a, b) => a.t - b.t);
   const byAppearance = [...tracks].sort((a, b) => a.appearAt - b.appearAt);
