@@ -42,7 +42,9 @@ test("two of our Autos, one per start, run together with no internet", async ({
     .getByRole("region", { name: "If a TIP misses" })
     .getByRole("group", { name: "TIP 1" });
   await expect(tip1).toContainText("preloads");
-  await expect(tip1).toContainText(/Misses → (same as the plan|no contact|contact at)/);
+  await expect(tip1).toContainText(
+    /Misses → (same as the plan|no contact|contact at)/,
+  );
   await expect(page.getByTestId("planned")).toHaveCount(0);
   await tip1.getByRole("button", { name: "Misses" }).click();
   await expect(tip1.getByRole("button", { name: "Misses" })).toHaveAttribute(
@@ -68,5 +70,45 @@ test("two of our Autos, one per start, run together with no internet", async ({
   ).toHaveAttribute("aria-pressed", "true");
 
   expect(outside.filter((u) => !u.startsWith("data:"))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("a partner stand-in from biobuzz, its times set to what they say", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+  await page.goto("/match.html");
+
+  const right = page.getByRole("group", { name: "Right start" });
+  await right.getByRole("button", { name: "Launch-Park", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "What happens" }),
+  ).toContainText("Partner Launch-Park");
+
+  // Its wait for its CELL: on a timer at a later time, and the link keeps it.
+  const times = page.getByRole("region", { name: "Right stand-in times" });
+  const wait = times.getByRole("group", { name: /CELL up/ });
+  await wait.getByRole("button", { name: "Timer" }).click();
+  await expect(wait.getByRole("button", { name: "Timer" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const before = await wait.getByTestId("knob-value").innerText();
+  await wait.getByRole("button", { name: "Later" }).click();
+  await expect(wait.getByTestId("knob-value")).not.toHaveText(before);
+  await expect(page).toHaveURL(/&rk=[^&]+:t$/);
+  await page.reload();
+  await expect(
+    page
+      .getByRole("region", { name: "Right stand-in times" })
+      .getByRole("group", { name: /CELL up/ })
+      .getByRole("button", { name: "Timer" }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  // Back to one of ours: no stand-in times.
+  await right.getByRole("button", { name: "R-NoCross" }).click();
+  await expect(times).toHaveCount(0);
   expect(errors).toEqual([]);
 });

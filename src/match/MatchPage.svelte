@@ -20,16 +20,19 @@
   import {
     ourAutos,
     ourValues,
+    standIns,
     SOURCE,
     type OurAuto,
     type Side,
   } from "./autos";
+  import { knobsOf, withKnobs, type KnobSetting } from "./knobs";
 
-  const autos = ourAutos();
+  const autos = [...ourAutos(), ...standIns()];
   const values = ourValues();
   const bySide = (side: Side) => autos.filter((a) => a.side === side);
   const LEFT = bySide("L");
   const RIGHT = bySide("R");
+  type Knobs = Record<string, KnobSetting>;
   /** Left robot first, right second: the field, the timeline and the results keep that order. */
   const COLORS = [OUR_COLOR, PARTNER_COLOR];
   const PLAIN = { choices: {}, tips: {} };
@@ -53,11 +56,63 @@
       .map(Number)
       .filter((n) => Number.isInteger(n) && n > 0),
   );
+  /** Each side's stand-in times as set ("lk"/"rk" in the link: card:seconds[:t for a timer]). */
+  function knobsFromHash(key: "lk" | "rk"): Knobs {
+    const out: Knobs = {};
+    for (const part of (hashParams.get(key) ?? "").split(",")) {
+      const [id, s, timer] = part.split(":").map(decodeURIComponent);
+      const n = Number(s);
+      if (id && s && Number.isFinite(n))
+        out[id] = { s: n, timer: timer === "t" };
+    }
+    return out;
+  }
+  const knobsToHash = (knobs: Knobs) =>
+    Object.entries(knobs)
+      .map(
+        ([id, k]) => `${encodeURIComponent(id)}:${k.s}${k.timer ? ":t" : ""}`,
+      )
+      .join(",");
+  let leftKnobs = $state.raw<Knobs>(knobsFromHash("lk"));
+  let rightKnobs = $state.raw<Knobs>(knobsFromHash("rk"));
+  /** Each side's robot as run: a stand-in with its times set. */
+  let leftRobot = $derived(left ? withKnobs(left.robot, leftKnobs) : null);
+  let rightRobot = $derived(right ? withKnobs(right.robot, rightKnobs) : null);
+
   function pick(side: Side, auto: OurAuto) {
-    if (side === "L") left = auto;
-    else right = auto;
+    if (side === "L") {
+      left = auto;
+      leftKnobs = {};
+    } else {
+      right = auto;
+      rightKnobs = {};
+    }
     miss = [];
   }
+  function setKnob(side: Side, id: string, k: KnobSetting) {
+    const s = Math.min(30, Math.max(0, Math.round(k.s * 2) / 2));
+    if (side === "L") leftKnobs = { ...leftKnobs, [id]: { ...k, s } };
+    else rightKnobs = { ...rightKnobs, [id]: { ...k, s } };
+  }
+  /** Each side's stand-in and its times, as the "Stand-in times" panel lists them. */
+  let knobPanels = $derived(
+    (
+      [
+        ["L", left, leftKnobs],
+        ["R", right, rightKnobs],
+      ] as const
+    )
+      .filter(([, auto]) => auto?.standIn)
+      .map(([side, auto, set]) => ({
+        side: side as Side,
+        auto: auto!,
+        knobs: knobsOf(auto!.robot).map((knob) => ({
+          ...knob,
+          now: set[knob.cardId] ?? { s: knob.s, timer: false },
+        })),
+      }))
+      .filter((panel) => panel.knobs.length),
+  );
   function setTip(tip: number, lands: boolean) {
     miss = lands
       ? miss.filter((n) => n !== tip)
@@ -66,14 +121,14 @@
 
   /** As planned: every TIP lands on its first try. */
   let planned = $derived.by((): BesideResult | null =>
-    left && right
-      ? runBeside(left.robot, right.robot, PLAIN, values, true)
+    leftRobot && rightRobot
+      ? runBeside(leftRobot, rightRobot, PLAIN, values, true)
       : null,
   );
   /** As shown: the TIPs set to miss, miss. */
   let result = $derived.by((): BesideResult | null =>
-    left && right && planned && miss.length
-      ? runBeside(left.robot, right.robot, lookOf(miss), values, true)
+    leftRobot && rightRobot && planned && miss.length
+      ? runBeside(leftRobot, rightRobot, lookOf(miss), values, true)
       : planned,
   );
   function lookOf(tips: number[]): Look {
@@ -82,7 +137,7 @@
       tips: Object.fromEntries(tips.map((n) => [n, false])),
     };
   }
-  let robots = $derived(left && right ? [left.robot, right.robot] : []);
+  let robots = $derived(leftRobot && rightRobot ? [leftRobot, rightRobot] : []);
   let span = $derived(result?.span ?? 30);
   let routes = $derived(result ? routesOf(robots, result.previews, span) : []);
   let marks = $derived(result ? marksOf(robots, result.previews, span) : []);
@@ -98,7 +153,9 @@
     if (!left || !right) return;
     const hash =
       `#l=${left.file}&r=${right.file}` +
-      (miss.length ? `&miss=${miss.join(",")}` : "");
+      (miss.length ? `&miss=${miss.join(",")}` : "") +
+      (Object.keys(leftKnobs).length ? `&lk=${knobsToHash(leftKnobs)}` : "") +
+      (Object.keys(rightKnobs).length ? `&rk=${knobsToHash(rightKnobs)}` : "");
     if (hash !== location.hash) history.replaceState(null, "", hash);
   });
 
@@ -210,8 +267,8 @@
   /** What happens if each planned TIP alone misses: worked out once per pair, not per tap. */
   let ifMiss = $derived.by((): Record<number, Outcome> => {
     if (!left || !right || !planned) return {};
-    const l = left.robot;
-    const r = right.robot;
+    const l = leftRobot!;
+    const r = rightRobot!;
     return Object.fromEntries(
       planned.toggles.map((toggle) => [
         toggle.tip,
@@ -299,21 +356,99 @@
               ></span>
               {slot.label}
             </h2>
-            <div class="flex flex-col gap-1.5">
-              {#each slot.list as auto (auto.file)}
-                {@const on =
-                  (slot.side === "L" ? left : right)?.file === auto.file}
-                <button
-                  class="pick"
-                  aria-pressed={on}
-                  onclick={() => pick(slot.side as Side, auto)}
-                  >{auto.name}</button
-                >
-              {/each}
-            </div>
+            {#each [false, true] as standIn (standIn)}
+              {#if standIn}
+                <h3 class="mt-3 mb-1 text-xs font-semibold text-body">
+                  Partner stand-ins
+                </h3>
+              {/if}
+              <div class="flex flex-col gap-1.5">
+                {#each slot.list.filter((a) => a.standIn === standIn) as auto (auto.file)}
+                  {@const on =
+                    (slot.side === "L" ? left : right)?.file === auto.file}
+                  <button
+                    class="pick"
+                    class:stand={standIn}
+                    aria-pressed={on}
+                    onclick={() => pick(slot.side as Side, auto)}
+                    >{auto.name}</button
+                  >
+                {/each}
+              </div>
+            {/each}
           </div>
         {/each}
       </div>
+
+      {#each knobPanels as panel (panel.side)}
+        <section
+          class="card"
+          aria-label="{panel.side === 'L' ? 'Left' : 'Right'} stand-in times"
+        >
+          <h2
+            class="mb-1 flex items-center gap-2 text-sm font-semibold text-body"
+          >
+            <span
+              class="inline-block h-3 w-3 rounded-sm"
+              style:background={panel.side === "L" ? COLORS[0] : COLORS[1]}
+            ></span>
+            {panel.auto.name}: set to what they say
+          </h2>
+          {#each panel.knobs as knob (knob.cardId)}
+            <div class="knob" role="group" aria-label={knob.label}>
+              <div class="min-w-0 text-sm">{knob.label}</div>
+              <div class="flex items-center gap-2">
+                {#if knob.watchesCell}
+                  <div class="seg">
+                    <button
+                      aria-pressed={!knob.now.timer}
+                      onclick={() =>
+                        setKnob(panel.side, knob.cardId, {
+                          ...knob.now,
+                          timer: false,
+                        })}>CELL up</button
+                    >
+                    <button
+                      aria-pressed={knob.now.timer}
+                      onclick={() =>
+                        setKnob(panel.side, knob.cardId, {
+                          ...knob.now,
+                          timer: true,
+                        })}>Timer</button
+                    >
+                  </div>
+                {/if}
+                <div class="step">
+                  <button
+                    aria-label="Earlier"
+                    onclick={() =>
+                      setKnob(panel.side, knob.cardId, {
+                        ...knob.now,
+                        s: knob.now.s - 0.5,
+                      })}>−</button
+                  >
+                  <span class="tabular-nums" data-testid="knob-value"
+                    >{knob.matchClock || knob.now.timer
+                      ? "at"
+                      : knob.watchesCell
+                        ? "≤"
+                        : ""}
+                    {knob.now.s.toFixed(1)} s</span
+                  >
+                  <button
+                    aria-label="Later"
+                    onclick={() =>
+                      setKnob(panel.side, knob.cardId, {
+                        ...knob.now,
+                        s: knob.now.s + 0.5,
+                      })}>+</button
+                  >
+                </div>
+              </div>
+            </div>
+          {/each}
+        </section>
+      {/each}
 
       {#if result && left && right}
         <section class="card" aria-label="What happens">
@@ -329,7 +464,8 @@
           {#each [left, right] as auto, i (auto.file)}
             <p class="line" class:bad={result.ends[i].parkedAt === null}>
               <span class="dot" style:background={COLORS[i]}></span>
-              <b>{auto.name}</b>: {result.ends[i].words}
+              <b>{auto.standIn ? `Partner ${auto.name}` : auto.name}</b>: {result
+                .ends[i].words}
             </p>
           {/each}
           {#if miss.length && plannedOutcome}
@@ -468,6 +604,40 @@
   }
   .line.bad {
     color: var(--color-danger);
+    font-weight: 700;
+  }
+  .pick.stand {
+    font-weight: 500;
+    border-style: dashed;
+  }
+  .knob {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .knob:first-of-type {
+    border-top: 0;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .step button {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: var(--color-base);
+    font-size: 20px;
+  }
+  .step span {
+    min-width: 4.6em;
+    text-align: center;
     font-weight: 700;
   }
   .tiprow {

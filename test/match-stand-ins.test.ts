@@ -1,0 +1,73 @@
+// Auto Match Planning's partner stand-ins (biobuzz TeamCode/autos/partners, built in) and the times
+// the students set on them to what a partner says (src/match/knobs.ts).
+import { describe, expect, it } from "vitest";
+import { ourAutos, ourValues, standIns } from "../src/match/autos";
+import { knobsOf, withKnobs } from "../src/match/knobs";
+import { previewAlone, runBeside } from "../src/partner/beside";
+import { volleysOf } from "../src/lib/timing/together";
+
+const stands = standIns();
+const values = ourValues();
+const plain = { choices: {}, tips: {} };
+const find = (file: string) => stands.find((a) => a.file === file)!;
+
+describe("the stand-ins", () => {
+  it("are all built in, each on the side its start is on", () => {
+    expect(stands.length).toBeGreaterThanOrEqual(10);
+    for (const a of stands) {
+      expect(a.standIn).toBe(true);
+      if (/partner-l-/.test(a.file)) expect(a.side).toBe("L");
+      if (/partner-r-/.test(a.file)) expect(a.side).toBe("R");
+    }
+    expect(find("partners/partner-r-launch-park.pp").name).toBe("Launch-Park");
+  });
+
+  it("each runs beside one of ours from the other start", () => {
+    const ours = ourAutos();
+    for (const s of stands) {
+      const other = ours.find(
+        (a) => a.side !== s.side && /no-cross/.test(a.file),
+      )!;
+      const [l, r] = s.side === "L" ? [s, other] : [other, s];
+      expect(
+        runBeside(l.robot, r.robot, plain, values, false).previews,
+      ).toHaveLength(2);
+    }
+  });
+});
+
+describe("a stand-in's times", () => {
+  it("lists each wait with its time, as drawn", () => {
+    const knobs = knobsOf(find("partners/partner-park-1.pp").robot);
+    expect(knobs).toHaveLength(1);
+    expect(knobs[0].s).toBe(15);
+    expect(knobs[0].watchesCell).toBe(false);
+  });
+
+  it("moves the robot when a time is set: parks 10 s sooner", () => {
+    const robot = find("partners/partner-park-1.pp").robot;
+    const [knob] = knobsOf(robot);
+    const end = (r: typeof robot) => previewAlone(r, plain, values).endTime;
+    const sooner = withKnobs(robot, { [knob.cardId]: { s: 5, timer: false } });
+    expect(end(robot) - end(sooner)).toBeCloseTo(10, 1);
+  });
+
+  it("on a timer, shoots at its time whatever the HIVE is doing", () => {
+    const robot = find("partners/partner-r-launch-park.pp").robot;
+    const knob = knobsOf(robot).find((k) => k.watchesCell)!;
+    expect(knob).toBeTruthy();
+    const timed = withKnobs(robot, { [knob.cardId]: { s: 7, timer: true } });
+    expect(
+      knobsOf(timed).find((k) => k.cardId === knob.cardId)!.watchesCell,
+    ).toBe(false);
+    // The volley lands when its last ball is out, a few seconds after its launch starts at 7 s.
+    const [first] = volleysOf([previewAlone(timed, plain, values)]);
+    expect(first.t).toBeGreaterThan(7);
+    expect(first.t).toBeLessThan(11);
+  });
+
+  it("leaves the robot as drawn with nothing set", () => {
+    const robot = find("partners/partner-park-1.pp").robot;
+    expect(withKnobs(robot, {})).toBe(robot);
+  });
+});
