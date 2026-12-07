@@ -3,6 +3,288 @@
   "branch": "master",
   "cards": [
     {
+      "id": "right-under",
+      "group": "pair",
+      "name": "R-RightUnderHive + L-RightUnderHive",
+      "halves": [
+        "R-RightUnderHive",
+        "L-RightUnderHive"
+      ],
+      "files": [
+        "r-right-under-hive.pp",
+        "l-right-under-hive.pp"
+      ],
+      "colors": {
+        "r": "#FF6B6B",
+        "l": "#4ECDC4"
+      },
+      "switches": [
+        {
+          "kind": "tip",
+          "label": "TIP 1",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        },
+        {
+          "kind": "tip",
+          "label": "TIP 2",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        },
+        {
+          "kind": "tip",
+          "label": "TIP 3",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        }
+      ],
+      "scenarios": {
+        "100": {
+          "gif": {
+            "both": "right-under--100--both",
+            "r": "right-under--100--r",
+            "l": "right-under--100--l"
+          },
+          "caption": "2 TIPs \u00b7 R parked at 27.5 s \u00b7 L parked at 25.7 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 19.2
+            },
+            {
+              "settled": 28.4
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 27.5,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 25.7,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "101": {
+          "gif": {
+            "both": "right-under--100--both",
+            "r": "right-under--100--r",
+            "l": "right-under--100--l"
+          },
+          "caption": "2 TIPs \u00b7 R parked at 27.5 s \u00b7 L parked at 25.7 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 19.2
+            },
+            {
+              "settled": 28.4
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 27.5,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 25.7,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "110": {
+          "gif": {
+            "both": "right-under--110--both",
+            "r": "right-under--110--r",
+            "l": "right-under--110--l"
+          },
+          "caption": "1 TIP \u00b7 R parked at 27.5 s \u00b7 L parked at 25.7 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 19.2
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 27.5,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 25.7,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "111": {
+          "gif": {
+            "both": "right-under--110--both",
+            "r": "right-under--110--r",
+            "l": "right-under--110--l"
+          },
+          "caption": "1 TIP \u00b7 R parked at 27.5 s \u00b7 L parked at 25.7 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 19.2
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 27.5,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 25.7,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "000": {
+          "gif": {
+            "both": "right-under--000--both",
+            "r": "right-under--000--r",
+            "l": "right-under--000--l"
+          },
+          "caption": "Best case \u00b7 3 TIPs \u00b7 R parked at 28.7 s \u00b7 L parked at 27.3 s \u00b7 no contact",
+          "best": true,
+          "tips": [
+            {
+              "settled": 7.4
+            },
+            {
+              "settled": 19.4
+            },
+            {
+              "settled": 28.6
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 28.7,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 27.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "010": {
+          "gif": {
+            "both": "right-under--010--both",
+            "r": "right-under--010--r",
+            "l": "right-under--010--l"
+          },
+          "caption": "2 TIPs \u00b7 R parked at 29.8 s \u00b7 L parked at 28.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.4
+            },
+            {
+              "settled": 31
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 29.8,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 28.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "001": {
+          "gif": {
+            "both": "right-under--001--both",
+            "r": "right-under--001--r",
+            "l": "right-under--001--l"
+          },
+          "caption": "2 TIPs \u00b7 R parked at 28.7 s \u00b7 L parked at 27.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.4
+            },
+            {
+              "settled": 19.4
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 28.7,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 27.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "011": {
+          "gif": {
+            "both": "right-under--010--both",
+            "r": "right-under--010--r",
+            "l": "right-under--010--l"
+          },
+          "caption": "2 TIPs \u00b7 R parked at 29.8 s \u00b7 L parked at 28.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.4
+            },
+            {
+              "settled": 31
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 29.8,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 28.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        }
+      }
+    },
+    {
       "id": "lane",
       "group": "pair",
       "name": "R-LeftUnderHive + L-LeftUnderHive",
