@@ -274,12 +274,13 @@
       7,
     )}, {built}: {SOURCE.subject}"
   >
+    <!-- The dark-background version of our logo: no white panel, lettering light enough for the dark page. -->
     <img
-      class="h-10 w-auto sm:h-12"
-      src={publicAsset("/autos/mona-shores-logo.svg")}
+      class="h-14 w-auto shrink-0 sm:h-20"
+      src={publicAsset("/autos/mona-shores-logo-dark.svg")}
       alt="Mona Shores Ultraviolet 20245 and Infrared 19429"
     />
-    <h1 class="text-xl font-bold tracking-tight sm:text-2xl">
+    <h1 class="text-lg leading-tight font-bold tracking-tight sm:text-3xl">
       Auto Match Planning
     </h1>
   </header>
