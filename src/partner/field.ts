@@ -26,13 +26,6 @@ export interface FieldScene {
   markerPx?: number;
   /** Routes' widths are scaled by this (a thumbnail's are thicker, to read small). */
   lineScale?: number;
-  /**
-   * Each robot's route as planned, drawn faint and dashed under `routes` when the look shown
-   * differs (a TIP misses), so where the robot goes instead stands out.
-   */
-  ghosts?: BasePoint[][];
-  /** Each robot's spot at every {@link MARK_EVERY_S} s, labelled with the time: where it is when. */
-  marks?: TimeMark[][];
 }
 
 /** Seconds between the time marks on a route. */
@@ -177,44 +170,11 @@ export function drawField(
     ctx.stroke();
   };
 
-  // Planned routes, while the look shown differs: faint and dashed, under the routes.
-  scene.ghosts?.forEach((route, i) => {
-    ctx.save();
-    ctx.globalAlpha = 0.45;
-    ctx.setLineDash([Math.max(4, scale * 2), Math.max(4, scale * 2)]);
-    line(route, scene.colors[i], Math.max(1.5, scale * 0.6));
-    ctx.restore();
-  });
-
   // Routes: a dark casing under each so they read on the light and dark field alike.
   const k = scene.lineScale ?? 1;
   scene.routes.forEach((route, i) => {
     line(route, "rgba(0,0,0,.55)", Math.max(3, scale * 1.6) * k);
     line(route, scene.colors[i], Math.max(2, scale * 0.9) * k);
-  });
-
-  // Time marks: a dot on the route every few seconds, with its time beside it.
-  scene.marks?.forEach((marks, i) => {
-    const r = Math.max(3.5, scale * 1.3);
-    ctx.font = `700 ${Math.max(11, Math.round(scale * 4.2))}px system-ui, sans-serif`;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    for (const m of marks) {
-      const q = at(m.at);
-      ctx.beginPath();
-      ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = "#fff";
-      ctx.fill();
-      ctx.lineWidth = Math.max(2, scale * 0.6);
-      ctx.strokeStyle = scene.colors[i];
-      ctx.stroke();
-      const label = `${m.t}s`;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "rgba(0,0,0,.85)";
-      ctx.strokeText(label, q.x + r + 2, q.y - r);
-      ctx.fillStyle = "#fff";
-      ctx.fillText(label, q.x + r + 2, q.y - r);
-    }
   });
 
   // The robots at `t`: frame, and a stripe on the front.

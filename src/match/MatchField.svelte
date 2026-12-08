@@ -1,0 +1,257 @@
+<script lang="ts">
+  /**
+   * Auto Match Planning's field, drawn as the Visualizer's Match view draws it: the BIOBUZZ field,
+   * each robot's picture with its turret and FLOWER poker, the CELLs swinging and settling, each
+   * volley's POLLEN flying to its CELL (a miss falling off it) and the human player's NECTAR. On
+   * top, what the page adds: each robot's path in its colour with a dot every 5 s, the planned
+   * paths dashed while a TIP misses, and a ring where the two first touch.
+   */
+  import { FIELD_SIZE } from "../config/defaults";
+  import { previewPose } from "../lib/auto/previewPose";
+  import type { PreviewResult } from "../lib/auto/simulate";
+  import { drawsTeamRobot } from "../lib/auto/teamRobot";
+  import FieldMapImage from "../lib/components/FieldMapImage.svelte";
+  import RobotFeatures from "../lib/components/RobotFeatures.svelte";
+  import RobotSprite from "../lib/components/RobotSprite.svelte";
+  import RobotTurret from "../lib/components/RobotTurret.svelte";
+  import HiveCells from "../lib/match/HiveCells.svelte";
+  import { nectarTracks, type NectarRobot } from "../lib/match/nectar";
+  import NectarPieces from "../lib/match/NectarPieces.svelte";
+  import { pollenFlights } from "../lib/match/pollen";
+  import {
+    turretAimFrom,
+    turretDegAt,
+    turretOnAt,
+    turretSpans,
+  } from "../lib/simple/aim";
+  import { boxCentre, robotFootprint } from "../model/collision";
+  import type { BasePoint } from "../types";
+  import { createViewport } from "../view/viewport";
+  import type { BesideResult, Robot } from "../partner/beside";
+  import type { TimeMark } from "../partner/field";
+
+  interface Props {
+    robots: Robot[];
+    result: BesideResult;
+    colors: string[];
+    routes: BasePoint[][];
+    ghosts: BasePoint[][];
+    marks: TimeMark[][];
+    t: number;
+  }
+
+  let { robots, result, colors, routes, ghosts, marks, t }: Props = $props();
+
+  let pixels = $state(400);
+  let { x, y } = $derived(createViewport(pixels));
+
+  const poseAt = (robot: Robot, preview: PreviewResult, s: number) =>
+    previewPose(
+      preview,
+      Math.min(s, preview.endTime),
+      robot.doc,
+      robot.settings,
+    );
+
+  /** The robots as the NECTAR and the POLLEN need them. */
+  let fieldRobots = $derived(
+    robots.map((robot, i): NectarRobot => ({
+      preview: result.previews[i],
+      poseAt: (s) => poseAt(robot, result.previews[i], s),
+      frame: robot.settings,
+    })),
+  );
+  let nectar = $derived(nectarTracks(result.hive.history.tips, fieldRobots));
+  let pollen = $derived(
+    pollenFlights(fieldRobots, result.hive.values.volleyLoad ?? 4),
+  );
+
+  let poses = $derived(
+    robots.map((robot, i) => poseAt(robot, result.previews[i], t)),
+  );
+  let touching = $derived(
+    result.contact !== null && t >= result.contact.t - 1e-9,
+  );
+
+  function turretOf(i: number) {
+    const pose = poses[i];
+    const aim = turretAimFrom(
+      pose.x,
+      pose.y,
+      pose.heading,
+      robots[i].doc.auto?.drawnFor ?? "RED",
+    );
+    const spans = turretSpans(result.previews[i]);
+    return {
+      deg: turretDegAt(t, aim.turretDeg, spans, false),
+      aim: turretOnAt(t, spans, false) === 1 ? aim : null,
+    };
+  }
+
+  const line = (points: BasePoint[]) =>
+    points.map((p) => `${p.x},${p.y}`).join(" ");
+  const corners = (points: BasePoint[]) =>
+    points.map((p) => `${p.x},${p.y}`).join(" ");
+</script>
+
+<div
+  class="field"
+  bind:clientWidth={pixels}
+  role="img"
+  aria-label="The field: both robots, their paths with where each is every 5 s, the POLLEN, the CELLs and where they first touch"
+>
+  <FieldMapImage src="/fields/biobuzz-dark.webp" fieldMapName="biobuzz" />
+
+  <!-- Under the robots: the CELLs, the paths and the time marks' dots, in field inches (+y up). -->
+  <svg
+    class="layer"
+    style="z-index: 15"
+    viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
+    aria-hidden="true"
+  >
+    <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
+      <HiveCells
+        history={result.hive.history}
+        values={result.hive.values}
+        seconds={t}
+      />
+      {#each ghosts as route, i (i)}
+        <polyline
+          points={line(route)}
+          fill="none"
+          stroke={colors[i]}
+          stroke-opacity="0.5"
+          stroke-width="0.7"
+          stroke-dasharray="2 2"
+          stroke-linejoin="round"
+        />
+      {/each}
+      {#each routes as route, i (i)}
+        <polyline
+          points={line(route)}
+          fill="none"
+          stroke="rgba(0,0,0,.55)"
+          stroke-width="1.7"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
+        <polyline
+          points={line(route)}
+          fill="none"
+          stroke={colors[i]}
+          stroke-width="0.9"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
+      {/each}
+      {#each robots as robot, i (i)}
+        <!-- Each robot's frame in its colour, so the two are told apart; red while touching. -->
+        <polygon
+          points={corners(
+            robotFootprint(poses[i], { ...robot.settings, safetyMargin: 0 }),
+          )}
+          fill="none"
+          stroke={touching ? "#ff2d2d" : colors[i]}
+          stroke-width="0.9"
+        />
+      {/each}
+    </g>
+  </svg>
+
+  {#each robots as robot, i (i)}
+    {@const pose = poses[i]}
+    {@const box = boxCentre(pose, robot.settings)}
+    <RobotSprite
+      xy={{ x: x(box.x), y: y(box.y) }}
+      heading={-pose.heading}
+      widthPx={x(robot.settings.rLength)}
+      heightPx={x(robot.settings.rWidth)}
+      settings={{ ...robot.settings, showHeadingArrow: false }}
+      alt={robot.name}
+      zIndex={20 - i}
+    />
+    <RobotFeatures {pose} robot={robot.settings} {pixels} zIndex={20 - i} />
+    {#if drawsTeamRobot(robot.settings)}
+      {@const turret = turretOf(i)}
+      <RobotTurret
+        {pose}
+        turretDeg={turret.deg}
+        aim={turret.aim}
+        {pixels}
+        zIndex={20 - i}
+      />
+    {/if}
+  {/each}
+
+  <!-- Over the robots: the POLLEN and NECTAR in flight, the time marks' labels and the contact ring. -->
+  <svg
+    class="layer"
+    style="z-index: 30"
+    viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
+    aria-hidden="true"
+  >
+    <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
+      <NectarPieces tracks={nectar} {pollen} seconds={t} />
+      {#each marks as list, i (i)}
+        {#each list as m (m.t)}
+          <circle
+            cx={m.at.x}
+            cy={m.at.y}
+            r="1.3"
+            fill="#fff"
+            stroke={colors[i]}
+            stroke-width="0.6"
+          />
+        {/each}
+      {/each}
+      {#if result.contact}
+        <circle
+          cx={result.contact.at.x}
+          cy={result.contact.at.y}
+          r="9"
+          fill="none"
+          stroke="#ff2d2d"
+          stroke-opacity={touching ? 1 : 0.55}
+          stroke-width="1.2"
+          stroke-dasharray={touching ? "" : "3 2.5"}
+        />
+      {/if}
+    </g>
+    {#each marks as list, i (i)}
+      {#each list as m (m.t)}
+        <text
+          x={m.at.x + 2}
+          y={FIELD_SIZE - m.at.y - 1.6}
+          class="mark"
+          fill="#fff"
+          stroke="rgba(0,0,0,.85)">{m.t}s</text
+        >
+      {/each}
+    {/each}
+  </svg>
+</div>
+
+<style>
+  .field {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #2b2b2b;
+  }
+  .layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .mark {
+    font:
+      700 4px system-ui,
+      sans-serif;
+    stroke-width: 0.9px;
+    paint-order: stroke;
+  }
+</style>
