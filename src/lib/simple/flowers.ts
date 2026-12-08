@@ -21,8 +21,9 @@
  *     FlowerPicker.approach, run by AutoKit for the path card right before a PickFlower card), so
  *     it is down by the time the card starts (3 Nov 2026; 24 in since 5 Nov 2026, 18 before: at 18
  *     the stick was down only 0.52 to 0.55 s before arrival, short of its 0.7 s);
- *   push: a path along the FLOWER's line to 9 in from its centre (contactStandoffIn; 9 since
- *     5 Nov 2026, 7 before: at 7 every push stalled short, pressing into the FLOWER);
+ *   push: a path along the FLOWER's line to 10 in from a side-wall FLOWER's centre
+ *     (contactStandoffIn; 10 since 8 Dec 2026, 9 before: at 9 a WALL pick jammed the intake) and
+ *     9 in from an end-wall one's (endWallStandoffIn, 8 Dec 2026: at 10 the SCORING pick fell short);
  *   dwell: 2 s, the slow pick an Auto's timing plans for (PickFlower's 4.4 s, mentor 3 Nov 2026):
  *     a FLOWER that does not fill the lane dwells the whole cap (dwellMs). One that fills it ends
  *     the dwell on full (FlowerPicker.dwellEndsOnFull) about 1.1 s in;
@@ -58,8 +59,22 @@ export const FLOWERS: Flower[] = [
 export const MAX_RANGE_IN = 60;
 /** FlowerPicker.approachStandoffIn: the pick spot, this far back from the FLOWER's centre. */
 export const APPROACH_STANDOFF_IN = 24;
-/** FlowerPicker.contactStandoffIn: where the push stops, from the FLOWER's centre. */
-export const CONTACT_STANDOFF_IN = 9;
+/** FlowerPicker.push.contactStandoffIn: where the push stops, from a side-wall (WALL) FLOWER's centre. */
+export const CONTACT_STANDOFF_IN = 10;
+/** FlowerPicker.push.endWallStandoffIn: the same for an end-wall FLOWER (red SCORING, blue AUDIENCE). */
+export const END_WALL_CONTACT_STANDOFF_IN = 9;
+
+/** FlowerFieldPoints.onSideWall: a WALL FLOWER, picked facing along x. */
+export function onSideWall(flower: Flower): boolean {
+  return Math.abs(Math.cos((flower.facingDeg * Math.PI) / 180)) > 0.5;
+}
+
+/** FlowerPicker.contactStandoffIn(flower): where this FLOWER's push stops, from its centre. */
+export function contactStandoffIn(flower: Flower): number {
+  return onSideWall(flower)
+    ? CONTACT_STANDOFF_IN
+    : END_WALL_CONTACT_STANDOFF_IN;
+}
 /** FlowerPicker.autoMaxOffIn: an Auto's pick refuses past this far off the FLOWER's line, inches. */
 export const AUTO_MAX_OFF_IN = 12;
 /** FlowerPicker.autoMaxOffDeg: and past this far from square to it, degrees. */
@@ -134,7 +149,7 @@ export function contactPose(flower: Flower): {
   y: number;
   headingDeg: number;
 } {
-  return standoff(flower, CONTACT_STANDOFF_IN);
+  return standoff(flower, contactStandoffIn(flower));
 }
 
 /** What an Auto's pick from a pose does: where it squares up and pushes to, or why it refuses. */
@@ -219,7 +234,11 @@ export function flowerLinedUp(x: number, y: number): Flower | null {
     const dy = flower.y - y;
     const out = dx * Math.cos(rad) + dy * Math.sin(rad);
     const sideways = Math.abs(-dx * Math.sin(rad) + dy * Math.cos(rad));
-    if (out >= CONTACT_STANDOFF_IN && out <= MAX_RANGE_IN && sideways <= 6)
+    if (
+      out >= contactStandoffIn(flower) &&
+      out <= MAX_RANGE_IN &&
+      sideways <= 6
+    )
       return flower;
   }
   return null;
