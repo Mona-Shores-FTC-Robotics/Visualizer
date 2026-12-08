@@ -32,7 +32,7 @@
     selectedCardId,
     spotPicker,
   } from "../auto/store";
-  import { AUTO_LENGTH_S, switchKey } from "../auto/simulate";
+  import { AUTO_LENGTH_S, defaultAnswer, switchKey } from "../auto/simulate";
   import { fieldClass } from "../components/ui/styles";
   import { flowerLinedUp, pickSpot } from "./flowers";
   import { spotParks } from "./parkFrom";
@@ -290,8 +290,8 @@
   }
 
   /** Whether the preview draws a wait's "it came" branch (true) or its Otherwise (false). */
-  function previewsTip(cardId: string): boolean {
-    return $previewScenario[switchKey(cardId)] ?? true;
+  function previewsTip(cardId: string, fallback = true): boolean {
+    return $previewScenario[switchKey(cardId)] ?? fallback;
   }
 
   /** Draws one branch of a wait: the steps below it as if the trigger came, or its Otherwise. */
@@ -786,7 +786,8 @@
           sub,
           leg.name,
           leg.steps,
-          previewsTip(step.cardId) === (legIndex === 0),
+          previewsTip(step.cardId, defaultAnswer(step.option)) ===
+            (legIndex === 0),
           () => previewTip(step.cardId, legIndex === 0),
           null,
           `${leg.name} steps`,

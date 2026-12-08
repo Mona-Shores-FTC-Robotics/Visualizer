@@ -182,6 +182,21 @@ export function switchKey(cardId: string): string {
   return `wait:${cardId}`;
 }
 
+/**
+ * Fork: the reserved name of a drawn route choice between taking the human player's NECTAR and not
+ * (biobuzz `AutoOption.NECTAR`): its first leg OFF, its second ON. The robot always drives ON (mentor,
+ * 7 Dec 2026: both robots always do NECTAR), so every preview does too unless someone opens OFF.
+ */
+export const NECTAR_OPTION = "NECTAR";
+
+/**
+ * What a wait answers before anyone sets it: the happy path, except a NECTAR choice, whose first
+ * (trigger) leg is OFF, answers false so its ON leg is drawn, as the robot runs it.
+ */
+export function defaultAnswer(choice: string | undefined): boolean {
+  return choice === NECTAR_OPTION ? false : DEFAULT_ANSWER;
+}
+
 /** Whether `card`'s trigger fires in `scenario`. */
 export function answerFor(
   scenario: Scenario,
@@ -189,7 +204,7 @@ export function answerFor(
   condition: string,
 ): boolean {
   const own = isPlainWait(card) ? undefined : scenario[switchKey(card.id)];
-  return own ?? scenario[condition] ?? DEFAULT_ANSWER;
+  return own ?? scenario[condition] ?? defaultAnswer(card.choice);
 }
 
 /** A question the preview asks: a wait's trigger. */
