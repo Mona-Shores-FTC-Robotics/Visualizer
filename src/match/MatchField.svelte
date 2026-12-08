@@ -6,7 +6,7 @@
    * top, what the page adds: each robot's path in its colour with a dot every 5 s, the planned
    * paths dashed while a TIP misses, and a ring where the two first touch.
    */
-  import { FIELD_SIZE } from "../config/defaults";
+  import { FIELD_IMAGE_OVERHANG, FIELD_SIZE } from "../config/defaults";
   import { previewPose } from "../lib/auto/previewPose";
   import type { PreviewResult } from "../lib/auto/simulate";
   import { drawsTeamRobot } from "../lib/auto/teamRobot";
@@ -94,141 +94,149 @@
     points.map((p) => `${p.x},${p.y}`).join(" ");
 </script>
 
-<div
-  class="field"
-  bind:clientWidth={pixels}
-  role="img"
-  aria-label="The field: both robots, their paths with where each is every 5 s, the POLLEN, the CELLs and where they first touch"
->
-  <FieldMapImage src="/fields/biobuzz-dark.webp" fieldMapName="biobuzz" />
-
-  <!-- Under the robots: the CELLs, the paths and the time marks' dots, in field inches (+y up). -->
-  <svg
-    class="layer"
-    style="z-index: 15"
-    viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
-    aria-hidden="true"
+<!--
+  The whole field picture, walls and all: the FLOWERs and the tape on the walls drawn whole, not
+  cut at the floor's edge (FIELD_IMAGE_OVERHANG past it on every side). The floor inside is
+  FIELD_SIZE square, and everything is placed on it.
+-->
+<div class="field">
+  <div
+    class="floor"
+    style:inset={`${(FIELD_IMAGE_OVERHANG / (FIELD_SIZE + 2 * FIELD_IMAGE_OVERHANG)) * 100}%`}
+    bind:clientWidth={pixels}
+    role="img"
+    aria-label="The field: both robots, their paths with where each is every 5 s, the POLLEN, the CELLs and where they first touch"
   >
-    <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
-      <HiveCells
-        history={result.hive.history}
-        values={result.hive.values}
-        seconds={t}
-      />
-      {#each ghosts as route, i (i)}
-        <polyline
-          points={line(route)}
-          fill="none"
-          stroke={colors[i]}
-          stroke-opacity="0.5"
-          stroke-width="0.7"
-          stroke-dasharray="2 2"
-          stroke-linejoin="round"
-        />
-      {/each}
-      {#each routes as route, i (i)}
-        <polyline
-          points={line(route)}
-          fill="none"
-          stroke="rgba(0,0,0,.55)"
-          stroke-width="1.7"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        />
-        <polyline
-          points={line(route)}
-          fill="none"
-          stroke={colors[i]}
-          stroke-width="0.9"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-        />
-      {/each}
-      {#each robots as robot, i (i)}
-        <!-- Each robot's frame in its colour, so the two are told apart; red while touching. -->
-        <polygon
-          points={corners(
-            robotFootprint(poses[i], { ...robot.settings, safetyMargin: 0 }),
-          )}
-          fill="none"
-          stroke={touching ? "#ff2d2d" : colors[i]}
-          stroke-width="0.9"
-        />
-      {/each}
-    </g>
-  </svg>
+    <FieldMapImage src="/fields/biobuzz-dark.webp" fieldMapName="biobuzz" />
 
-  {#each robots as robot, i (i)}
-    {@const pose = poses[i]}
-    {@const box = boxCentre(pose, robot.settings)}
-    <RobotSprite
-      xy={{ x: x(box.x), y: y(box.y) }}
-      heading={-pose.heading}
-      widthPx={x(robot.settings.rLength)}
-      heightPx={x(robot.settings.rWidth)}
-      settings={{ ...robot.settings, showHeadingArrow: false }}
-      alt={robot.name}
-      zIndex={20 - i}
-    />
-    <RobotFeatures {pose} robot={robot.settings} {pixels} zIndex={20 - i} />
-    {#if drawsTeamRobot(robot.settings)}
-      {@const turret = turretOf(i)}
-      <RobotTurret
-        {pose}
-        turretDeg={turret.deg}
-        aim={turret.aim}
-        {pixels}
-        zIndex={20 - i}
-      />
-    {/if}
-  {/each}
-
-  <!-- Over the robots: the POLLEN and NECTAR in flight, the time marks' labels and the contact ring. -->
-  <svg
-    class="layer"
-    style="z-index: 30"
-    viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
-    aria-hidden="true"
-  >
-    <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
-      <NectarPieces tracks={nectar} {pollen} seconds={t} />
-      {#each marks as list, i (i)}
-        {#each list as m (m.t)}
-          <circle
-            cx={m.at.x}
-            cy={m.at.y}
-            r="1.3"
-            fill="#fff"
+    <!-- Under the robots: the CELLs, the paths and the time marks' dots, in field inches (+y up). -->
+    <svg
+      class="layer"
+      style="z-index: 15"
+      viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
+      aria-hidden="true"
+    >
+      <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
+        <HiveCells
+          history={result.hive.history}
+          values={result.hive.values}
+          seconds={t}
+        />
+        {#each ghosts as route, i (i)}
+          <polyline
+            points={line(route)}
+            fill="none"
             stroke={colors[i]}
-            stroke-width="0.6"
+            stroke-opacity="0.5"
+            stroke-width="0.7"
+            stroke-dasharray="2 2"
+            stroke-linejoin="round"
           />
         {/each}
-      {/each}
-      {#if result.contact}
-        <circle
-          cx={result.contact.at.x}
-          cy={result.contact.at.y}
-          r="9"
-          fill="none"
-          stroke="#ff2d2d"
-          stroke-opacity={touching ? 1 : 0.55}
-          stroke-width="1.2"
-          stroke-dasharray={touching ? "" : "3 2.5"}
+        {#each routes as route, i (i)}
+          <polyline
+            points={line(route)}
+            fill="none"
+            stroke="rgba(0,0,0,.55)"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          <polyline
+            points={line(route)}
+            fill="none"
+            stroke={colors[i]}
+            stroke-width="0.9"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        {/each}
+        {#each robots as robot, i (i)}
+          <!-- Each robot's frame in its colour, so the two are told apart; red while touching. -->
+          <polygon
+            points={corners(
+              robotFootprint(poses[i], { ...robot.settings, safetyMargin: 0 }),
+            )}
+            fill="none"
+            stroke={touching ? "#ff2d2d" : colors[i]}
+            stroke-width="0.9"
+          />
+        {/each}
+      </g>
+    </svg>
+
+    {#each robots as robot, i (i)}
+      {@const pose = poses[i]}
+      {@const box = boxCentre(pose, robot.settings)}
+      <RobotSprite
+        xy={{ x: x(box.x), y: y(box.y) }}
+        heading={-pose.heading}
+        widthPx={x(robot.settings.rLength)}
+        heightPx={x(robot.settings.rWidth)}
+        settings={{ ...robot.settings, showHeadingArrow: false }}
+        alt={robot.name}
+        zIndex={20 - i}
+      />
+      <RobotFeatures {pose} robot={robot.settings} {pixels} zIndex={20 - i} />
+      {#if drawsTeamRobot(robot.settings)}
+        {@const turret = turretOf(i)}
+        <RobotTurret
+          {pose}
+          turretDeg={turret.deg}
+          aim={turret.aim}
+          {pixels}
+          zIndex={20 - i}
         />
       {/if}
-    </g>
-    {#each marks as list, i (i)}
-      {#each list as m (m.t)}
-        <text
-          x={m.at.x + 2}
-          y={FIELD_SIZE - m.at.y - 1.6}
-          class="mark"
-          fill="#fff"
-          stroke="rgba(0,0,0,.85)">{m.t}s</text
-        >
-      {/each}
     {/each}
-  </svg>
+
+    <!-- Over the robots: the POLLEN and NECTAR in flight, the time marks' labels and the contact ring. -->
+    <svg
+      class="layer"
+      style="z-index: 30"
+      viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
+      aria-hidden="true"
+    >
+      <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
+        <NectarPieces tracks={nectar} {pollen} seconds={t} />
+        {#each marks as list, i (i)}
+          {#each list as m (m.t)}
+            <circle
+              cx={m.at.x}
+              cy={m.at.y}
+              r="1.3"
+              fill="#fff"
+              stroke={colors[i]}
+              stroke-width="0.6"
+            />
+          {/each}
+        {/each}
+        {#if result.contact}
+          <circle
+            cx={result.contact.at.x}
+            cy={result.contact.at.y}
+            r="9"
+            fill="none"
+            stroke="#ff2d2d"
+            stroke-opacity={touching ? 1 : 0.55}
+            stroke-width="1.2"
+            stroke-dasharray={touching ? "" : "3 2.5"}
+          />
+        {/if}
+      </g>
+      {#each marks as list, i (i)}
+        {#each list as m (m.t)}
+          <text
+            x={m.at.x + 2}
+            y={FIELD_SIZE - m.at.y - 1.6}
+            class="mark"
+            fill="#fff"
+            stroke="rgba(0,0,0,.85)">{m.t}s</text
+          >
+        {/each}
+      {/each}
+    </svg>
+  </div>
 </div>
 
 <style>
@@ -238,6 +246,9 @@
     overflow: hidden;
     border-radius: 12px;
     background: #2b2b2b;
+  }
+  .floor {
+    position: absolute;
   }
   .layer {
     position: absolute;
