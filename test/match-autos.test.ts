@@ -1,6 +1,8 @@
 // Auto Match Planning's base (src/match): our Autos built in from biobuzz master, one per start,
 // run together.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { parseTimingFile, simRobotFacts } from "../src/lib/timing/model";
 import { ourAutos, ourValues, SOURCE } from "../src/match/autos";
 import { runBeside } from "../src/partner/beside";
 import { marksOf } from "../src/partner/field";
@@ -67,5 +69,18 @@ describe("a TIP that misses", () => {
     );
     const first = (res: typeof planned) => res.tips[0]?.settled ?? Infinity;
     expect(first(missed)).toBeGreaterThan(first(planned));
+  });
+});
+
+describe("each Auto's own timings", () => {
+  it("runs each of our Autos on its own simulator facts, as the main Visualizer does", () => {
+    const file = parseTimingFile(
+      readFileSync(`${__dirname}/../src/match/autos/timing.json`, "utf8"),
+    );
+    for (const a of autos) {
+      const lane = a.file.replace(/\.pp$/, "");
+      expect(a.robot.own).toEqual(simRobotFacts(file, lane));
+      if (file.autos?.[lane]) expect(a.robot.own).toBeDefined();
+    }
   });
 });
