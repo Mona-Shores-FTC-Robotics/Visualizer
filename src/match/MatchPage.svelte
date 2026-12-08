@@ -6,6 +6,9 @@
    * (autos.ts), so it works with no internet.
    */
   import MatchTimeline from "../lib/match/MatchTimeline.svelte";
+  import IconButton from "../lib/components/ui/IconButton.svelte";
+  import { Pause, Play, Repeat } from "@lucide/svelte";
+  import { publicAsset } from "../utils/publicAsset";
   import {
     OUR_COLOR,
     PARTNER_COLOR,
@@ -161,6 +164,8 @@
   // ---- Playback ----
   let t = $state(0);
   let playing = $state(false);
+  /** Play again from the start when it reaches the end. */
+  let loop = $state(false);
   $effect(() => {
     void result;
     t = 0;
@@ -173,8 +178,11 @@
       t = Math.min(span, t + (now - last) / 1000);
       last = now;
       if (t >= span) {
-        playing = false;
-        return;
+        if (loop) t = 0;
+        else {
+          playing = false;
+          return;
+        }
       }
       frame = requestAnimationFrame(step);
     });
@@ -258,14 +266,22 @@
 </script>
 
 <div class="page">
-  <header class="mb-3">
-    <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+  <!-- Which biobuzz master the Autos are from stays in the header's tooltip, out of the way. -->
+  <header
+    class="mb-3 flex items-center gap-3"
+    title="Our Autos from biobuzz master {SOURCE.commit.slice(
+      0,
+      7,
+    )}, {built}: {SOURCE.subject}"
+  >
+    <img
+      class="h-10 w-auto sm:h-12"
+      src={publicAsset("/autos/mona-shores-logo.svg")}
+      alt="Mona Shores Ultraviolet 20245 and Infrared 19429"
+    />
+    <h1 class="text-xl font-bold tracking-tight sm:text-2xl">
       Auto Match Planning
     </h1>
-    <p class="text-sm text-body" data-testid="source">
-      Our Autos from biobuzz master <code>{SOURCE.commit.slice(0, 7)}</code>, {built}:
-      {SOURCE.subject}
-    </p>
   </header>
 
   <div class="layout">
@@ -281,27 +297,42 @@
           {t}
         />
       {/if}
-      <div class="mt-2 flex items-center gap-3">
-        <button
-          class="h-11 w-11 shrink-0 rounded-full bg-primary text-lg text-white"
-          onclick={play}
-          aria-label={playing ? "Pause" : "Play"}>{playing ? "❚❚" : "▶"}</button
-        >
-        <input
-          class="min-w-0 flex-1"
-          type="range"
-          min="0"
-          max={span}
-          step="0.1"
-          bind:value={t}
-          oninput={() => (playing = false)}
-          aria-label="Match time"
-        />
-        <span
-          class="w-16 text-right text-lg font-bold tabular-nums"
-          data-testid="clock">{s(t)}</span
-        >
-      </div>
+      <!-- The Match timeline is the clock, as in the Visualizer's Match view: drag it, play and loop on it. -->
+      {#if result?.lanes}
+        <div class="mt-2">
+          <MatchTimeline
+            lanes={result.lanes}
+            seconds={t}
+            compact
+            onSeek={(v) => {
+              playing = false;
+              t = v;
+            }}
+          >
+            {#snippet controls()}
+              <IconButton
+                size="sm"
+                label={playing ? "Pause" : "Play"}
+                onclick={play}
+                class="text-primary!"
+              >
+                {#if playing}<Pause />{:else}<Play />{/if}
+              </IconButton>
+              <IconButton
+                size="sm"
+                label={loop ? "Looping" : "Loop"}
+                active={loop}
+                onclick={() => (loop = !loop)}
+              >
+                <Repeat />
+              </IconButton>
+              <span class="text-xs font-bold tabular-nums" data-testid="clock"
+                >{t.toFixed(1)}</span
+              >
+            {/snippet}
+          </MatchTimeline>
+        </div>
+      {/if}
     </div>
 
     <div class="side">
@@ -342,20 +373,6 @@
           </label>
         {/each}
       </div>
-
-      {#if result?.lanes}
-        <div class="mt-3">
-          <MatchTimeline
-            lanes={result.lanes}
-            seconds={t}
-            compact
-            onSeek={(v) => {
-              playing = false;
-              t = v;
-            }}
-          />
-        </div>
-      {/if}
 
       {#each knobPanels as panel (panel.side)}
         <section
@@ -652,7 +669,7 @@
       padding-bottom: 6px;
     }
     .stage :global(.field) {
-      max-width: min(100%, 52svh);
+      max-width: min(100%, 44svh);
       margin: 0 auto;
     }
   }

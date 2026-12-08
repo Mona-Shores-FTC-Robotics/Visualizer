@@ -40,7 +40,14 @@ test("two of our Autos, one per start, run together with no internet", async ({
   await expect(
     page.getByRole("region", { name: "What happens" }),
   ).toContainText(/TIP 1 seen at \d+\.\d s/);
-  await expect(page.getByTestId("source")).toContainText("biobuzz master");
+  // Our brand at the top; which biobuzz master the Autos are from is in its tooltip.
+  await expect(
+    page.getByRole("img", { name: /Ultraviolet 20245 and Infrared 19429/ }),
+  ).toBeVisible();
+  await expect(page.locator("header")).toHaveAttribute(
+    "title",
+    /biobuzz master/,
+  );
 
   // A TIP that misses: what it comes to is listed before it is tried, and setting it shows the
   // match as it goes then, beside the plan; the link carries it.
@@ -69,7 +76,7 @@ test("two of our Autos, one per start, run together with no internet", async ({
 
   // Play runs the clock; the link opens on the same pair.
   await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.getByTestId("clock")).not.toHaveText("0.0 s");
+  await expect(page.getByTestId("clock")).not.toHaveText("0.0");
   await page.reload();
   await expect(right).toHaveValue("r-left-under-hive.pp");
 
