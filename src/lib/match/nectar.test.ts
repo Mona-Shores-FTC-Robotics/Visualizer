@@ -80,8 +80,8 @@ function robot(
 const TIP = [{ settled: 6 }];
 
 describe("the human player's NECTAR", () => {
-  it("is let go in the zone's middle, 5 in off the wall", () => {
-    expect(NECTAR_RELEASE).toEqual({ x: 5, y: 106 });
+  it("is let go at our human player's release mark, at the zone's HIVE end, as biobuzz's sim rolls it", () => {
+    expect(NECTAR_RELEASE).toEqual({ x: 8, y: 98.3 });
     for (let i = 0; i < 5; i++) {
       const at = nectarRelease(i);
       expect(at.y).toBeGreaterThan(LOADING_ZONE.y);
@@ -116,7 +116,8 @@ describe("the human player's NECTAR", () => {
     // The front of the frame, facing the wall: 9 in toward it from the centre.
     expect(mouth.x).toBeCloseTo(31);
     expect(mouth.y).toBeCloseTo(120);
-    const rollS = Math.hypot(mouth.x - 5, mouth.y - 106) / NECTAR_ROLL_SPEED;
+    const { x: rx, y: ry } = NECTAR_RELEASE;
+    const rollS = Math.hypot(mouth.x - rx, mouth.y - ry) / NECTAR_ROLL_SPEED;
     expect(track.roll).toMatchObject({ t1: 8.6, caught: true, robot: 0 });
     expect(track.roll!.t0).toBeCloseTo(8.6 - rollS);
     // In the zone until the roll starts, then on the line, in step with the clock.
@@ -126,8 +127,8 @@ describe("the human player's NECTAR", () => {
     });
     const mid = nectarAt(track, 8.6 - rollS / 2)!;
     expect(mid.state).toBe("rolling");
-    expect(mid.x).toBeCloseTo((5 + mouth.x) / 2);
-    expect(mid.y).toBeCloseTo((106 + mouth.y) / 2);
+    expect(mid.x).toBeCloseTo((rx + mouth.x) / 2);
+    expect(mid.y).toBeCloseTo((ry + mouth.y) / 2);
     const justBefore = nectarAt(track, 8.6 - 1e-4)!;
     expect(justBefore.state).toBe("rolling");
     expect(justBefore.x).toBeCloseTo(mouth.x, 1);
@@ -219,9 +220,10 @@ describe("the human player's NECTAR", () => {
     });
     const [track] = nectarTracks(TIP, [r]);
     const mouth = intakeMouth(r, 10.5);
+    const { x: rx, y: ry } = NECTAR_RELEASE;
     const stop = {
-      x: 5 + (mouth.x - 5) * NECTAR_SHORT,
-      y: 106 + (mouth.y - 106) * NECTAR_SHORT,
+      x: rx + (mouth.x - rx) * NECTAR_SHORT,
+      y: ry + (mouth.y - ry) * NECTAR_SHORT,
     };
     expect(track.roll).toMatchObject({ t0: 8, caught: false });
     expect(nectarAt(track, 7.9)!.state).toBe("zone");
@@ -247,19 +249,19 @@ describe("the human player's NECTAR", () => {
     expect(nectarAt(track, 12.5)!.state).toBe("held");
   });
 
-  it("is not entered while a robot is in the zone (G427.C): it appears once the robot has left", () => {
-    // A robot parked in the zone until 9 s, then gone in a second.
+  it("is not let go while a robot is on the release mark: it appears once the robot has left", () => {
+    // A robot on the mark until 9 s, then gone in a second.
     const inZone = (t: number): Pose => ({
       x: t < 9 ? 14 : 14 + 40 * Math.min(1, t - 9),
-      y: 106,
+      y: NECTAR_RELEASE.y,
       heading: 0,
     });
     const blocker: NectarRobot = { ...robot(), poseAt: inZone };
     const catcher = robot({ wait: { t0: 8, t1: 12, caught: true } });
     const tracks = nectarTracks(TIP, [catcher, blocker]);
     const [track] = tracks;
-    // Its frame (9 in each way from x) clears the zone's 11 in once x passes 20: 0.15 s after 9 s.
-    expect(track.appearAt).toBeGreaterThan(9.1);
+    // Its centre is 12 in from the mark (x 8) once x passes 20: 0.15 s after 9 s.
+    expect(track.appearAt).toBeGreaterThan(9.05);
     expect(track.appearAt).toBeLessThan(9.35);
     expect(nectarsAt(tracks, 9)).toEqual([]);
     expect(nectarAt(track, track.appearAt)!.state).toBe("zone");
@@ -268,10 +270,21 @@ describe("the human player's NECTAR", () => {
     expect(track.roll!.t1).toBe(12);
   });
 
-  it("never appears for a robot that stays in the zone, and a catch then has nothing to draw", () => {
-    const parked: Pose = { x: 14.5, y: 117.4, heading: 0 };
+  it("never appears for a robot that stays on the release mark, and a catch then has nothing to draw", () => {
+    const parked: Pose = { x: 14.5, y: 98.7, heading: 0 };
     const r = robot({ pose: parked, wait: { t0: 8, t1: 8.6, caught: true } });
     expect(nectarTracks(TIP, [r])).toEqual([]);
+  });
+
+  it("is let go beside a partner parked at the zone's far end (R-Solo beside Park right away)", () => {
+    const partner: NectarRobot = {
+      ...robot(),
+      poseAt: () => ({ x: 9.8, y: 117.4, heading: 0 }),
+    };
+    const catcher = robot({ wait: { t0: 8, t1: 8.6, caught: true } });
+    const [track] = nectarTracks(TIP, [catcher, partner]);
+    expect(track.appearAt).toBe(6);
+    expect(track.roll).toMatchObject({ caught: true, robot: 0 });
   });
 
   it("a catch takes the earliest NECTAR waiting, and a second catch the next", () => {
