@@ -19,6 +19,8 @@ const GLB = join(ROOT, "sim/public/field.glb");
 const SIZE_PX = 2048;
 /** The picture spans six tiles: 144 in. */
 const PICTURE_IN = 144;
+/** The floor inside the walls (config/defaults.ts FIELD_SIZE). */
+const FIELD_IN = 141.5;
 
 const THEMES = {
   // dim: the HIVEs, their frame and the trays are near white in the CAD; on the dark picture they
@@ -27,12 +29,14 @@ const THEMES = {
     dim: 0.42,
     tile: "#2c2c2c",
     seam: "#000000",
+    wall: "#6b7380",
     out: "public/fields/biobuzz-dark.webp",
   },
   light: {
     dim: 1,
     tile: "#f4f4f4",
     seam: "#000000",
+    wall: "#9aa3ad",
     out: "public/fields/biobuzz-light.webp",
   },
 };
@@ -85,6 +89,15 @@ new GLTFLoader().load("/field.glb", (gltf) => {
     ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
   }
+  // The walls: the band past the floor's edge (the picture's six tiles run under them), in its own
+  // colour, so the floor's edge is plain where the whole picture is shown. Pages that crop the
+  // picture to the floor never show it.
+  const wall = ((${PICTURE_IN} - ${FIELD_IN}) / 2 / ${PICTURE_IN}) * S;
+  ctx.fillStyle = ${JSON.stringify(theme.wall)};
+  ctx.fillRect(0, 0, S, wall);
+  ctx.fillRect(0, S - wall, S, wall);
+  ctx.fillRect(0, 0, wall, S);
+  ctx.fillRect(S - wall, 0, wall, S);
   ctx.drawImage(renderer.domElement, 0, 0);
   window.done = out.toDataURL("image/webp", 0.86);
 });
