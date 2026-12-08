@@ -18,8 +18,19 @@ import {
 import type { AutoCard, AutoSection } from "../lib/auto/types";
 import { matchLanes, robotOutcome, type MatchLanes } from "../lib/match/lanes";
 import { tipToggles, type TipToggle } from "../lib/match/tipToggles";
-import { tipMissesKey, type Tip, type TimingValues } from "../lib/timing/model";
-import { previewTogether, type FieldEntry } from "../lib/timing/together";
+import {
+  hiveHistory,
+  tipMissesKey,
+  type Tip,
+  type TimingValues,
+} from "../lib/timing/model";
+import type { HiveHistory } from "../lib/match/hiveView";
+import {
+  previewTogether,
+  robotValues,
+  volleysOf,
+  type FieldEntry,
+} from "../lib/timing/together";
 import { robotFootprint } from "../model/collision";
 import { previewPose } from "../lib/auto/previewPose";
 import type { RobotPose } from "../sim/pose";
@@ -134,6 +145,8 @@ export interface BesideResult {
   contact: Contact | null;
   /** Seconds the animation spans: AUTO, or longer when a robot runs over. */
   span: number;
+  /** The HIVE as the field draws it: every volley that lands, the CELLs and the TIPs (hiveView.ts). */
+  hive: { history: HiveHistory; values: TimingValues };
 }
 
 function entryOf(robot: Robot, scenario: Scenario): FieldEntry {
@@ -283,6 +296,16 @@ export function runBeside(
     ends: [endOf(lanes, previews[0], 0), endOf(lanes, previews[1], 1)],
     contact: firstContact(robots, previews, span),
     span,
+    hive: {
+      history: hiveHistory(
+        volleysOf(
+          previews,
+          entries.map((e) => robotValues(e, shared).volleyLoad),
+        ),
+        shared,
+      ),
+      values: shared,
+    },
   };
 }
 

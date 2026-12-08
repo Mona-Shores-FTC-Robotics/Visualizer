@@ -17,20 +17,25 @@ test("two of our Autos, one per start, run together with no internet", async ({
   });
   await page.goto("/match.html");
 
-  const left = page.getByRole("group", { name: "Left start" });
-  const right = page.getByRole("group", { name: "Right start" });
-  // Each list holds only its own side's Autos; NoCross on both is where it starts.
-  await expect(left.getByRole("button", { name: /^L-/ }).first()).toBeVisible();
-  await expect(left.getByRole("button", { name: /^R-/ })).toHaveCount(0);
-  await expect(right.getByRole("button", { name: /^L-/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Clockwise/ })).toHaveCount(0);
-  await expect(left.getByRole("button", { name: "L-NoCross" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const left = page.getByRole("combobox", { name: "Left start" });
+  const right = page.getByRole("combobox", { name: "Right start" });
+  // Each list holds only its own side's Autos, then its stand-ins; NoCross on both is where it starts.
+  const names = async (select: typeof left) =>
+    select.locator("option").allTextContents();
+  const lefts = await names(left);
+  const rights = await names(right);
+  expect(lefts).toContain("L-NoCross");
+  expect(lefts.some((n) => /^R-/.test(n))).toBe(false);
+  expect(rights.some((n) => /^L-/.test(n))).toBe(false);
+  expect([...lefts, ...rights].some((n) => /Clockwise/.test(n))).toBe(false);
+  expect(rights).toContain("Partner: Launch-Park");
+  await expect(left).toHaveValue("l-no-cross.pp");
+  await expect(right).toHaveValue("r-no-cross.pp");
+  // The Visualizer's own field: our robot's picture, its CELLs, the timeline beside it.
+  await expect(page.getByRole("img", { name: "L-NoCross" })).toBeVisible();
   await expect(
-    right.getByRole("button", { name: "R-NoCross" }),
-  ).toHaveAttribute("aria-pressed", "true");
+    page.getByRole("slider", { name: /Match timeline/ }),
+  ).toBeVisible();
   await expect(page.getByTestId("contact")).toHaveText("No contact all AUTO.");
   await expect(
     page.getByRole("region", { name: "What happens" }),
@@ -58,7 +63,7 @@ test("two of our Autos, one per start, run together with no internet", async ({
   await expect(page.getByTestId("planned")).toHaveCount(0);
 
   // A crossing Auto beside a NoCross one: they touch, and the link names the pair.
-  await right.getByRole("button", { name: "R-LeftUnderHive" }).click();
+  await right.selectOption("r-left-under-hive.pp");
   await expect(page.getByTestId("contact")).toHaveText(/^Contact at \d+\.\d s/);
   await expect(page).toHaveURL(/#l=l-no-cross\.pp&r=r-left-under-hive\.pp$/);
 
@@ -66,9 +71,7 @@ test("two of our Autos, one per start, run together with no internet", async ({
   await page.getByRole("button", { name: "Play" }).click();
   await expect(page.getByTestId("clock")).not.toHaveText("0.0 s");
   await page.reload();
-  await expect(
-    right.getByRole("button", { name: "R-LeftUnderHive" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(right).toHaveValue("r-left-under-hive.pp");
 
   expect(outside.filter((u) => !u.startsWith("data:"))).toEqual([]);
   expect(errors).toEqual([]);
@@ -82,8 +85,8 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
   await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
   await page.goto("/match.html");
 
-  const right = page.getByRole("group", { name: "Right start" });
-  await right.getByRole("button", { name: "Launch-Park", exact: true }).click();
+  const right = page.getByRole("combobox", { name: "Right start" });
+  await right.selectOption("partners/partner-r-launch-park.pp");
   await expect(
     page.getByRole("region", { name: "What happens" }),
   ).toContainText("Partner Launch-Park");
@@ -109,7 +112,7 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
   ).toHaveAttribute("aria-pressed", "true");
 
   // Back to one of ours: no stand-in times.
-  await right.getByRole("button", { name: "R-NoCross" }).click();
+  await right.selectOption("r-no-cross.pp");
   await expect(times).toHaveCount(0);
   expect(errors).toEqual([]);
 });

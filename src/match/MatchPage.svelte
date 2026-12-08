@@ -5,9 +5,7 @@
    * is every 5 s, where they first touch, both parks and the TIPs. Everything it needs is built in
    * (autos.ts), so it works with no internet.
    */
-  import { onMount } from "svelte";
   import MatchTimeline from "../lib/match/MatchTimeline.svelte";
-  import { publicAsset } from "../utils/publicAsset";
   import {
     OUR_COLOR,
     PARTNER_COLOR,
@@ -16,7 +14,8 @@
     type Look,
   } from "../partner/beside";
   import type { TipToggle } from "../lib/match/tipToggles";
-  import { drawField, marksOf, routesOf } from "../partner/field";
+  import { marksOf, routesOf } from "../partner/field";
+  import MatchField from "./MatchField.svelte";
   import {
     ourAutos,
     ourValues,
@@ -190,49 +189,6 @@
     playing = true;
   }
 
-  // ---- The field ----
-  let canvas = $state<HTMLCanvasElement | null>(null);
-  let size = $state(400);
-  let image = $state.raw<HTMLImageElement | null>(null);
-  let imageTick = $state(0);
-  onMount(() => {
-    const next = new Image();
-    next.onload = () => imageTick++;
-    next.src = publicAsset("/fields/biobuzz-dark.webp");
-    image = next;
-  });
-  $effect(() => {
-    if (!canvas) return;
-    const observer = new ResizeObserver(([entry]) => {
-      size = Math.max(200, Math.round(entry.contentRect.width));
-    });
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  });
-  $effect(() => {
-    if (!canvas || !result) return;
-    void imageTick;
-    const ratio = window.devicePixelRatio || 1;
-    canvas.width = Math.round(size * ratio);
-    canvas.height = Math.round(size * ratio);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawField(ctx, size, {
-      robots,
-      previews: result.previews,
-      colors: COLORS,
-      routes,
-      ghosts,
-      marks,
-      t,
-      contact: result.contact,
-      blue: false,
-      image,
-      markers: null,
-    });
-  });
-
   // ---- What it comes to ----
   const s = (n: number) => `${n.toFixed(1)} s`;
   let tips = $derived(
@@ -314,12 +270,17 @@
 
   <div class="layout">
     <div class="stage">
-      <div class="fieldbox">
-        <canvas
-          bind:this={canvas}
-          aria-label="The field: both robots' paths, where each is every 5 s, and where they first touch"
-        ></canvas>
-      </div>
+      {#if result}
+        <MatchField
+          {robots}
+          {result}
+          colors={COLORS}
+          {routes}
+          {ghosts}
+          {marks}
+          {t}
+        />
+      {/if}
       <div class="mt-2 flex items-center gap-3">
         <button
           class="h-11 w-11 shrink-0 rounded-full bg-primary text-lg text-white"
@@ -345,40 +306,56 @@
 
     <div class="side">
       <div class="slots">
-        {#each [{ label: "Left start", list: LEFT, side: "L" }, { label: "Right start", list: RIGHT, side: "R" }] as slot (slot.side)}
-          <div role="group" aria-label={slot.label}>
-            <h2
-              class="mb-1.5 flex items-center gap-2 text-sm font-semibold text-body"
+        {#each [{ label: "Left start", list: LEFT, side: "L" as Side }, { label: "Right start", list: RIGHT, side: "R" as Side }] as slot (slot.side)}
+          <label class="slot">
+            <span
+              class="mb-1 flex items-center gap-2 text-sm font-semibold text-body"
             >
               <span
                 class="inline-block h-3 w-3 rounded-sm"
                 style:background={slot.side === "L" ? COLORS[0] : COLORS[1]}
               ></span>
               {slot.label}
-            </h2>
-            {#each [false, true] as standIn (standIn)}
-              {#if standIn}
-                <h3 class="mt-3 mb-1 text-xs font-semibold text-body">
-                  Partner stand-ins
-                </h3>
-              {/if}
-              <div class="flex flex-col gap-1.5">
-                {#each slot.list.filter((a) => a.standIn === standIn) as auto (auto.file)}
-                  {@const on =
-                    (slot.side === "L" ? left : right)?.file === auto.file}
-                  <button
-                    class="pick"
-                    class:stand={standIn}
-                    aria-pressed={on}
-                    onclick={() => pick(slot.side as Side, auto)}
-                    >{auto.name}</button
-                  >
+            </span>
+            <select
+              aria-label={slot.label}
+              value={(slot.side === "L" ? left : right)?.file}
+              onchange={(e) => {
+                const auto = slot.list.find(
+                  (a) =>
+                    a.file === (e.currentTarget as HTMLSelectElement).value,
+                );
+                if (auto) pick(slot.side, auto);
+              }}
+            >
+              <optgroup label="Our Autos">
+                {#each slot.list.filter((a) => !a.standIn) as auto (auto.file)}
+                  <option value={auto.file}>{auto.name}</option>
                 {/each}
-              </div>
-            {/each}
-          </div>
+              </optgroup>
+              <optgroup label="Partner stand-ins">
+                {#each slot.list.filter((a) => a.standIn) as auto (auto.file)}
+                  <option value={auto.file}>Partner: {auto.name}</option>
+                {/each}
+              </optgroup>
+            </select>
+          </label>
         {/each}
       </div>
+
+      {#if result?.lanes}
+        <div class="mt-3">
+          <MatchTimeline
+            lanes={result.lanes}
+            seconds={t}
+            compact
+            onSeek={(v) => {
+              playing = false;
+              t = v;
+            }}
+          />
+        </div>
+      {/if}
 
       {#each knobPanels as panel (panel.side)}
         <section
@@ -528,19 +505,6 @@
       {/if}
     </div>
   </div>
-
-  {#if result?.lanes}
-    <div class="mt-4">
-      <MatchTimeline
-        lanes={result.lanes}
-        seconds={t}
-        onSeek={(v) => {
-          playing = false;
-          t = v;
-        }}
-      />
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -556,34 +520,20 @@
     gap: 20px;
     align-items: start;
   }
-  .fieldbox {
-    aspect-ratio: 1;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #2b2b2b;
-  }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
   .slots {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
-  .pick {
+  select {
+    width: 100%;
     min-height: 44px;
-    padding: 8px 12px;
+    padding: 8px 10px;
     border-radius: 10px;
     border: 1px solid var(--color-border);
     background: var(--color-surface);
-    text-align: left;
     font-weight: 600;
-  }
-  .pick[aria-pressed="true"] {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+    font-size: 16px;
   }
   .card {
     margin-top: 16px;
@@ -605,10 +555,6 @@
   .line.bad {
     color: var(--color-danger);
     font-weight: 700;
-  }
-  .pick.stand {
-    font-weight: 500;
-    border-style: dashed;
   }
   .knob {
     display: flex;
@@ -705,7 +651,7 @@
       background: var(--color-base);
       padding-bottom: 6px;
     }
-    .fieldbox {
+    .stage :global(.field) {
       max-width: min(100%, 52svh);
       margin: 0 auto;
     }
