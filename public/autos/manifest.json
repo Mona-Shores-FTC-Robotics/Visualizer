@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07",
+  "generated": "2026-12-08",
   "branch": "master",
   "cards": [
     {
@@ -1702,20 +1702,20 @@
           "gif": {
             "both": "r-solo--0--both"
           },
-          "caption": "Best case \u00b7 2 TIPs by this robot \u00b7 parked at 24.7 s",
+          "caption": "Best case \u00b7 2 TIPs by this robot \u00b7 parked at 25.0 s",
           "best": true,
           "tips": [
             {
               "settled": 7.4
             },
             {
-              "settled": 25.1
+              "settled": 25.2
             }
           ],
           "robots": [
             {
               "robot": "r",
-              "parked": 24.7,
+              "parked": 25,
               "parkedBy": null
             }
           ],
@@ -1725,17 +1725,17 @@
           "gif": {
             "both": "r-solo--1--both"
           },
-          "caption": "1 TIP by this robot \u00b7 parked at 21.9 s",
+          "caption": "1 TIP by this robot \u00b7 parked at 22.1 s",
           "best": false,
           "tips": [
             {
-              "settled": 22.2
+              "settled": 22.5
             }
           ],
           "robots": [
             {
               "robot": "r",
-              "parked": 21.9,
+              "parked": 22.1,
               "parkedBy": null
             }
           ],
