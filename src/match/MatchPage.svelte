@@ -227,9 +227,30 @@
     return {
       text: parts.join(", "),
       bad: r.contact !== null || unparked.length > 0,
+      contact: r.contact !== null,
+      parked: r.ends.map((e) => e.parkedAt !== null),
     };
   }
-  type Outcome = { text: string; bad: boolean };
+  type Outcome = {
+    text: string;
+    bad: boolean;
+    contact: boolean;
+    /** Each robot parks, left then right. */
+    parked: boolean[];
+  };
+  /**
+   * How a TIP's miss compares with the plan: "same" (nothing changes), "worse" (they touch where
+   * the plan does not, or a robot the plan parks does not), else "ok".
+   */
+  function missKind(o: Outcome): "same" | "worse" | "ok" {
+    const plan = plannedOutcome;
+    if (!plan) return o.bad ? "worse" : "ok";
+    if (o.text === plan.text) return "same";
+    const worse =
+      (o.contact && !plan.contact) ||
+      o.parked.some((p, i) => !p && plan.parked[i]);
+    return worse ? "worse" : "ok";
+  }
   /** What happens if each planned TIP alone misses: worked out once per pair, not per tap. */
   let ifMiss = $derived.by((): Record<number, Outcome> => {
     if (!left || !right || !planned) return {};
@@ -499,10 +520,13 @@
                       · {row.what}</span
                     >{/if}
                   {#if row.ifMiss}
+                    {@const kind = missKind(row.ifMiss)}
                     <div
                       class="text-sm"
-                      class:bad-text={row.ifMiss.bad}
-                      class:good-text={!row.ifMiss.bad}
+                      class:bad-text={kind === "worse"}
+                      class:good-text={kind === "ok"}
+                      class:text-body={kind === "same"}
+                      data-kind={kind}
                     >
                       Misses → {row.ifMiss.text === plannedOutcome?.text
                         ? `same as the plan (${row.ifMiss.text})`

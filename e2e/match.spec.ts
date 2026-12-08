@@ -62,6 +62,15 @@ test("two of our Autos, one per start, run together with no internet", async ({
     /Misses → (same as the plan|no contact|contact at)/,
   );
   await expect(page.getByTestId("planned")).toHaveCount(0);
+  // A miss that changes nothing is said so in grey, not red: here R-NoCross is not parked in the
+  // plan either (TIPS FIRST), so TIP 3 missing is the same as the plan.
+  const tip3 = page
+    .getByRole("region", { name: "If a TIP misses" })
+    .getByRole("group", { name: "TIP 3" });
+  await expect(tip3.locator("[data-kind]")).toHaveAttribute(
+    "data-kind",
+    "same",
+  );
   await tip1.getByRole("button", { name: "Misses" }).click();
   await expect(tip1.getByRole("button", { name: "Misses" })).toHaveAttribute(
     "aria-pressed",
