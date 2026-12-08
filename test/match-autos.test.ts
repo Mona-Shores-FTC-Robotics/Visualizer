@@ -20,6 +20,8 @@ describe("our Autos, built in", () => {
     expect(autos.map((a) => a.file)).toEqual(
       expect.arrayContaining(["l-no-cross.pp", "r-no-cross.pp"]),
     );
+    // Clockwise is not offered.
+    expect(autos.some((a) => /clockwise/.test(a.file))).toBe(false);
   });
 
   it("says which commit of biobuzz master they are", () => {

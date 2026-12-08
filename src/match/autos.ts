@@ -46,9 +46,13 @@ export interface OurAuto {
 /** Which commit of biobuzz master the Autos are from, and when. */
 export const SOURCE: { commit: string; date: string; subject: string } = source;
 
-/** Our Autos, by side, in name order. Throws for an Auto that cannot be read. */
+/** Our Autos the page leaves out: Clockwise is not run at States (mentor, 7 Dec 2026). */
+export const HIDDEN = ["l-clockwise.pp", "r-clockwise.pp"];
+
+/** Our Autos, by side, in name order, without {@link HIDDEN}. Throws for one that cannot be read. */
 export function ourAutos(files: Record<string, string> = FILES): OurAuto[] {
   return Object.entries(files)
+    .filter(([path]) => !HIDDEN.includes(path.replace(/^.*\//, "")))
     .map(([path, text]): OurAuto => {
       const file = path.replace(/^.*\//, "");
       const robot = robotFromText(displayName(file), text);

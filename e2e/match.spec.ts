@@ -23,6 +23,7 @@ test("two of our Autos, one per start, run together with no internet", async ({
   await expect(left.getByRole("button", { name: /^L-/ }).first()).toBeVisible();
   await expect(left.getByRole("button", { name: /^R-/ })).toHaveCount(0);
   await expect(right.getByRole("button", { name: /^L-/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Clockwise/ })).toHaveCount(0);
   await expect(left.getByRole("button", { name: "L-NoCross" })).toHaveAttribute(
     "aria-pressed",
     "true",
