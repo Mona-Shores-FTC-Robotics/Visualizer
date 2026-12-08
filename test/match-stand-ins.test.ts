@@ -19,7 +19,11 @@ describe("the stand-ins", () => {
       if (/partner-l-/.test(a.file)) expect(a.side).toBe("L");
       if (/partner-r-/.test(a.file)) expect(a.side).toBe("R");
     }
-    expect(find("partners/partner-r-launch-park.pp").name).toBe("Launch-Park");
+    expect(find("partners/partner-r-launch-park.pp").name).toBe("Launch, park");
+    expect(find("partners/partner-leave-park.pp").name).toBe("Park right away");
+    // The corner partner is on neither start.
+    expect(find("partners/partner-still.pp").corner).toBe(true);
+    expect(find("partners/partner-r-launch-park.pp").corner).toBe(false);
   });
 
   it("each runs beside one of ours from the other start", () => {

@@ -49,8 +49,38 @@ export interface OurAuto {
   /** As the robot's Auto menu shows it: its export name ("R-NoCross"), else from the file. */
   name: string;
   side: Side;
+  /** A stand-in that starts in the corner, on neither start: offered beside either of ours. */
+  corner: boolean;
   robot: Robot;
 }
+
+/**
+ * What the page calls each stand-in, in the drive coach's words (mentor, 8 Dec 2026), and where
+ * it starts. A stand-in not listed keeps its export name and goes on the side its start is on.
+ * The drop-downs group them by start, so the names leave the start out.
+ */
+const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
+  "partner-leave-park.pp": { name: "Park right away" },
+  "partner-leave-park-hive-end.pp": {
+    name: "Park right away, at the HIVE end",
+  },
+  "partner-l-launch-park.pp": { name: "Launch, park" },
+  "partner-l-tip-park.pp": { name: "Launch, FLOWER, launch, park" },
+  "partner-l-stage-park.pp": { name: "Set POLLEN down, park" },
+  "partner-park-1.pp": { name: "Park at 15 s" },
+  "partner-park-2.pp": { name: "Park at 15 s, from along the wall" },
+  "partner-push-start.pp": { name: "Still, angled on the side wall" },
+  "partner-l-broken-down.pp": { name: "Broken down" },
+  "partner-r-broken-down.pp": { name: "Broken down" },
+  "partner-r-launch-park.pp": { name: "Launch, park" },
+  "partner-r-launch-park-clear.pp": {
+    name: "Launch, park clear of our release mark",
+  },
+  "partner-r-launch-wait-park.pp": { name: "Launch, wait, park" },
+  "partner-r-launch-hive.pp": { name: "Launch, wait, under the HIVE" },
+  "partner-still.pp": { name: "Still", corner: true },
+  "partner-corner-park-late.pp": { name: "Park late", corner: true },
+};
 
 /** Which commit of biobuzz master the Autos are from, and when. */
 export const SOURCE: { commit: string; date: string; subject: string } = source;
@@ -74,6 +104,7 @@ export function ourAutos(
         standIn: false,
         name,
         side: file.startsWith("l-") ? "L" : "R",
+        corner: false,
         // Its own facts as the simulator ran it (its robot's volley and spin-up, its FLOWER pick
         // and GARDEN gather), as the main Visualizer's Match view runs it.
         robot: { ...robot, name, own: simRobotFacts(timing, laneName(file)) },
@@ -83,23 +114,28 @@ export function ourAutos(
 }
 
 /**
- * The stand-ins, by side, in name order: on the side its start is on (the left start is the top
- * half of the field in red's frame), named without "Partner-" and the side ("Launch-Park").
+ * The stand-ins, in name order: each on the side its start is on (the left start is the top half
+ * of the field in red's frame), or in the corner, by {@link STAND_IN_NAMES}.
  */
 export function standIns(files: Record<string, string> = STAND_INS): OurAuto[] {
   return Object.entries(files)
     .map(([path, text]): OurAuto => {
-      const file = `partners/${path.replace(/^.*\//, "")}`;
+      const base = path.replace(/^.*\//, "");
+      const file = `partners/${base}`;
       const robot = robotFromText(displayName(file), text);
-      const name = (robot.doc.auto?.exportName || displayName(file))
-        .replace(/^Partner-/i, "")
-        .replace(/^[LR]-/, "");
+      const known = STAND_IN_NAMES[base];
+      const name =
+        known?.name ??
+        (robot.doc.auto?.exportName || displayName(file))
+          .replace(/^Partner-/i, "")
+          .replace(/^[LR]-/, "");
       return {
         file,
         standIn: true,
         name,
         side: robot.doc.startPoint.y > FIELD_SIZE / 2 ? "L" : "R",
-        robot: { ...robot, name: `Partner ${name}` },
+        corner: known?.corner ?? false,
+        robot: { ...robot, name: `Partner: ${name}` },
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));

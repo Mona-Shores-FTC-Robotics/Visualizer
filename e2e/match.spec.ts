@@ -17,7 +17,7 @@ test("two of our Autos, one per start, run together with no internet", async ({
   });
   await page.goto("/match.html");
 
-  const left = page.getByRole("combobox", { name: "Left start" });
+  const left = page.getByRole("combobox", { name: "Left / corner start" });
   const right = page.getByRole("combobox", { name: "Right start" });
   // Each list holds only its own side's Autos, then its stand-ins; NoCross on both is where it starts.
   const names = async (select: typeof left) =>
@@ -28,7 +28,10 @@ test("two of our Autos, one per start, run together with no internet", async ({
   expect(lefts.some((n) => /^R-/.test(n))).toBe(false);
   expect(rights.some((n) => /^L-/.test(n))).toBe(false);
   expect([...lefts, ...rights].some((n) => /Clockwise/.test(n))).toBe(false);
-  expect(rights).toContain("Partner: Launch-Park");
+  expect(rights).toContain("Launch, park");
+  // A partner in the corner is on neither start: offered beside either of ours.
+  expect(lefts).toContain("Still");
+  expect(rights).toContain("Still");
   await expect(left).toHaveValue("l-no-cross.pp");
   await expect(right).toHaveValue("r-no-cross.pp");
   // The Visualizer's own field: our robot's picture, its CELLs, the timeline beside it.
@@ -96,7 +99,7 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
   await right.selectOption("partners/partner-r-launch-park.pp");
   await expect(
     page.getByRole("region", { name: "What happens" }),
-  ).toContainText("Partner Launch-Park");
+  ).toContainText("Partner: Launch, park");
 
   // Its wait for its CELL: on a timer at a later time, and the link keeps it.
   const times = page.getByRole("region", { name: "Right stand-in times" });

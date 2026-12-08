@@ -31,7 +31,9 @@
 
   const autos = [...ourAutos(), ...standIns()];
   const values = ourValues();
-  const bySide = (side: Side) => autos.filter((a) => a.side === side);
+  /** A side's list: its own Autos and stand-ins, and the corner stand-ins, beside either of ours. */
+  const bySide = (side: Side) =>
+    autos.filter((a) => a.corner || a.side === side);
   const LEFT = bySide("L");
   const RIGHT = bySide("R");
   type Knobs = Record<string, KnobSetting>;
@@ -337,7 +339,7 @@
 
     <div class="side">
       <div class="slots">
-        {#each [{ label: "Left start", list: LEFT, side: "L" as Side }, { label: "Right start", list: RIGHT, side: "R" as Side }] as slot (slot.side)}
+        {#each [{ label: "Left / corner start", start: "the left start", list: LEFT, side: "L" as Side }, { label: "Right start", start: "the right start", list: RIGHT, side: "R" as Side }] as slot (slot.side)}
           <label class="slot">
             <span
               class="mb-1 flex items-center gap-2 text-sm font-semibold text-body"
@@ -346,7 +348,9 @@
                 class="inline-block h-3 w-3 rounded-sm"
                 style:background={slot.side === "L" ? COLORS[0] : COLORS[1]}
               ></span>
-              {slot.label}
+              {(slot.side === "L" ? left : right)?.corner
+                ? "Corner start"
+                : slot.label}
             </span>
             <select
               aria-label={slot.label}
@@ -364,11 +368,13 @@
                   <option value={auto.file}>{auto.name}</option>
                 {/each}
               </optgroup>
-              <optgroup label="Partner stand-ins">
-                {#each slot.list.filter((a) => a.standIn) as auto (auto.file)}
-                  <option value={auto.file}>Partner: {auto.name}</option>
-                {/each}
-              </optgroup>
+              {#each [{ label: `Partner from ${slot.start}`, corner: false }, { label: "Partner from the corner", corner: true }] as group (group.label)}
+                <optgroup label={group.label}>
+                  {#each slot.list.filter((a) => a.standIn && a.corner === group.corner) as auto (auto.file)}
+                    <option value={auto.file}>{auto.name}</option>
+                  {/each}
+                </optgroup>
+              {/each}
             </select>
           </label>
         {/each}
@@ -458,7 +464,7 @@
           {#each [left, right] as auto, i (auto.file)}
             <p class="line" class:bad={result.ends[i].parkedAt === null}>
               <span class="dot" style:background={COLORS[i]}></span>
-              <b>{auto.standIn ? `Partner ${auto.name}` : auto.name}</b>: {result
+              <b>{auto.standIn ? `Partner: ${auto.name}` : auto.name}</b>: {result
                 .ends[i].words}
             </p>
           {/each}
