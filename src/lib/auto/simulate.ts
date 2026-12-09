@@ -20,6 +20,7 @@ import { poseAlong, type Motion } from "./motion";
 import { LOWER_WITHIN_IN, pickFrom, pickMotions } from "../simple/flowers";
 import { gatherPlan } from "../simple/garden";
 import { isGuardedAuto } from "../simple/steps";
+import { PICK_LAUNCH_COMMAND, PICK_LAUNCH_MOVES_S } from "../timing/model";
 import {
   DEFAULT_TIMEOUT_S,
   rowKind,
@@ -293,6 +294,11 @@ export interface ActionRecord {
   unfired?: true;
   /** Fork: a feeding launch's feed start (its first ball), as the timing model has it. */
   feedAt?: number;
+  /**
+   * Fork: the pick that fires from the FLOWER (PickFlowerLaunch): while it is against the FLOWER,
+   * between its push and its back-out, which is when its balls leave.
+   */
+  fires?: { t0: number; t1: number };
 }
 
 /** A wait (a firstOf card), and how it ended. */
@@ -824,6 +830,7 @@ export function simulateAuto(
           : null;
         const stickDownAt = pick ? stickDownOnDriveBefore(prev) : null;
         if (gather) motions.push(...gather.motions);
+        let atFlower: MotionRecord | undefined;
         if (pick?.ok) {
           if (stickDownAt !== null) {
             note(
@@ -833,16 +840,20 @@ export function simulateAuto(
               stickDownAt,
             );
           }
-          motions.push(
-            ...pickMotions(
-              card.id,
-              { ...pos, headingDeg: heading },
-              pick,
-              t,
-              busy,
-              stickDownAt !== null,
-            ),
+          const picture = pickMotions(
+            card.id,
+            { ...pos, headingDeg: heading },
+            pick,
+            t,
+            busy,
+            stickDownAt !== null,
+            // The pick that fires from the FLOWER stays against it until its balls are out.
+            card.name === PICK_LAUNCH_COMMAND ? PICK_LAUNCH_MOVES_S : null,
           );
+          motions.push(...picture);
+          // Its last three records are the push, the stay and the back-out.
+          if (card.name === PICK_LAUNCH_COMMAND)
+            atFlower = picture[picture.length - 2];
         }
         const unfired =
           FEEDING_LAUNCHES.has(card.name) && !launchFeeds(card, timing, t);
@@ -863,6 +874,9 @@ export function simulateAuto(
           t1: t,
           ...(unfired ? { unfired: true as const } : {}),
           ...(feedAt !== undefined ? { feedAt } : {}),
+          ...(atFlower && !unfired
+            ? { fires: { t0: atFlower.t0, t1: atFlower.t1 } }
+            : {}),
         });
         // A pick that squared up ends on the FLOWER's line, where its push started.
         if (pick?.ok && pick.squares) {

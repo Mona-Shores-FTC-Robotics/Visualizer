@@ -21,6 +21,7 @@ import {
   simulateAuto,
   worstCase,
 } from "../src/lib/auto/simulate";
+import { poseAlong } from "../src/lib/auto/motion";
 import { generateAutoJava } from "../src/lib/codegen/auto/javaAuto";
 import {
   fallbackValues,
@@ -1989,6 +1990,141 @@ describe("Pick flower and launch", () => {
     const history = hiveHistory(volleys, values);
     expect(history.tips.length).toBe(2);
     expect(history.volleys[1].load).toBe(2 * values.volleyLoad);
+  });
+
+  it("stays against the FLOWER while it fires: half a second in, half a second out", () => {
+    const result = preview(eightShot());
+    const run = result.actions.find((a) => a.command === "PickFlowerLaunch")!;
+    expect(run.t1 - run.t0).toBeCloseTo(6, 6);
+    const mine = result.motions.filter((m) => m.cardId === run.cardId);
+    // The push, the stay, the back-out: the drive before it lowered the stick, and it ends lined up.
+    expect(mine.map((m) => m.t1 - m.t0)).toEqual([
+      expect.closeTo(0.5, 6),
+      expect.closeTo(5, 6),
+      expect.closeTo(0.5, 6),
+    ]);
+    expect(mine[0].t0).toBeCloseTo(run.t0, 6);
+    expect(mine[2].t1).toBeCloseTo(run.t1, 6);
+    const poseAt = (t: number) => {
+      const m = mine.find((r) => t >= r.t0 - 1e-9 && t <= r.t1 + 1e-9)!;
+      return poseAlong(m.motion, m.motion.distanceAt(t - m.t0));
+    };
+    const pick = pickFrom(47.36, 114.79, 90);
+    if (!pick.ok) throw new Error(pick.why);
+    const offContact = (t: number) =>
+      Math.hypot(poseAt(t).x - pick.contact.x, poseAt(t).y - pick.contact.y);
+    // The push is from where the drive ended, 24 in out, to the contact, 9 in out.
+    const push = mine[0].motion.length;
+    expect(push).toBeCloseTo(15, 1);
+    // At the FLOWER from 0.5 s after the push starts until 0.5 s before the step ends.
+    for (const t of [0.5, 1, 2, 3, 3.5, 4, 5, 5.5])
+      expect(offContact(run.t0 + t), `${t} s in`).toBeCloseTo(0, 6);
+    // On its way in and out on either side of that, and back where it started as the step ends.
+    expect(offContact(run.t0 + 0.25)).toBeCloseTo(push / 2, 6);
+    expect(offContact(run.t1 - 0.25)).toBeCloseTo(push / 2, 6);
+    expect(offContact(run.t0)).toBeCloseTo(push, 6);
+    expect(offContact(run.t1)).toBeCloseTo(push, 6);
+    // Its balls leave during that stay; a plain pick fires nothing.
+    expect(run.fires!.t0).toBeCloseTo(run.t0 + 0.5, 6);
+    expect(run.fires!.t1).toBeCloseTo(run.t1 - 0.5, 6);
+    expect(
+      result.actions.find((a) => a.command === "PickFlower")!.fires,
+    ).toBeUndefined();
+  });
+
+  it("stays for whatever its time leaves, after a square-up and a stick pause too", () => {
+    const from = { x: 47.36, y: 114.79, headingDeg: 90 };
+    const lined = pickFrom(from.x, from.y, from.headingDeg);
+    const crooked = pickFrom(50, 112, 78);
+    if (!lined.ok || !crooked.ok) throw new Error("no pick");
+    expect(crooked.squares).toBe(true);
+    const seconds = (records: { t0: number; t1: number }[]) =>
+      records.map((m) => m.t1 - m.t0);
+    // The square-up (0.6 s) and the stick (0.7 s) come first; the two moves are still 0.5 s each.
+    const all = pickMotions(
+      "p",
+      { x: 50, y: 112, headingDeg: 78 },
+      crooked,
+      10,
+      6,
+      false,
+      1,
+    );
+    expect(seconds(all)).toEqual(
+      [0.6, 0.7, 0.5, 3.7, 0.5].map((s) => expect.closeTo(s, 6)),
+    );
+    expect(all[all.length - 1].t1).toBeCloseTo(16, 6);
+    // A step shorter than its moves is all moves: never longer than the step.
+    const short = pickMotions("p", from, lined, 0, 0.8, true, 1);
+    expect(seconds(short)).toEqual(
+      [0.4, 0, 0.4].map((s) => expect.closeTo(s, 6)),
+    );
+  });
+
+  it("leaves the plain Pick flower's picture as it was", () => {
+    const from = { x: 26.71, y: 47.36, headingDeg: 180 };
+    const lined = pickFrom(from.x, from.y, from.headingDeg);
+    if (!lined.ok) throw new Error(lined.why);
+    const picture = (records: ReturnType<typeof pickMotions>) =>
+      records.map((m) => ({
+        t0: m.t0,
+        t1: m.t1,
+        samples: m.motion.samples,
+        seconds: m.motion.seconds,
+      }));
+    // The 2 s dwell, and the push and the back-out sharing the rest: 6 s is 2, 2 and 2.
+    const six = pickMotions("p", from, lined, 10, 6, true);
+    expect(picture(six).map((m) => [m.t0, m.t1])).toEqual([
+      [10, 12],
+      [12, 14],
+      [14, 16],
+    ]);
+    expect(six[1].motion.samples).toEqual([lined.contact, lined.contact]);
+    // With the stick pause: 0.7 s of stick, then 0.9, 2 and 0.9 of a 4.5 s pick.
+    const alone = pickMotions("p", from, lined, 0, 4.5);
+    expect(alone.map((m) => m.t1 - m.t0)).toEqual(
+      [0.7, 0.9, 2, 0.9].map((s) => expect.closeTo(s, 9)),
+    );
+    // Not saying how long the moves take is the plain pick.
+    expect(picture(pickMotions("p", from, lined, 10, 6, true, null))).toEqual(
+      picture(six),
+    );
+    // And in an Auto: the Pick flower before the super pick keeps its 2 s at the FLOWER.
+    const result = preview(eightShot());
+    const run = result.actions.find((a) => a.command === "PickFlower")!;
+    const mine = result.motions.filter((m) => m.cardId === run.cardId);
+    const leg = (run.t1 - run.t0 - 2) / 2;
+    expect(mine.map((m) => m.t1 - m.t0)).toEqual(
+      [leg, 2, leg].map((s) => expect.closeTo(s, 6)),
+    );
+  });
+
+  it("starts its feed once the push has ended, against the FLOWER", () => {
+    const values = fallbackValues();
+    const timing = previewTiming(values, []);
+    timing.commandRan?.("SpinUp", 0, 0);
+    // At speed already: a volley feeds at once, the super pick after its half second of push.
+    expect(timing.feedStartsAt?.("LaunchAll", 20)).toBeCloseTo(20, 6);
+    expect(timing.feedStartsAt?.("PickFlowerLaunch", 20)).toBeCloseTo(20.5, 6);
+    // A launcher still spinning up past the push holds the feed until it is at speed.
+    const slow = previewTiming({ ...values, spinUpS: 1.5 }, []);
+    expect(slow.feedStartsAt?.("PickFlowerLaunch", 0)).toBeCloseTo(1.5, 6);
+    // In the preview the first ball leaves as the robot reaches the FLOWER, and the step's length
+    // is what it was: the launcher's wait, the two moves and two volleys' feeds.
+    const doc = eightShot();
+    const lines = relink(doc.startPoint, doc.lines, doc.auto!, settings).lines;
+    const result = simulateAuto(
+      doc.auto!,
+      buildPathCatalog(doc.startPoint, lines, settings),
+      doc.startPoint,
+      { Endgame: false },
+      previewTiming(values, []),
+    );
+    const run = result.actions.find((a) => a.command === "PickFlowerLaunch")!;
+    expect(run.t1 - run.t0).toBeCloseTo(1 + 2 * values.volleyS, 6);
+    const stay = result.motions.filter((m) => m.cardId === run.cardId)[1];
+    expect(run.feedAt).toBeCloseTo(stay.t0, 6);
+    expect(run.feedAt).toBeCloseTo(run.t0 + 0.5, 6);
   });
 
   it("reads the lane full at once after a GARDEN gather, and empty again after a volley", () => {
