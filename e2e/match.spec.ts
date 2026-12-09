@@ -135,3 +135,48 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
   await expect(times).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// The pit tablets: one load on Wi-Fi saves the whole page (sw.js saves offline-match.json's list as
+// it installs), with no visit to the main Visualizer first; then it opens with no network at all.
+test("one load on Wi-Fi saves the page, which then opens with no network", async ({
+  page,
+  context,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/match.html");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+
+  const list: string[] = await (
+    await page.request.get("/offline-match.json")
+  ).json();
+  expect(list).toContain("./match.html");
+  expect(list.some((name) => /^\.\/assets\/.+\.js$/.test(name))).toBe(true);
+  expect(list.some((name) => /^\.\/assets\/.+\.css$/.test(name))).toBe(true);
+  expect(list.some((name) => /\.woff2$/.test(name))).toBe(true);
+  expect(list).toContain("./fields/biobuzz-dark.webp");
+  expect(list).toContain("./autos/mona-shores-logo-dark.svg");
+  // Every file on it is saved by the first load alone.
+  await expect
+    .poll(() =>
+      page.evaluate(async (files) => {
+        const missing: string[] = [];
+        for (const file of files)
+          if (!(await caches.match(new URL(file, location.href).href)))
+            missing.push(file);
+        return missing;
+      }, list),
+    )
+    .toEqual([]);
+
+  await context.setOffline(true);
+  await page.reload();
+  const left = page.getByRole("combobox", { name: "Left / corner start" });
+  await expect(left).toHaveValue("l-no-cross.pp");
+  await expect(page.getByRole("img", { name: "L-NoCross" })).toBeVisible();
+  await expect(page.getByTestId("contact")).toHaveText("No contact all AUTO.");
+  // GitHub Pages also serves the page as .../match: offline, that is the saved match.html too.
+  await page.goto("/match");
+  await expect(left).toHaveValue("l-no-cross.pp");
+  expect(errors).toEqual([]);
+});

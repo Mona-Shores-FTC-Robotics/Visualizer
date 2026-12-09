@@ -31,6 +31,23 @@ const APP_STATIC_RESOURCES = [
   "./loading.svg",
 ];
 
+// Lists of every file a page needs, written by the build (vite.config.ts offlinePage). All of a
+// list is saved when this worker installs, so one load of the page on Wi-Fi is enough for it to
+// work with none: Auto Match Planning on the pit tablets, which may never open the main app.
+const PAGE_LISTS = ["./offline-match.json"];
+
+/** The files on the page lists; a list that cannot be read is skipped. */
+async function pageFiles() {
+  const lists = await Promise.allSettled(
+    PAGE_LISTS.map(async (url) => {
+      const response = await fetch(url, { cache: "no-cache" });
+      if (!response.ok) throw new Error(`${url}: ${response.status}`);
+      return response.json();
+    }),
+  );
+  return lists.flatMap((list) => (list.status === "fulfilled" && Array.isArray(list.value) ? list.value : []));
+}
+
 /** The app's own code and pages: these must never be served stale when online. */
 function isAppCode(url) {
   // mirror/: the site's copy of biobuzz's Autos and plans (src/lib/team/mirror.ts), never stale online.
@@ -46,9 +63,10 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
+      const files = [...APP_STATIC_RESOURCES, ...(await pageFiles())];
       // One missing file must not stop the rest from being saved.
       await Promise.allSettled(
-        APP_STATIC_RESOURCES.map((url) => cache.add(new Request(url, { cache: "no-cache" }))),
+        [...new Set(files)].map((url) => cache.add(new Request(url, { cache: "no-cache" }))),
       );
     })(),
   );
@@ -75,7 +93,7 @@ async function fromNetwork(url, timeoutMs) {
   }
 }
 
-async function networkFirst(event, cacheKey, fallbackKey = cacheKey) {
+async function networkFirst(event, cacheKey, fallbackKeys = []) {
   const cache = await caches.open(CACHE_NAME);
   const network = fromNetwork(event.request.url, NETWORK_TIMEOUT_MS).then((response) => {
     if (response.ok) cache.put(cacheKey, response.clone());
@@ -84,8 +102,10 @@ async function networkFirst(event, cacheKey, fallbackKey = cacheKey) {
   try {
     return await network;
   } catch {
-    const saved = (await cache.match(cacheKey)) ?? (await cache.match(fallbackKey));
-    if (saved) return saved;
+    for (const key of [cacheKey, ...fallbackKeys]) {
+      const saved = await cache.match(key);
+      if (saved) return saved;
+    }
     return new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
   }
 }
@@ -116,11 +136,14 @@ self.addEventListener("fetch", (event) => {
 
   if (event.request.mode === "navigate") {
     // The app is a single page: its navigations (any query or hash) are index.html, saved as "./".
-    // The site's other pages (partner.html, share.html, drill/) are saved under their own path, so
-    // opening one never replaces the app's offline copy; one never saved falls back to the app's.
+    // The site's other pages (partner.html, share.html, match.html, drill/) are saved under their
+    // own path, so opening one never replaces the app's offline copy. GitHub Pages also serves
+    // match.html as .../match, so a path with no extension falls back to the page saved with
+    // ".html"; a page never saved falls back to the app's.
     const root = new URL("./", self.location).href;
     const own = new URL(url.pathname, url.origin).href;
-    event.respondWith(networkFirst(event, own === root ? root : own, root));
+    const asHtml = /\/[^/.]+$/.test(url.pathname) ? [`${own}.html`] : [];
+    event.respondWith(networkFirst(event, own === root ? root : own, [...asHtml, root]));
   } else if (isAppCode(url)) {
     event.respondWith(networkFirst(event, event.request.url));
   } else {
