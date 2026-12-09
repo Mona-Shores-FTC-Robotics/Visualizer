@@ -7,8 +7,9 @@
  * The preview decides everything that happens (when a TIP settles, when a wait ends and on what,
  * when a launch lands); this only places the piece between those moments:
  *
- * - it appears at {@link nectarRelease} when its TIP has settled, or, with a robot in the zone
- *   then, once the zone is clear (G427.C: the human does not enter it while a robot is in the zone);
+ * - it appears at {@link nectarRelease} when its TIP has settled, or, with a robot's centre within
+ *   {@link RELEASE_CLEAR_IN} of the human's release mark then, once that robot has gone, as
+ *   biobuzz's simulator rolls it (a partner parked at the zone's far end does not hold it back);
  * - a robot's `CallNectar` asks the human for the next NECTAR: the calls, in the order they run,
  *   take the NECTARs in the order they appear (the first call NECTAR 1, the second NECTAR 2), and a
  *   catch takes the NECTAR its robot last called for. A robot that never calls takes the earliest
@@ -33,16 +34,15 @@
  */
 import type { PreviewResult } from "../auto/simulate";
 import type { RobotConfig } from "../../types";
-import { boxCentre, robotFootprint } from "../../model/collision";
-import { polygonsOverlap } from "../../utils/geometry";
+import { boxCentre } from "../../model/collision";
 import { aimedLeft, volleysIn } from "../timing/model";
 import { RED_CELLS } from "./hiveView";
 import { TURRET_AXIS } from "../simple/aim";
 import {
-  LOADING_ZONE,
   NECTAR_RELEASE,
   NECTAR_ROLL_AFTER_CALL_S,
   NECTAR_ROLL_SPEED,
+  RELEASE_CLEAR_IN,
 } from "./nectarField";
 
 interface Point {
@@ -55,6 +55,7 @@ export {
   NECTAR_RELEASE,
   NECTAR_ROLL_AFTER_CALL_S,
   NECTAR_ROLL_SPEED,
+  RELEASE_CLEAR_IN,
 } from "./nectarField";
 /** How far apart NECTARs waiting in the zone are drawn, along the wall, so two are seen as two. */
 export const NECTAR_SPACING_IN = 4;
@@ -64,7 +65,7 @@ export const NECTAR_SHORT = 0.5;
 export const NECTAR_FLIGHT_S = 0.5;
 /** Inches behind the intake mouth a held NECTAR is drawn. */
 export const NECTAR_HELD_IN = 3;
-/** Seconds between looks at the zone while waiting for a robot to leave it. */
+/** Seconds between looks at the release mark while waiting for a robot to leave it. */
 const ZONE_STEP_S = 0.1;
 /** Seconds between looks at a caller, waiting for it to come to rest. */
 const REST_STEP_S = 0.05;
@@ -113,33 +114,15 @@ export interface NectarView extends Point {
   state: NectarState;
 }
 
-/** Where NECTAR `index` (by TIP) is let go: the release point, successive ones spread along the wall. */
+/**
+ * Where NECTAR `index` (by TIP) is let go: the release mark, successive ones spread along the wall
+ * away from the HIVE end (0 to 4 spacings: all inside the zone).
+ */
 export function nectarRelease(index: number): Point {
-  // 0, +1, -1, +2, -2 spacings: all inside the zone.
-  const step = (index % 2 === 1 ? 1 : -1) * Math.ceil((index % 5) / 2);
   return {
     x: NECTAR_RELEASE.x,
-    y: NECTAR_RELEASE.y + step * NECTAR_SPACING_IN,
+    y: NECTAR_RELEASE.y + (index % 5) * NECTAR_SPACING_IN,
   };
-}
-
-const ZONE_CORNERS: Point[] = [
-  { x: LOADING_ZONE.x, y: LOADING_ZONE.y },
-  { x: LOADING_ZONE.x + LOADING_ZONE.w, y: LOADING_ZONE.y },
-  { x: LOADING_ZONE.x + LOADING_ZONE.w, y: LOADING_ZONE.y + LOADING_ZONE.h },
-  { x: LOADING_ZONE.x, y: LOADING_ZONE.y + LOADING_ZONE.h },
-];
-
-/** Whether `robot`'s frame is in our LOADING ZONE at `t`. */
-export function inLoadingZone(robot: NectarRobot, t: number): boolean {
-  return polygonsOverlap(
-    robotFootprint(robot.poseAt(t), {
-      ...robot.frame,
-      features: [],
-      safetyMargin: 0,
-    }),
-    ZONE_CORNERS,
-  );
 }
 
 /** The middle of the front of `robot`'s frame at `t`, `inside` inches back from it. */
@@ -154,10 +137,22 @@ export function intakeMouth(robot: NectarRobot, t: number, inside = 0): Point {
   };
 }
 
-/** The first moment at or after `t0` with no robot in the zone, looked for every ZONE_STEP_S; null if never. */
-function zoneClearFrom(robots: NectarRobot[], t0: number): number | null {
+/** Whether `robot`'s centre is close enough to the release mark at `t` that the human waits. */
+export function onReleaseMark(robot: NectarRobot, t: number): boolean {
+  const pose = robot.poseAt(t);
+  return (
+    Math.hypot(pose.x - NECTAR_RELEASE.x, pose.y - NECTAR_RELEASE.y) <
+    RELEASE_CLEAR_IN
+  );
+}
+
+/**
+ * The first moment at or after `t0` with no robot on the release mark, looked for every
+ * ZONE_STEP_S; null if never.
+ */
+function releaseClearFrom(robots: NectarRobot[], t0: number): number | null {
   for (let t = t0; t <= HORIZON_S + 1e-9; t += ZONE_STEP_S)
-    if (!robots.some((robot) => inLoadingZone(robot, t))) return t;
+    if (!robots.some((robot) => onReleaseMark(robot, t))) return t;
   return null;
 }
 
@@ -204,7 +199,7 @@ export function nectarTracks(
 ): NectarTrack[] {
   const tracks: NectarTrack[] = [];
   tips.forEach((tip, index) => {
-    const appearAt = zoneClearFrom(robots, tip.settled);
+    const appearAt = releaseClearFrom(robots, tip.settled);
     if (appearAt !== null)
       tracks.push({ tip: index, appearAt, from: nectarRelease(index) });
   });
