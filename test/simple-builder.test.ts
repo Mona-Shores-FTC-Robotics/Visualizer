@@ -2032,6 +2032,64 @@ describe("Pick flower and launch", () => {
     ).toBeUndefined();
   });
 
+  it("has no stick pause inside a check drawn right after the drive, as on the robot", () => {
+    // The drive right before a check runs the check's volley's approach through it while the
+    // check's trigger reads true (biobuzz AutoKit.CheckApproach): the stick is down on arrival.
+    const inWait = (trigger: string): ProjectDoc => {
+      const doc = eightShot();
+      const cards = doc.auto!.cards;
+      const at = cards.findIndex(
+        (c) => c.kind === "action" && c.name === "PickFlowerLaunch",
+      );
+      const wait: AutoCard = {
+        id: "check",
+        kind: "firstOf",
+        label: "Super FLOWER pick",
+        rows: [
+          { when: [trigger], cards: cards.slice(at) },
+          { afterMs: 750, cards: [] },
+        ],
+      };
+      return {
+        ...doc,
+        auto: { ...doc.auto!, cards: [...cards.slice(0, at), wait] },
+      };
+    };
+    const run = (doc: ProjectDoc, answers: Record<string, boolean>) => {
+      const lines = relink(doc.startPoint, doc.lines, doc.auto!, settings).lines;
+      const result = simulateAuto(
+        doc.auto!,
+        buildPathCatalog(doc.startPoint, lines, settings),
+        doc.startPoint,
+        { Endgame: false, ...answers },
+      );
+      const pick = result.actions.find((a) => a.command === "PickFlowerLaunch")!;
+      return {
+        pick,
+        seconds: result.motions
+          .filter((m) => m.cardId === pick.cardId)
+          .map((m) => m.t1 - m.t0),
+        log: result.log.map((l) => l.text),
+      };
+    };
+    // "Always" is true on the drive in: the push starts as the step does, 0.5 s in, 5 at the
+    // FLOWER, 0.5 out.
+    const always = run(inWait("Always"), { Always: true });
+    expect(always.pick.t1 - always.pick.t0).toBeCloseTo(6, 6);
+    expect(always.seconds).toEqual(
+      [0.5, 5, 0.5].map((s) => expect.closeTo(s, 6)),
+    );
+    expect(always.log.some((l) => /Stick down on the drive in/.test(l))).toBe(
+      true,
+    );
+    // "Tip" is about what happens once the wait has started, so the drive reads nothing ahead:
+    // the pick lowers the stick itself, 0.7 s, before it pushes.
+    const tip = run(inWait("Tip"), { Tip: true });
+    expect(tip.seconds).toEqual(
+      [0.7, 0.5, 4.3, 0.5].map((s) => expect.closeTo(s, 6)),
+    );
+  });
+
   it("stays for whatever its time leaves, after a square-up and a stick pause too", () => {
     const from = { x: 47.36, y: 114.79, headingDeg: 90 };
     const lined = pickFrom(from.x, from.y, from.headingDeg);

@@ -48,6 +48,12 @@ export const FEEDING_LAUNCHES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Fork: the robot's triggers about something that happens after a wait starts (biobuzz
+ * AutoRegistry.triggerSince), not true while something is so: a drive never reads one ahead.
+ */
+const SINCE_TRIGGERS: ReadonlySet<string> = new Set(["Empty", "Tip"]);
+
+/**
  * Fork: the commands that are the robot's FLOWER pick (biobuzz FlowerPicker): the pick itself, and
  * the pick that fires from the FLOWER (FlowerVolley). Both square up, push in and back out.
  */
@@ -773,6 +779,32 @@ export function simulateAuto(
     return drove.t0 + timeAtFraction(path, 1 - LOWER_WITHIN_IN / path.length);
   };
 
+  /**
+   * Fork: the drive card right before a CELL check runs the check's volley's approach through the
+   * check, while the check's trigger reads true (biobuzz AutoKit.CheckApproach). For a check on
+   * the pick that fires from the FLOWER that lowers the stick on the drive in, as a drive right
+   * before the pick itself does: 20245's R-Solo-3TIP run of 9 Dec 2026 (00-04-24) had it down
+   * 0.93 s before its pick, drawn inside an "Always" wait, started. Returns the pick's card and
+   * when the stick went down, or null: not such a check, no drive before it, or a trigger that
+   * was not yet true where the stick would come down.
+   */
+  const stickDownThroughCheck = (
+    card: FirstOfCard,
+    prev: AutoCard | undefined,
+  ): { cardId: string; at: number } | null => {
+    const volley = volleyOf(card);
+    if (!volley || volley.name !== PICK_LAUNCH_COMMAND) return null;
+    const row = card.rows.find((r) => "when" in r);
+    if (!row || !("when" in row)) return null;
+    // Only a trigger that is true while something is so reads the same on the drive as in the wait.
+    if (row.when.some((name) => SINCE_TRIGGERS.has(name))) return null;
+    const at = stickDownOnDriveBefore(prev);
+    if (at === null || fireTime(card, row, at) > at + 1e-9) return null;
+    return { cardId: volley.id, at };
+  };
+  /** The pick the check being run got ready for on the drive in (stickDownThroughCheck). */
+  let readiedPick: { cardId: string; at: number } | null = null;
+
   const runCard = (
     card: AutoCard,
     guards: Guard[],
@@ -828,7 +860,11 @@ export function simulateAuto(
         const pick = FLOWER_PICKS.has(card.name)
           ? pickFrom(pos.x, pos.y, heading)
           : null;
-        const stickDownAt = pick ? stickDownOnDriveBefore(prev) : null;
+        const stickDownAt = !pick
+          ? null
+          : readiedPick?.cardId === card.id
+            ? readiedPick.at
+            : stickDownOnDriveBefore(prev);
         if (gather) motions.push(...gather.motions);
         let atFlower: MotionRecord | undefined;
         if (pick?.ok) {
@@ -947,7 +983,10 @@ export function simulateAuto(
         return null;
       }
       case "firstOf": {
+        const outer = readiedPick;
+        readiedPick = stickDownThroughCheck(card, prev);
         const signal = runFirstOf(card, guards);
+        readiedPick = outer;
         if (goingFor === card.id) goingFor = null;
         return signal;
       }
