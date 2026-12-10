@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "timestamp": "2026-12-10T17:05:46.751Z",
+  "timestamp": "2026-12-10T21:50:00.000Z",
   "startPoint": {
     "x": 62.3,
     "y": 133.8,
@@ -193,12 +193,12 @@
       {
         "id": "c-shoot-at",
         "kind": "firstOf",
-        "label": "Shoots at 7 s: waits on the start spot until then (TIP 1 surely in, LEFT up); the drive team may move it in INIT",
+        "label": "Launches at 7 s: waits on the start spot until then (TIP 1 surely in, LEFT up); set it to the partner's time",
         "rows": [
           {
             "afterMs": 7000,
             "matchClock": true,
-            "option": "Shoots at",
+            "option": "Launches at",
             "cards": []
           }
         ]
@@ -211,7 +211,7 @@
       {
         "id": "c-park-at",
         "kind": "firstOf",
-        "label": "Leaves to park at 10 s: off the start spot before R-RightUnderHive comes up under the HIVE (an 18 in robot does not fit beside the super pick; no later than 11 s); the drive team may move it in INIT",
+        "label": "Leaves to park at 10 s: off the start spot before R-RightUnderHive comes up under the HIVE (an 18 in robot does not fit beside the super pick; no later than 11 s); set it to the partner's time",
         "rows": [
           {
             "afterMs": 10000,
@@ -263,6 +263,6 @@
     "teamSpots": [
       "LEFT_START"
     ],
-    "exportName": "L-ShootPark-Large"
+    "exportName": "Partner-L-Launch-Park-Large"
   }
 }
