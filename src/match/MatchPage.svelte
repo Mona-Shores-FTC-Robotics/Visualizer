@@ -751,6 +751,8 @@
       padding-bottom: 6px;
     }
     .stage :global(.field) {
+      /* vh first, for Chrome before 108 (the pit tablets), which has no svh. */
+      max-width: min(100%, 44vh);
       max-width: min(100%, 44svh);
       margin: 0 auto;
     }
