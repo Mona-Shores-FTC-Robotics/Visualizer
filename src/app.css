@@ -86,8 +86,7 @@ input[type="radio"] {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--body) 35%, transparent)
-    transparent;
+  scrollbar-color: color-mix(in srgb, var(--body) 35%, transparent) transparent;
 }
 
 @tailwind utilities;
