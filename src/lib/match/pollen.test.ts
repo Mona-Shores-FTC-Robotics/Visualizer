@@ -125,3 +125,17 @@ describe("the turret on the CELL", () => {
     ).toEqual([]);
   });
 });
+
+describe("the super pick's POLLEN", () => {
+  it("lands as two volleys: four halfway through the step, four at its end", () => {
+    const flights = pollenFlights(
+      [robot([{ command: "PickFlowerLaunch", t0: 10, t1: 16 }])],
+      4,
+    );
+    expect(flights).toHaveLength(8);
+    const lands = flights.map((f) => f.t1).sort((a, b) => a - b);
+    expect(lands[3]).toBeCloseTo(13, 6);
+    expect(lands[7]).toBeCloseTo(16, 6);
+    expect(lands[4]).toBeGreaterThan(13);
+  });
+});

@@ -57,6 +57,25 @@ export const GARDENS: Garden[] = [
   },
 ];
 
+/**
+ * Fork: the scoring-table corners biobuzz's CornerGather gathers in (GardenFieldPoints.CORNERS, mentor,
+ * 10 Dec 2026): the GARDEN gather a quarter turn round, facing the alliance wall with the scoring-table
+ * wall on the robot's right; blue's is red's turned half a turn. No line-up: the Auto's card has none.
+ */
+const RED_CORNER: Garden = {
+  name: "red scoring-table corner",
+  gather: { x: 9.5, y: FIELD_SIZE - 8.5, headingDeg: 180 },
+  lineUp: { x: 19.1, y: FIELD_SIZE - 8.5, headingDeg: 180 },
+};
+export const CORNERS: Garden[] = [
+  RED_CORNER,
+  {
+    name: "blue scoring-table corner",
+    gather: turned(RED_CORNER.gather),
+    lineUp: turned(RED_CORNER.lineUp),
+  },
+];
+
 /** GardenGather.maxRangeIn: only a GARDEN this close is gathered from, inches. */
 export const MAX_RANGE_IN = 45;
 /** GardenGather.inSpeed and backSpeed: fractions of the robot's top path speed. */
@@ -75,10 +94,14 @@ const TOP_IN_PER_S = 60;
 const RAMP_S = 0.4;
 
 /** The GARDEN an Auto's gather from (x, y) goes to: the nearest on its half, as the robot chooses. */
-export function gardenFor(x: number, y: number): Garden | null {
+export function gardenFor(
+  x: number,
+  y: number,
+  places: Garden[] = GARDENS,
+): Garden | null {
   let best: Garden | null = null;
   let bestRange = MAX_RANGE_IN;
-  for (const garden of GARDENS) {
+  for (const garden of places) {
     if (!ownHalf(x, garden.gather.x)) continue;
     const range = Math.hypot(garden.gather.x - x, garden.gather.y - y);
     if (range <= bestRange) {
@@ -110,8 +133,10 @@ export function gatherPlan(
   total?: number,
   /** Half the robot's width, inches: how near the side wall its centre gets. */
   halfWidthIn = HALF_WIDTH_IN,
+  /** Fork: CORNERS for a CornerGather; the GARDENs otherwise. */
+  places: Garden[] = GARDENS,
 ): { garden: Garden; seconds: number; motions: MotionRecord[] } | null {
-  const garden = gardenFor(from.x, from.y);
+  const garden = gardenFor(from.x, from.y, places);
   if (!garden) return null;
   const aim = inAim(garden);
   const stops = (p: BasePoint) => stoppedByWalls(garden, p, halfWidthIn);
@@ -194,22 +219,36 @@ function inAim(garden: Garden): { x: number; y: number; headingDeg: number } {
 }
 
 /**
- * A point the robot is driven to, held where the walls stop it in the GARDEN's corner (biobuzz
- * AutoSim.gardenInPose): the frame's side on the side wall, and no deeper than the gather pose,
- * which has the nose on the audience (or back) wall.
+ * A point the robot is driven to, held where the walls stop it in the corner (biobuzz
+ * AutoSim.gardenInPose): the frame's side on the side wall (the robot's right as it faces the gather
+ * heading), and no deeper than the gather pose, which has the nose on the wall ahead.
  */
 function stoppedByWalls(
   garden: Garden,
   p: BasePoint,
   halfWidthIn: number,
 ): BasePoint {
-  const red = garden.gather.x < C;
-  return red
-    ? { x: Math.max(p.x, halfWidthIn), y: Math.max(p.y, garden.gather.y) }
-    : {
-        x: Math.min(p.x, FIELD_SIZE - halfWidthIn),
-        y: Math.min(p.y, garden.gather.y),
-      };
+  const g = garden.gather;
+  const rad = (g.headingDeg * Math.PI) / 180;
+  const f = { x: Math.cos(rad), y: Math.sin(rad) };
+  const right = { x: Math.sin(rad), y: -Math.cos(rad) };
+  // How far the side wall is to the right of the gather pose's centre.
+  const sideWall =
+    right.x > 0.5
+      ? FIELD_SIZE - g.x
+      : right.x < -0.5
+        ? g.x
+        : right.y > 0.5
+          ? FIELD_SIZE - g.y
+          : g.y;
+  const dx = p.x - g.x;
+  const dy = p.y - g.y;
+  const ahead = Math.min(dx * f.x + dy * f.y, 0);
+  const aside = Math.min(dx * right.x + dy * right.y, sideWall - halfWidthIn);
+  return {
+    x: g.x + ahead * f.x + aside * right.x,
+    y: g.y + ahead * f.y + aside * right.y,
+  };
 }
 
 /**

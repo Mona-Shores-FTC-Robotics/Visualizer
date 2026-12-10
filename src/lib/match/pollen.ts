@@ -76,7 +76,18 @@ export function pollenFlights(
             ? 1
             : 0;
       if (!pieces) return;
-      landTimes(shot.t0, shot.t1, pieces).forEach((t1, i) => {
+      // A volley each: the lane's load first, halfway through the step, then the rest at its end (the
+      // super pick: its load, then the FLOWER's four streaming in behind it).
+      const volleys = Math.max(1, volleysIn(shot.command));
+      const each = Math.ceil(pieces / volleys);
+      const lands: number[] = [];
+      for (let v = 0; v < volleys; v++) {
+        const end = shot.t0 + ((shot.t1 - shot.t0) * (v + 1)) / volleys;
+        lands.push(
+          ...landTimes(shot.t0, end, Math.min(each, pieces - lands.length)),
+        );
+      }
+      lands.forEach((t1, i) => {
         const t0 = Math.max(shot.t0, t1 - NECTAR_FLIGHT_S);
         const cell =
           RED_CELLS[aimedLeft(robot.poseAt(t0).y) ? "left" : "right"];

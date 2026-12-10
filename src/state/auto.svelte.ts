@@ -39,12 +39,13 @@ import {
   type TimingValues,
 } from "../lib/timing/model";
 import type { HiveHistory } from "../lib/match/hiveView";
-import {
-  nectarTracks,
-  type NectarRobot,
-  type NectarTrack,
-} from "../lib/match/nectar";
+import { nectarTracks, type NectarTrack } from "../lib/match/nectar";
 import { pollenFlights, type PieceFlight } from "../lib/match/pollen";
+import {
+  stagedPieces,
+  type StagedPiece,
+  type StagingRobot,
+} from "../lib/match/staged";
 import {
   aimMovedLaunchSpots,
   aimOwnLaunchSpots,
@@ -381,17 +382,23 @@ export class AutoState {
     pollenFlights(this.#fieldRobots, this.hive?.values.volleyLoad ?? 4),
   );
 
+  /** Fork: a partner stand-in's POLLEN left on the tiles, and when a robot takes them (lib/match/staged.ts). */
+  staged = $derived.by((): StagedPiece[] => stagedPieces(this.#fieldRobots));
+
   /** Fork: the robots the field shows, as the NECTAR and the POLLEN need them. */
-  #fieldRobots = $derived.by((): NectarRobot[] => {
+  #fieldRobots = $derived.by((): StagingRobot[] => {
     const robot = (
       preview: PreviewResult,
-      doc: Pick<ProjectDoc, "startPoint" | "lines">,
+      doc: Pick<ProjectDoc, "startPoint" | "lines" | "auto">,
       settings: Settings,
-    ): NectarRobot => ({
+    ): StagingRobot => ({
       preview,
       poseAt: (t) =>
         previewPose(preview, Math.min(t, preview.endTime), doc, settings),
       frame: settings,
+      name: doc.auto?.exportName,
+      start: doc.startPoint,
+      endTime: preview.endTime,
     });
     if (this.#overlays.active) {
       const { previews, shown } = this.overlayTogether;

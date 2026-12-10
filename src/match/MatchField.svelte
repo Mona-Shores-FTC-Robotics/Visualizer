@@ -15,9 +15,10 @@
   import RobotSprite from "../lib/components/RobotSprite.svelte";
   import RobotTurret from "../lib/components/RobotTurret.svelte";
   import HiveCells from "../lib/match/HiveCells.svelte";
-  import { nectarTracks, type NectarRobot } from "../lib/match/nectar";
+  import { nectarTracks } from "../lib/match/nectar";
   import NectarPieces from "../lib/match/NectarPieces.svelte";
   import { pollenFlights } from "../lib/match/pollen";
+  import { stagedPieces, type StagingRobot } from "../lib/match/staged";
   import { NECTAR_RELEASE } from "../lib/match/nectarField";
   import {
     turretAimFrom,
@@ -130,12 +131,16 @@
 
   /** The robots as the NECTAR and the POLLEN need them. */
   let fieldRobots = $derived(
-    robots.map((robot, i): NectarRobot => ({
+    robots.map((robot, i): StagingRobot => ({
       preview: result.previews[i],
       poseAt: (s) => poseAt(robot, result.previews[i], s),
       frame: robot.settings,
+      name: robot.doc.auto?.exportName,
+      start: robot.doc.startPoint,
+      endTime: result.previews[i].endTime,
     })),
   );
+  let staged = $derived(stagedPieces(fieldRobots));
   let nectar = $derived(nectarTracks(result.hive.history.tips, fieldRobots));
   let pollen = $derived(
     pollenFlights(fieldRobots, result.hive.values.volleyLoad ?? 4),
@@ -335,7 +340,7 @@
         aria-hidden="true"
       >
         <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
-          <NectarPieces tracks={nectar} {pollen} seconds={t} />
+          <NectarPieces tracks={nectar} {pollen} {staged} seconds={t} />
           {#each marks as list, i (i)}
             {#each list as m (m.t)}
               <circle
