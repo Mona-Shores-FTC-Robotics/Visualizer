@@ -38,9 +38,61 @@
     ghosts: BasePoint[][];
     marks: TimeMark[][];
     t: number;
+    /** Stand-ins whose park can be dragged along the alliance wall, each a handle on the wall. */
+    parks?: ParkHandle[];
   }
 
-  let { robots, result, colors, routes, ghosts, marks, t }: Props = $props();
+  /** A park handle: where it sits (Pedro y), how far it may go, its robot's colour, and its setter. */
+  export interface ParkHandle {
+    key: string;
+    label: string;
+    y: number;
+    min: number;
+    max: number;
+    color: string;
+    set: (y: number) => void;
+  }
+
+  let {
+    robots,
+    result,
+    colors,
+    routes,
+    ghosts,
+    marks,
+    t,
+    parks = [],
+  }: Props = $props();
+
+  let handles: HTMLDivElement | undefined = $state();
+  /** The wall y under a pointer, in inches. */
+  function wallY(clientY: number): number {
+    const rect = handles!.getBoundingClientRect();
+    return FIELD_SIZE * (1 - (clientY - rect.top) / rect.height);
+  }
+  function drag(park: ParkHandle, e: PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    el.focus();
+    park.set(wallY(e.clientY));
+  }
+  function move(park: ParkHandle, e: PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    if (el.hasPointerCapture(e.pointerId)) park.set(wallY(e.clientY));
+  }
+  function key(park: ParkHandle, e: KeyboardEvent) {
+    const step = {
+      ArrowUp: 1,
+      ArrowRight: 1,
+      PageUp: 5,
+      ArrowDown: -1,
+      ArrowLeft: -1,
+      PageDown: -5,
+    }[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    park.set(park.y + step);
+  }
 
   let pixels = $state(400);
   let { x, y } = $derived(createViewport(pixels));
@@ -99,148 +151,208 @@
   cut at the floor's edge (FIELD_IMAGE_OVERHANG past it on every side). The floor inside is
   FIELD_SIZE square, and everything is placed on it.
 -->
-<div class="field">
-  <div
-    class="floor"
-    style:inset={`${(FIELD_IMAGE_OVERHANG / (FIELD_SIZE + 2 * FIELD_IMAGE_OVERHANG)) * 100}%`}
-    bind:clientWidth={pixels}
-    role="img"
-    aria-label="The field: both robots, their paths with where each is every 5 s, the POLLEN, the CELLs and where they first touch"
-  >
-    <FieldMapImage src="/fields/biobuzz-dark.webp" fieldMapName="biobuzz" />
-
-    <!-- Under the robots: the CELLs, the paths and the time marks' dots, in field inches (+y up). -->
-    <svg
-      class="layer"
-      style="z-index: 15"
-      viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
-      aria-hidden="true"
+<div class="wrap">
+  <!-- Where a stand-in parks: a rail left of the field, beside its alliance wall; drag a handle up or down. -->
+  {#if parks.length}
+    <div class="rail">
+      <div
+        class="rail-floor"
+        style:top={`${(FIELD_IMAGE_OVERHANG / (FIELD_SIZE + 2 * FIELD_IMAGE_OVERHANG)) * 100}%`}
+        style:bottom={`${(FIELD_IMAGE_OVERHANG / (FIELD_SIZE + 2 * FIELD_IMAGE_OVERHANG)) * 100}%`}
+        bind:this={handles}
+      >
+        {#each parks as park (park.key)}
+          <div
+            class="track"
+            style:top={`${(1 - park.max / FIELD_SIZE) * 100}%`}
+            style:height={`${((park.max - park.min) / FIELD_SIZE) * 100}%`}
+            style:background={park.color}
+          ></div>
+          <div
+            class="handle"
+            role="slider"
+            tabindex="0"
+            aria-label={park.label}
+            aria-orientation="vertical"
+            aria-valuemin={park.min}
+            aria-valuemax={park.max}
+            aria-valuenow={Math.round(park.y)}
+            aria-valuetext={`y ${Math.round(park.y)} in`}
+            title="Drag up or down to move where they park"
+            style:top={`${(1 - park.y / FIELD_SIZE) * 100}%`}
+            style:border-color={park.color}
+            onpointerdown={(e) => drag(park, e)}
+            onpointermove={(e) => move(park, e)}
+            onkeydown={(e) => key(park, e)}
+          >
+            P
+          </div>
+        {/each}
+      </div>
+    </div>
+  {/if}
+  <div class="field">
+    <div
+      class="floor"
+      style:inset={`${(FIELD_IMAGE_OVERHANG / (FIELD_SIZE + 2 * FIELD_IMAGE_OVERHANG)) * 100}%`}
+      bind:clientWidth={pixels}
+      role="img"
+      aria-label="The field: both robots, their paths with where each is every 5 s, the POLLEN, the CELLs and where they first touch"
     >
-      <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
-        <HiveCells
-          history={result.hive.history}
-          values={result.hive.values}
-          seconds={t}
-        />
-        {#each ghosts as route, i (i)}
-          <polyline
-            points={line(route)}
-            fill="none"
-            stroke={colors[i]}
-            stroke-opacity="0.5"
-            stroke-width="0.7"
-            stroke-dasharray="2 2"
-            stroke-linejoin="round"
-          />
-        {/each}
-        {#each routes as route, i (i)}
-          <polyline
-            points={line(route)}
-            fill="none"
-            stroke="rgba(0,0,0,.55)"
-            stroke-width="1.7"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-          <polyline
-            points={line(route)}
-            fill="none"
-            stroke={colors[i]}
-            stroke-width="0.9"
-            stroke-linejoin="round"
-            stroke-linecap="round"
-          />
-        {/each}
-        {#each robots as robot, i (i)}
-          <!-- Each robot's frame in its colour, so the two are told apart; red while touching. -->
-          <polygon
-            points={corners(
-              robotFootprint(poses[i], { ...robot.settings, safetyMargin: 0 }),
-            )}
-            fill="none"
-            stroke={touching ? "#ff2d2d" : colors[i]}
-            stroke-width="0.9"
-          />
-        {/each}
-      </g>
-    </svg>
+      <FieldMapImage src="/fields/biobuzz-dark.webp" fieldMapName="biobuzz" />
 
-    {#each robots as robot, i (i)}
-      {@const pose = poses[i]}
-      {@const box = boxCentre(pose, robot.settings)}
-      <RobotSprite
-        xy={{ x: x(box.x), y: y(box.y) }}
-        heading={-pose.heading}
-        widthPx={x(robot.settings.rLength)}
-        heightPx={x(robot.settings.rWidth)}
-        settings={{ ...robot.settings, showHeadingArrow: false }}
-        alt={robot.name}
-        zIndex={20 - i}
-      />
-      <RobotFeatures {pose} robot={robot.settings} {pixels} zIndex={20 - i} />
-      {#if drawsTeamRobot(robot.settings)}
-        {@const turret = turretOf(i)}
-        <RobotTurret
-          {pose}
-          turretDeg={turret.deg}
-          aim={turret.aim}
-          {pixels}
-          zIndex={20 - i}
-        />
-      {/if}
-    {/each}
-
-    <!-- Over the robots: the POLLEN and NECTAR in flight, the time marks' labels and the contact ring. -->
-    <svg
-      class="layer"
-      style="z-index: 30"
-      viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
-      aria-hidden="true"
-    >
-      <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
-        <NectarPieces tracks={nectar} {pollen} seconds={t} />
-        {#each marks as list, i (i)}
-          {#each list as m (m.t)}
-            <circle
-              cx={m.at.x}
-              cy={m.at.y}
-              r="1.3"
-              fill="#fff"
+      <!-- Under the robots: the CELLs, the paths and the time marks' dots, in field inches (+y up). -->
+      <svg
+        class="layer"
+        style="z-index: 15"
+        viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
+        aria-hidden="true"
+      >
+        <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
+          <HiveCells
+            history={result.hive.history}
+            values={result.hive.values}
+            seconds={t}
+          />
+          {#each ghosts as route, i (i)}
+            <polyline
+              points={line(route)}
+              fill="none"
               stroke={colors[i]}
-              stroke-width="0.6"
+              stroke-opacity="0.5"
+              stroke-width="0.7"
+              stroke-dasharray="2 2"
+              stroke-linejoin="round"
             />
           {/each}
-        {/each}
-        {#if result.contact}
-          <circle
-            cx={result.contact.at.x}
-            cy={result.contact.at.y}
-            r="9"
-            fill="none"
-            stroke="#ff2d2d"
-            stroke-opacity={touching ? 1 : 0.55}
-            stroke-width="1.2"
-            stroke-dasharray={touching ? "" : "3 2.5"}
+          {#each routes as route, i (i)}
+            <polyline
+              points={line(route)}
+              fill="none"
+              stroke="rgba(0,0,0,.55)"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+            <polyline
+              points={line(route)}
+              fill="none"
+              stroke={colors[i]}
+              stroke-width="0.9"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            />
+          {/each}
+          {#each robots as robot, i (i)}
+            <!-- Each robot's frame in its colour, so the two are told apart; red while touching. -->
+            <polygon
+              points={corners(
+                robotFootprint(poses[i], {
+                  ...robot.settings,
+                  safetyMargin: 0,
+                }),
+              )}
+              fill="none"
+              stroke={touching ? "#ff2d2d" : colors[i]}
+              stroke-width="0.9"
+            />
+          {/each}
+        </g>
+      </svg>
+
+      {#each robots as robot, i (i)}
+        {@const pose = poses[i]}
+        {@const box = boxCentre(pose, robot.settings)}
+        <RobotSprite
+          xy={{ x: x(box.x), y: y(box.y) }}
+          heading={-pose.heading}
+          widthPx={x(robot.settings.rLength)}
+          heightPx={x(robot.settings.rWidth)}
+          settings={{ ...robot.settings, showHeadingArrow: false }}
+          alt={robot.name}
+          zIndex={20 - i}
+        />
+        <RobotFeatures {pose} robot={robot.settings} {pixels} zIndex={20 - i} />
+        {#if drawsTeamRobot(robot.settings)}
+          {@const turret = turretOf(i)}
+          <RobotTurret
+            {pose}
+            turretDeg={turret.deg}
+            aim={turret.aim}
+            {pixels}
+            zIndex={20 - i}
           />
         {/if}
-      </g>
-      {#each marks as list, i (i)}
-        {#each list as m (m.t)}
-          <text
-            x={m.at.x + 2}
-            y={FIELD_SIZE - m.at.y - 1.6}
-            class="mark"
-            fill="#fff"
-            stroke="rgba(0,0,0,.85)">{m.t}s</text
-          >
-        {/each}
       {/each}
-    </svg>
+
+      <!-- Over the robots: the POLLEN and NECTAR in flight, the time marks' labels and the contact ring. -->
+      <svg
+        class="layer"
+        style="z-index: 30"
+        viewBox={`0 0 ${FIELD_SIZE} ${FIELD_SIZE}`}
+        aria-hidden="true"
+      >
+        <g transform={`matrix(1 0 0 -1 0 ${FIELD_SIZE})`}>
+          <NectarPieces tracks={nectar} {pollen} seconds={t} />
+          {#each marks as list, i (i)}
+            {#each list as m (m.t)}
+              <circle
+                cx={m.at.x}
+                cy={m.at.y}
+                r="1.3"
+                fill="#fff"
+                stroke={colors[i]}
+                stroke-width="0.6"
+              />
+            {/each}
+          {/each}
+          {#if result.contact}
+            <circle
+              cx={result.contact.at.x}
+              cy={result.contact.at.y}
+              r="9"
+              fill="none"
+              stroke="#ff2d2d"
+              stroke-opacity={touching ? 1 : 0.55}
+              stroke-width="1.2"
+              stroke-dasharray={touching ? "" : "3 2.5"}
+            />
+          {/if}
+        </g>
+        {#each marks as list, i (i)}
+          {#each list as m (m.t)}
+            <text
+              x={m.at.x + 2}
+              y={FIELD_SIZE - m.at.y - 1.6}
+              class="mark"
+              fill="#fff"
+              stroke="rgba(0,0,0,.85)">{m.t}s</text
+            >
+          {/each}
+        {/each}
+      </svg>
+    </div>
   </div>
 </div>
 
 <style>
+  .wrap {
+    display: flex;
+    gap: 4px;
+  }
+  .rail {
+    position: relative;
+    flex: none;
+    width: 32px;
+  }
+  .rail-floor {
+    position: absolute;
+    left: 0;
+    right: 0;
+  }
   .field {
+    flex: 1;
+    min-width: 0;
     position: relative;
     aspect-ratio: 1;
     overflow: hidden;
@@ -257,6 +369,38 @@
     height: 100%;
     pointer-events: none;
     overflow: visible;
+  }
+  .track {
+    position: absolute;
+    left: 50%;
+    width: 4px;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    opacity: 0.45;
+  }
+  .handle {
+    position: absolute;
+    left: 50%;
+    width: 28px;
+    height: 28px;
+    transform: translate(-50%, -50%);
+    border: 3px solid;
+    border-radius: 50%;
+    background: #111;
+    color: #fff;
+    font:
+      800 13px/22px system-ui,
+      sans-serif;
+    text-align: center;
+    cursor: ns-resize;
+    touch-action: none;
+    pointer-events: auto;
+    user-select: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  }
+  .handle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
   .mark {
     font:

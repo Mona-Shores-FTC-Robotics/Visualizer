@@ -27,7 +27,15 @@
     type OurAuto,
     type Side,
   } from "./autos";
-  import { knobsOf, withKnobs, type KnobSetting } from "./knobs";
+  import {
+    knobsOf,
+    parkOf,
+    withKnobs,
+    PARK_KEY,
+    PARK_Y_MAX,
+    PARK_Y_MIN,
+    type KnobSetting,
+  } from "./knobs";
 
   const autos = [...ourAutos(), ...standIns()];
   const values = ourValues();
@@ -98,6 +106,13 @@
     if (side === "L") leftKnobs = { ...leftKnobs, [id]: { ...k, s } };
     else rightKnobs = { ...rightKnobs, [id]: { ...k, s } };
   }
+  /** Where a side's stand-in parks, along the alliance wall (Pedro y, inches). */
+  function setPark(side: Side, y: number) {
+    const s = Math.min(PARK_Y_MAX, Math.max(PARK_Y_MIN, Math.round(y)));
+    const k = { s, timer: false };
+    if (side === "L") leftKnobs = { ...leftKnobs, [PARK_KEY]: k };
+    else rightKnobs = { ...rightKnobs, [PARK_KEY]: k };
+  }
   /** Each side's stand-in and its times, as the "Stand-in times" panel lists them. */
   let knobPanels = $derived(
     (
@@ -114,8 +129,30 @@
           ...knob,
           now: set[knob.cardId] ?? { s: knob.s, timer: false },
         })),
+        park: (() => {
+          const p = parkOf(auto!.robot);
+          return p ? { ...p, now: set[PARK_KEY]?.s ?? p.y } : null;
+        })(),
       }))
-      .filter((panel) => panel.knobs.length),
+      .filter((panel) => panel.knobs.length || panel.park),
+  );
+  /** The field's park handles: one on the wall per stand-in that parks. */
+  let parkHandles = $derived(
+    knobPanels.flatMap((panel) =>
+      panel.park
+        ? [
+            {
+              key: panel.side,
+              label: `Where ${panel.auto.name} parks, y`,
+              y: panel.park.now,
+              min: PARK_Y_MIN,
+              max: PARK_Y_MAX,
+              color: panel.side === "L" ? COLORS[0] : COLORS[1],
+              set: (y: number) => setPark(panel.side, y),
+            },
+          ]
+        : [],
+    ),
   );
   function setTip(tip: number, lands: boolean) {
     miss = lands
@@ -319,6 +356,7 @@
           {ghosts}
           {marks}
           {t}
+          parks={parkHandles}
         />
       {/if}
       <!-- The Match timeline is the clock, as in the Visualizer's Match view: drag it, play and loop on it. -->
@@ -469,6 +507,19 @@
               </div>
             </div>
           {/each}
+          {#if panel.park}
+            <div class="knob" role="group" aria-label="Where they park">
+              <div class="min-w-0 text-sm">
+                Parks at
+                <span class="text-body"
+                  >drag the P left of the field (LOADING ZONE y 94–118)</span
+                >
+              </div>
+              <span class="font-bold tabular-nums" data-testid="park-value"
+                >y {Math.round(panel.park.now)}</span
+              >
+            </div>
+          {/if}
         </section>
       {/each}
 

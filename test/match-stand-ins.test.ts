@@ -2,8 +2,8 @@
 // the students set on them to what a partner says (src/match/knobs.ts).
 import { describe, expect, it } from "vitest";
 import { ourAutos, ourValues, standIns } from "../src/match/autos";
-import { knobsOf, withKnobs } from "../src/match/knobs";
-import { previewAlone, runBeside } from "../src/partner/beside";
+import { knobsOf, parkOf, PARK_KEY, withKnobs } from "../src/match/knobs";
+import { poseOf, previewAlone, runBeside } from "../src/partner/beside";
 import { volleysOf } from "../src/lib/timing/together";
 
 const stands = standIns();
@@ -73,5 +73,21 @@ describe("a stand-in's times", () => {
   it("leaves the robot as drawn with nothing set", () => {
     const robot = find("partners/partner-park-1.pp").robot;
     expect(withKnobs(robot, {})).toBe(robot);
+  });
+
+  it("slides the park along the wall, the same distance off it", () => {
+    const robot = find("partners/partner-r-launch-park.pp").robot;
+    const drawn = parkOf(robot)!;
+    expect(drawn.y).toBeCloseTo(95.7, 1);
+    const moved = withKnobs(robot, { [PARK_KEY]: { s: 120, timer: false } });
+    expect(parkOf(moved)).toEqual({ ...drawn, y: 120 });
+    const run = previewAlone(moved, plain, values);
+    const last = poseOf(moved, run, run.endTime);
+    expect(last.x).toBeCloseTo(drawn.x, 0);
+    expect(last.y).toBeCloseTo(120, 0);
+  });
+
+  it("has no park to slide when the stand-in never parks", () => {
+    expect(parkOf(find("partners/partner-r-launch-hive.pp").robot)).toBeNull();
   });
 });
