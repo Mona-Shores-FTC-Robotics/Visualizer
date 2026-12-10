@@ -394,7 +394,7 @@
   .page {
     max-width: 640px;
     margin: 0 auto;
-    padding: 10px 12px 24px;
+    padding: 10px 12px 8px;
     font-size: 16px;
   }
   header {
@@ -416,7 +416,8 @@
   }
   .field {
     flex: none;
-    width: min(calc(100% - 90px), 40vh);
+    /* 32vh: the tablet's toolbars leave about 780 px, and "Try a TIP missing" should fit too. */
+    width: min(calc(100% - 90px), 32vh);
   }
   .play {
     display: flex;
@@ -523,7 +524,8 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 3px 10px;
-    align-items: baseline;
+    /* Centre, not baseline: the tablets' old Chrome lifted the right-hand times half a row. */
+    align-items: center;
   }
   .parks {
     margin-top: 8px;
