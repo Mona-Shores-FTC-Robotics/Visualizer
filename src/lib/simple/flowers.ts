@@ -249,7 +249,9 @@ export function flowerLinedUp(x: number, y: number): Flower | null {
  * drive stopped): the square-up to `start` when it runs, the stick coming down, the push along the
  * FLOWER's line to `contact`, the dwell, and the back-out to `start`, where it ends. With
  * `stickDownOnWayIn` (the card follows a drive card, which lowered the stick over its last
- * LOWER_WITHIN_IN) there is no stick pause: the push follows the square-up at once.
+ * LOWER_WITHIN_IN) there is no stick pause: the push follows the square-up at once. With `movesS`
+ * (the pick that fires from the FLOWER, biobuzz FlowerVolley) the robot stays against the FLOWER:
+ * the push and the back-out together take that long, and the dwell takes all the rest.
  */
 export function pickMotions(
   cardId: string,
@@ -262,6 +264,7 @@ export function pickMotions(
   t0: number,
   busy: number,
   stickDownOnWayIn = false,
+  movesS: number | null = null,
 ): MotionRecord[] {
   // The square-up, the stick and the dwell take their own times; the push and back-out share
   // what is left.
@@ -271,8 +274,14 @@ export function pickMotions(
   const scale = busy < fixed + 0.4 ? busy / (fixed + 0.4) : 1;
   const squareS = square * scale;
   const stick = stickS * scale;
-  const dwell = DWELL_S * scale;
-  const leg = (busy - squareS - stick - dwell) / 2;
+  const moving = busy - squareS - stick;
+  // A staying pick spends its time against the FLOWER, firing; a plain pick splits what is left of
+  // its time between the push and the back-out.
+  const leg =
+    movesS !== null
+      ? Math.min(movesS, moving) / 2
+      : (moving - DWELL_S * scale) / 2;
+  const dwell = movesS !== null ? moving - 2 * leg : DWELL_S * scale;
   const home: BasePoint = { x: pick.start.x, y: pick.start.y };
   const at: BasePoint = { x: pick.contact.x, y: pick.contact.y };
   const h = pick.start.headingDeg;

@@ -70,8 +70,6 @@ const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
   "partner-park-1.pp": { name: "Park at 15 s" },
   "partner-park-2.pp": { name: "Park at 15 s, from along the wall" },
   "partner-push-start.pp": { name: "Still, angled on the side wall" },
-  "partner-l-broken-down.pp": { name: "Broken down" },
-  "partner-r-broken-down.pp": { name: "Broken down" },
   "partner-r-launch-park.pp": { name: "Launch, park" },
   "partner-r-launch-park-clear.pp": {
     name: "Launch, park clear of our release mark",
@@ -79,7 +77,7 @@ const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
   "partner-r-launch-wait-park.pp": { name: "Launch, wait, park" },
   "partner-r-launch-hive.pp": { name: "Launch, wait, under the HIVE" },
   "partner-still.pp": { name: "Still", corner: true },
-  "partner-corner-park-late.pp": { name: "Park late", corner: true },
+  "partner-corner-park-late.pp": { name: "Just park", corner: true },
 };
 
 /** Which commit of biobuzz master the Autos are from, and when. */
@@ -87,6 +85,22 @@ export const SOURCE: { commit: string; date: string; subject: string } = source;
 
 /** Our Autos the page leaves out: Clockwise is not run at States (mentor, 7 Dec 2026). */
 export const HIDDEN = ["l-clockwise.pp", "r-clockwise.pp"];
+
+/**
+ * Stand-ins the page leaves out (mentor, 10 Dec 2026): no one picks "broken down" while planning
+ * with a partner, and a partner that only parks is one stand-in, "Just park" (from the corner, its
+ * wait and its park spot set on the page), not five. "Launch, FLOWER, launch, park" is left out
+ * as the same as our L-NoCross, which the list offers (mentor, 10 Dec 2026). They stay in biobuzz.
+ */
+export const HIDDEN_STAND_INS = [
+  "partner-l-broken-down.pp",
+  "partner-r-broken-down.pp",
+  "partner-park-1.pp",
+  "partner-park-2.pp",
+  "partner-leave-park.pp",
+  "partner-leave-park-hive-end.pp",
+  "partner-l-tip-park.pp",
+];
 
 /** Our Autos, by side, in name order, without {@link HIDDEN}. Throws for one that cannot be read. */
 export function ourAutos(
@@ -119,6 +133,7 @@ export function ourAutos(
  */
 export function standIns(files: Record<string, string> = STAND_INS): OurAuto[] {
   return Object.entries(files)
+    .filter(([path]) => !HIDDEN_STAND_INS.includes(path.replace(/^.*\//, "")))
     .map(([path, text]): OurAuto => {
       const base = path.replace(/^.*\//, "");
       const file = `partners/${base}`;

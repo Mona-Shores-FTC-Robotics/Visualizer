@@ -1,6 +1,12 @@
 // The volleys' POLLEN in the preview: from the turret to the CELL (pollen.ts).
 import { describe, expect, it } from "vitest";
-import { landTimes, PIECE_GAP_S, pollenAt, pollenFlights } from "./pollen";
+import {
+  landTimes,
+  PIECE_GAP_S,
+  piecesLeft,
+  pollenAt,
+  pollenFlights,
+} from "./pollen";
 import { NECTAR_FLIGHT_S, type NectarRobot } from "./nectar";
 import { RED_CELLS } from "./hiveView";
 import { turretSpans } from "../simple/aim";
@@ -24,6 +30,27 @@ function robot(
 }
 
 describe("the volleys' POLLEN", () => {
+  it("counts a volley's pieces out evenly, the last as it ends", () => {
+    const volley = { t0: 2, t1: 4 };
+    expect(piecesLeft(volley, 2, 4)).toBe(4);
+    expect(piecesLeft(volley, 2.49, 4)).toBe(4);
+    expect(piecesLeft(volley, 2.51, 4)).toBe(3);
+    expect(piecesLeft(volley, 3.99, 4)).toBe(1);
+    expect(piecesLeft(volley, 4, 4)).toBe(0);
+  });
+
+  it("counts the super FLOWER pick's eight out while it is against the FLOWER", () => {
+    // A 6 s pick: half a second of push, five at the FLOWER, half a second of back-out.
+    const pick = { t0: 12, t1: 18, fires: { t0: 12.5, t1: 17.5 } };
+    // All eight aboard through the push, none left through the back-out.
+    expect(piecesLeft(pick, 12, 8)).toBe(8);
+    expect(piecesLeft(pick, 12.5, 8)).toBe(8);
+    expect(piecesLeft(pick, 15, 8)).toBe(4);
+    expect(piecesLeft(pick, 17.4, 8)).toBe(1);
+    expect(piecesLeft(pick, 17.5, 8)).toBe(0);
+    expect(piecesLeft(pick, 17.9, 8)).toBe(0);
+  });
+
   it("lands a volley's pieces a feed's pace apart, the last as it ends", () => {
     expect(landTimes(2, 5, 4)).toEqual([
       5 - 3 * PIECE_GAP_S,

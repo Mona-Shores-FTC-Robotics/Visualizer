@@ -43,6 +43,21 @@ export function landTimes(t0: number, t1: number, pieces: number): number[] {
   );
 }
 
+/**
+ * How many of a volley's `pieces` are still in the robot at `t`, for the field's launch marker:
+ * they leave evenly over the volley, and for the pick that fires from the FLOWER over its time
+ * against the FLOWER (`fires`), none on its push and all gone by its back-out.
+ */
+export function piecesLeft(
+  shot: { t0: number; t1: number; fires?: { t0: number; t1: number } },
+  t: number,
+  pieces: number,
+): number {
+  const { t0, t1 } = shot.fires ?? shot;
+  const left = Math.ceil(pieces * (1 - (t - t0) / Math.max(1e-6, t1 - t0)));
+  return Math.max(0, Math.min(pieces, left));
+}
+
 /** Every POLLEN flight of the robots' previews; `volleyLoad` is a volley's pieces. */
 export function pollenFlights(
   robots: NectarRobot[],

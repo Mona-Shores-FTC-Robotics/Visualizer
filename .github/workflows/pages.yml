@@ -58,11 +58,14 @@ jobs:
             echo "::warning::drill-auto-traces.py failed; deploying the committed Full Match Autos"
           fi
       # The service worker names its cache after VERSION; a new name per build drops
-      # the previous deploy's saved copy (see public/sw.js).
+      # the previous deploy's saved copy (see public/sw.js). The half-hourly build can rebuild
+      # Auto Match Planning with new Autos at the same commit, so VERSION also carries a hash of
+      # its offline list (offline-match.json): new files there make the tablets save them again.
       - name: Stamp the service worker with this commit
         run: |
-          sed -i "s/const VERSION = \"dev\";/const VERSION = \"${GITHUB_SHA::12}\";/" dist/sw.js
-          grep -q "${GITHUB_SHA::12}" dist/sw.js
+          version="${GITHUB_SHA::12}-$(sha256sum dist/offline-match.json | cut -c1-8)"
+          sed -i "s/const VERSION = \"dev\";/const VERSION = \"${version}\";/" dist/sw.js
+          grep -q "${version}" dist/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

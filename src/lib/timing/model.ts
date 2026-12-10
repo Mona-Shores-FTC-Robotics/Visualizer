@@ -161,7 +161,8 @@ export const PICK_COMMAND = "PickFlower";
  * Pick flower and launch (biobuzz FlowerVolley, the PickFlowerLaunch card): the robot fires its
  * load from against the FLOWER while the stick and intake bring the FLOWER's four in behind it,
  * so one step lands two volleys' worth. Its time is the push in and the back-out
- * (PICK_LAUNCH_MOVES_S) and two volleys' feeds; an estimate until the robot has run it.
+ * (PICK_LAUNCH_MOVES_S, half each) and two volleys' feeds; an estimate until the robot has run it.
+ * Between the two moves it stays against the FLOWER, and its feed starts there, not on the push.
  */
 export const PICK_LAUNCH_COMMAND = "PickFlowerLaunch";
 export const PICK_LAUNCH_MOVES_S = 1.0;
@@ -608,6 +609,16 @@ export function previewTiming(
   let heldNectar: number | null = null;
   /** Fork: the volley that just ended (its end and its feed start), for a CallNectar right after it. */
   let lastVolley: { t1: number; feed: number } | null = null;
+  /**
+   * When the feed of a launch started at `t0` begins: the launcher at speed, and for the pick that
+   * fires from the FLOWER not before its push has ended, since its gate opens once the robot is
+   * against the FLOWER (biobuzz FlowerVolley, feedStart CONTACT).
+   */
+  const feedStart = (name: string, t0: number): number =>
+    Math.max(
+      t0 + (name === PICK_LAUNCH_COMMAND ? PICK_LAUNCH_MOVES_S / 2 : 0),
+      (spunAt ?? t0) + values.spinUpS,
+    );
 
   /**
    * Fork: when the human player's NECTAR is in this robot's lane (biobuzz `NectarIn`: the entrance
@@ -661,11 +672,8 @@ export function previewTiming(
             : t1,
         );
       lastVolley =
-        volleysIn(name) > 0 && fed
-          ? { t1, feed: Math.max(t0, (spunAt ?? t0) + values.spinUpS) }
-          : null;
-      if (volleysIn(name) > 0 && fed)
-        feeds.push(Math.max(t0, (spunAt ?? t0) + values.spinUpS));
+        volleysIn(name) > 0 && fed ? { t1, feed: feedStart(name, t0) } : null;
+      if (volleysIn(name) > 0 && fed) feeds.push(feedStart(name, t0));
       // The one-piece shot fires the NECTAR the lane holds.
       if (name === NECTAR_SHOT_COMMAND && fed) heldNectar = null;
       if (launches && fed) full = false;
@@ -703,7 +711,7 @@ export function previewTiming(
     feedStartsAt(name, t0) {
       // The feeder runs once the launcher is at speed (the settle is counted with the feed).
       if (volleysIn(name) === 0) return undefined;
-      return Math.max(t0, (spunAt ?? t0) + values.spinUpS);
+      return feedStart(name, t0);
     },
     trueAt(condition, t0, at) {
       switch (condition) {
