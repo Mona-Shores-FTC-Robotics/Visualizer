@@ -47,6 +47,7 @@
   import { polylinePath } from "./scene/svgPath";
   import HiveCells from "../lib/match/HiveCells.svelte";
   import NectarPieces from "../lib/match/NectarPieces.svelte";
+  import { piecesLeft } from "../lib/match/pollen";
   import {
     COLLISION_COLOR,
     FIELD_POINT_COLOR,
@@ -249,7 +250,8 @@
   /**
    * Fork: the volley the robot is firing at the playback clock (a Launch all step, or LaunchAll
    * alongside a wait), with the pieces still to leave, so a shot is never mistaken for a skipped one.
-   * Pieces leave evenly over the volley; null when it is not firing.
+   * Pieces leave evenly over the volley (the pick that fires from the FLOWER: over its time
+   * against the FLOWER, see piecesLeft); null when it is not firing.
    */
   let launching = $derived.by(() => {
     const preview = auto.preview;
@@ -267,10 +269,7 @@
       1,
       Math.round((auto.hive?.values.volleyLoad ?? 4) * volleysIn(shot.command)),
     );
-    const left = Math.ceil(
-      pieces * (1 - (t - shot.t0) / Math.max(1e-6, shot.t1 - shot.t0)),
-    );
-    return { pieces, left: Math.max(0, Math.min(pieces, left)) };
+    return { pieces, left: piecesLeft(shot, t, pieces) };
   });
 
   /** Screen pose for a robot sprite; sprites rotate clockwise. */
