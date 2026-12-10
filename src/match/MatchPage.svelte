@@ -136,6 +136,24 @@
       }))
       .filter((panel) => panel.knobs.length || panel.park),
   );
+  /** The field's park handles: one on the wall per stand-in that parks. */
+  let parkHandles = $derived(
+    knobPanels.flatMap((panel) =>
+      panel.park
+        ? [
+            {
+              key: panel.side,
+              label: `Where ${panel.auto.name} parks, y`,
+              y: panel.park.now,
+              min: PARK_Y_MIN,
+              max: PARK_Y_MAX,
+              color: panel.side === "L" ? COLORS[0] : COLORS[1],
+              set: (y: number) => setPark(panel.side, y),
+            },
+          ]
+        : [],
+    ),
+  );
   function setTip(tip: number, lands: boolean) {
     miss = lands
       ? miss.filter((n) => n !== tip)
@@ -338,6 +356,7 @@
           {ghosts}
           {marks}
           {t}
+          parks={parkHandles}
         />
       {/if}
       <!-- The Match timeline is the clock, as in the Visualizer's Match view: drag it, play and loop on it. -->
@@ -491,31 +510,14 @@
           {#if panel.park}
             <div class="knob" role="group" aria-label="Where they park">
               <div class="min-w-0 text-sm">
-                Parks at, along the alliance wall
+                Parks at
                 <span class="text-body"
-                  >(LOADING ZONE y 94–118; our release mark y 98)</span
+                  >drag the P on the field's wall (LOADING ZONE y 94–118)</span
                 >
               </div>
-              <div class="flex w-full items-center gap-3">
-                <input
-                  class="min-w-0 flex-1"
-                  type="range"
-                  min={PARK_Y_MIN}
-                  max={PARK_Y_MAX}
-                  step="1"
-                  value={panel.park.now}
-                  oninput={(e) =>
-                    setPark(
-                      panel.side,
-                      Number((e.currentTarget as HTMLInputElement).value),
-                    )}
-                  aria-label="Park spot, y"
-                />
-                <span
-                  class="w-16 text-right font-bold tabular-nums"
-                  data-testid="park-value">y {Math.round(panel.park.now)}</span
-                >
-              </div>
+              <span class="font-bold tabular-nums" data-testid="park-value"
+                >y {Math.round(panel.park.now)}</span
+              >
             </div>
           {/if}
         </section>

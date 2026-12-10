@@ -133,9 +133,21 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
   // Where they park: slid up the wall, kept in the link.
   const park = times.getByRole("group", { name: "Where they park" });
   await expect(park.getByTestId("park-value")).toHaveText("y 96");
-  await park.getByRole("slider", { name: "Park spot, y" }).fill("120");
-  await expect(park.getByTestId("park-value")).toHaveText("y 120");
-  await expect(page).toHaveURL(/&rk=[^&]*park:120/);
+  // Its handle on the field's wall: dragged up, then nudged with the keys.
+  const handle = page.getByRole("slider", { name: /Where .* parks/ });
+  const box = (await handle.boundingBox())!;
+  const field = (await page.locator(".handles").boundingBox())!;
+  const yAt = (y: number) => field.y + field.height * (1 - y / 141.5);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, yAt(119), { steps: 5 });
+  await page.mouse.up();
+  await expect(park.getByTestId("park-value")).toHaveText(/y 1(18|19|20)/);
+  await handle.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
+  const atNow = Number((await handle.getAttribute("aria-valuenow"))!);
+  await expect(park.getByTestId("park-value")).toHaveText(`y ${atNow}`);
+  await expect(page).toHaveURL(new RegExp(`&rk=[^&]*park:${atNow}`));
 
   // Back to one of ours: no stand-in times.
   await right.selectOption("r-no-cross.pp");

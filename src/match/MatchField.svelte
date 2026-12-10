@@ -38,9 +38,63 @@
     ghosts: BasePoint[][];
     marks: TimeMark[][];
     t: number;
+    /** Stand-ins whose park can be dragged along the alliance wall, each a handle on the wall. */
+    parks?: ParkHandle[];
   }
 
-  let { robots, result, colors, routes, ghosts, marks, t }: Props = $props();
+  /** A park handle: where it sits (Pedro y), how far it may go, its robot's colour, and its setter. */
+  export interface ParkHandle {
+    key: string;
+    label: string;
+    y: number;
+    min: number;
+    max: number;
+    color: string;
+    set: (y: number) => void;
+  }
+
+  let {
+    robots,
+    result,
+    colors,
+    routes,
+    ghosts,
+    marks,
+    t,
+    parks = [],
+  }: Props = $props();
+
+  /** The handles sit just off the wall (Pedro x), clear of the field picture's edge. */
+  const HANDLE_X_IN = 4;
+  let handles: HTMLDivElement | undefined = $state();
+  /** The wall y under a pointer, in inches. */
+  function wallY(clientY: number): number {
+    const rect = handles!.getBoundingClientRect();
+    return FIELD_SIZE * (1 - (clientY - rect.top) / rect.height);
+  }
+  function drag(park: ParkHandle, e: PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    el.focus();
+    park.set(wallY(e.clientY));
+  }
+  function move(park: ParkHandle, e: PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    if (el.hasPointerCapture(e.pointerId)) park.set(wallY(e.clientY));
+  }
+  function key(park: ParkHandle, e: KeyboardEvent) {
+    const step = {
+      ArrowUp: 1,
+      ArrowRight: 1,
+      PageUp: 5,
+      ArrowDown: -1,
+      ArrowLeft: -1,
+      PageDown: -5,
+    }[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    park.set(park.y + step);
+  }
 
   let pixels = $state(400);
   let { x, y } = $derived(createViewport(pixels));
@@ -237,6 +291,44 @@
       {/each}
     </svg>
   </div>
+  <!-- Where a stand-in parks: drag its handle up or down the alliance wall, past the LOADING ZONE. -->
+  {#if parks.length}
+    <div
+      class="floor handles"
+      style:inset={`${(FIELD_IMAGE_OVERHANG / (FIELD_SIZE + 2 * FIELD_IMAGE_OVERHANG)) * 100}%`}
+      bind:this={handles}
+    >
+      {#each parks as park (park.key)}
+        <div
+          class="track"
+          style:left={`${(HANDLE_X_IN / FIELD_SIZE) * 100}%`}
+          style:top={`${(1 - park.max / FIELD_SIZE) * 100}%`}
+          style:height={`${((park.max - park.min) / FIELD_SIZE) * 100}%`}
+          style:background={park.color}
+        ></div>
+        <div
+          class="handle"
+          role="slider"
+          tabindex="0"
+          aria-label={park.label}
+          aria-orientation="vertical"
+          aria-valuemin={park.min}
+          aria-valuemax={park.max}
+          aria-valuenow={Math.round(park.y)}
+          aria-valuetext={`y ${Math.round(park.y)} in`}
+          title="Drag along the wall to move where they park"
+          style:left={`${(HANDLE_X_IN / FIELD_SIZE) * 100}%`}
+          style:top={`${(1 - park.y / FIELD_SIZE) * 100}%`}
+          style:border-color={park.color}
+          onpointerdown={(e) => drag(park, e)}
+          onpointermove={(e) => move(park, e)}
+          onkeydown={(e) => key(park, e)}
+        >
+          P
+        </div>
+      {/each}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -257,6 +349,40 @@
     height: 100%;
     pointer-events: none;
     overflow: visible;
+  }
+  .handles {
+    pointer-events: none;
+    z-index: 40;
+  }
+  .track {
+    position: absolute;
+    width: 4px;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    opacity: 0.45;
+  }
+  .handle {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    transform: translate(-50%, -50%);
+    border: 3px solid;
+    border-radius: 50%;
+    background: #111;
+    color: #fff;
+    font:
+      800 13px/22px system-ui,
+      sans-serif;
+    text-align: center;
+    cursor: ns-resize;
+    touch-action: none;
+    pointer-events: auto;
+    user-select: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  }
+  .handle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
   .mark {
     font:
