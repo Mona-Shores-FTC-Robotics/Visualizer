@@ -615,7 +615,9 @@ Hook edits to upstream files, each marked "Fork" in a comment:
 - Asset paths go through `publicAsset()` (the site is served from `/Visualizer/`):
   `FieldMapImage`, `FieldLoadingOverlay`, `RobotImagePicker`, `TopBar`, `gifExport`.
 - `public/sw.js`, `src/main.ts`, `index.html` — network-first offline copy,
-  relative paths, the fork's title.
+  relative paths, the fork's title. `src/lib/offlineCopy.ts` registers it, also from
+  `src/match/main.ts`; `offlinePage` in `vite.config.ts` writes `offline-match.json`
+  (see [`pit-tablets-offline.md`](pit-tablets-offline.md)).
 - `vite.config.ts` — publishes `samples/*.pp` for sample links; vitest also runs
   `src/**/*.test.ts`.
 - `test/io.test.ts` — expects `maxVelocity` in the robot block.

@@ -1,8 +1,14 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import {
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { relative, resolve, sep } from "node:path";
 
 /**
  * Fork: publishes samples/*.pp at samples/ on the site, for sample links
@@ -75,8 +81,81 @@ function drillAssets(): Plugin {
   };
 }
 
+/**
+ * Fork: the list of files a page needs to work offline, written beside it for the offline copy
+ * (public/sw.js), which saves every file on it as soon as it is installed. Without it, a page's own
+ * code is only saved the next time it is requested, so a tablet that opened the page once on Wi-Fi
+ * could still fail with none.
+ *
+ * The list is the page itself, every script and stylesheet it loads (also later ones, such as a
+ * chunk it imports on demand) and every file those name (fonts, images), found by following the
+ * built files; then any file in public/ that the page's code names by its path ("/fields/...").
+ * A public file whose path the code builds at run time is not found: add it to `extra`.
+ */
+function offlinePage(page: string, listName: string, extra: string[] = []): Plugin {
+  const publicDir = resolve(import.meta.dirname, "public");
+  const publicFiles = (dir = publicDir): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = resolve(dir, entry.name);
+      return entry.isDirectory() ? publicFiles(full) : [relative(publicDir, full).split(sep).join("/")];
+    });
+  return {
+    name: "offline-page",
+    apply: "build",
+    writeBundle(options, bundle) {
+      const files = Object.values(bundle);
+      const textOf = (name: string): string => {
+        const file = bundle[name];
+        if (!file) return "";
+        if (file.type === "chunk") return file.code;
+        return typeof file.source === "string" ? file.source : "";
+      };
+      // Built files other than pages, by their own name: a hashed name is never named by chance.
+      const built = files
+        .map((file) => file.fileName)
+        .filter((name) => !name.endsWith(".html"));
+      const saved = new Set<string>([page]);
+      const queue = [page];
+      while (queue.length) {
+        const name = queue.pop()!;
+        const text = textOf(name);
+        const file = bundle[name];
+        const named = built.filter((other) => text.includes(other.split("/").pop()!));
+        if (file?.type === "chunk") named.push(...file.imports, ...file.dynamicImports);
+        for (const other of named) {
+          if (saved.has(other) || !bundle[other]) continue;
+          saved.add(other);
+          queue.push(other);
+        }
+      }
+      // Public files the page's code names by their path, as publicAsset("/fields/...") does.
+      const code = [...saved].map(textOf).join("\n");
+      for (const name of publicFiles()) {
+        if (name === "sw.js") continue;
+        const quoted = ['"', "'", "`"].some(
+          (q) => code.includes(`${q}/${name}${q}`) || code.includes(`${q}./${name}${q}`),
+        );
+        if (quoted) saved.add(name);
+      }
+      for (const name of extra) saved.add(name);
+      const list = [...saved].sort().map((name) => `./${name}`);
+      writeFileSync(
+        resolve(options.dir ?? "dist", listName),
+        `${JSON.stringify(list, null, 2)}\n`,
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [svelte(), samples(), drillAssets()],
+  plugins: [
+    svelte(),
+    samples(),
+    drillAssets(),
+    // Auto Match Planning works offline after one load (public/sw.js saves this list).
+    // favicon.ico: named only by match.html's own link.
+    offlinePage("match.html", "offline-match.json", ["favicon.ico"]),
+  ],
   server: {
     // Allow the sandboxed preview host used for live previews.
     host: "0.0.0.0",
