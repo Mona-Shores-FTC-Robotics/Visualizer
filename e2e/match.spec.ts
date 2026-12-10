@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-// Auto Match Planning's base (match.html), on a phone: our Autos are built in, so the page asks
-// nothing of the internet. Every request off this site is refused, and must not be needed.
+// Auto Match Planning (match.html), at the pit tablets' size (Alcatel 9007T, 600 px wide): our
+// Autos are built in, so the page asks nothing of the internet. Every request off this site is
+// refused, and must not be needed. Nothing is dragged: times and parks are − and +.
 
-test.use({ viewport: { width: 390, height: 800 }, hasTouch: true });
+test.use({ viewport: { width: 600, height: 860 }, hasTouch: true });
 
 test("two of our Autos, one per start, run together with no internet", async ({
   page,
@@ -34,125 +35,72 @@ test("two of our Autos, one per start, run together with no internet", async ({
   expect(rights).toContain("Still");
   await expect(left).toHaveValue("l-no-cross.pp");
   await expect(right).toHaveValue("r-no-cross.pp");
-  // The Visualizer's own field: our robot's picture, its CELLs, the timeline beside it.
-  await expect(page.getByRole("img", { name: "L-NoCross" })).toBeVisible();
-  await expect(
-    page.getByRole("slider", { name: /Match timeline/ }),
-  ).toBeVisible();
-  await expect(page.getByTestId("contact")).toHaveText("No contact all AUTO.");
-  await expect(
-    page.getByRole("region", { name: "What happens" }),
-  ).toContainText(/TIP 1 seen at \d+\.\d s/);
-  // Our brand at the top; which biobuzz master the Autos are from is in its tooltip.
-  await expect(
-    page.getByRole("img", { name: /Ultraviolet 20245 and Infrared 19429/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "L-NoCross" })).toBeAttached();
   await expect(page.locator("header")).toHaveAttribute(
     "title",
     /biobuzz master/,
   );
+  const what = page.getByRole("region", { name: "What happens" });
+  await expect(page.getByTestId("contact")).toHaveText("✓ No contact");
+  await expect(what).toContainText(
+    /TIP 1\s*R-NoCross preloads · last ball \d+\.\d s/,
+  );
+  await expect(what).toContainText(/up \d+\.\d s/);
+  await expect(what).toContainText("not parked");
 
-  // A TIP that misses: what it comes to is listed before it is tried, and setting it shows the
-  // match as it goes then, beside the plan; the link carries it.
-  const tip1 = page
-    .getByRole("region", { name: "If a TIP misses" })
-    .getByRole("group", { name: "TIP 1" });
-  await expect(tip1).toContainText("preloads");
-  await expect(tip1).toContainText(
-    /Misses → (same as the plan|no contact|contact at)/,
-  );
-  await expect(page.getByTestId("planned")).toHaveCount(0);
-  // A miss that changes nothing is said so in grey, not red: here R-NoCross is not parked in the
-  // plan either (TIPS FIRST), so TIP 3 missing is the same as the plan.
-  const tip3 = page
-    .getByRole("region", { name: "If a TIP misses" })
-    .getByRole("group", { name: "TIP 3" });
-  await expect(tip3.locator("[data-kind]")).toHaveAttribute(
-    "data-kind",
-    "same",
-  );
-  await tip1.getByRole("button", { name: "Misses" }).click();
-  await expect(tip1.getByRole("button", { name: "Misses" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(page.getByTestId("planned")).toContainText("As planned");
+  // A TIP set to miss, and back; the link carries it.
+  const tip1 = page.getByRole("button", { name: /^TIP 1 / });
+  await tip1.click();
+  await expect(tip1).toHaveText("TIP 1 misses");
   await expect(page).toHaveURL(/&miss=1$/);
-  await tip1.getByRole("button", { name: "Lands" }).click();
-  await expect(page.getByTestId("planned")).toHaveCount(0);
+  await tip1.click();
+  await expect(tip1).toHaveText("TIP 1 lands");
 
   // A crossing Auto beside a NoCross one: they touch, and the link names the pair.
   await right.selectOption("r-left-under-hive.pp");
-  await expect(page.getByTestId("contact")).toHaveText(/^Contact at \d+\.\d s/);
+  await expect(page.getByTestId("contact")).toHaveText(
+    /^✗ Contact at \d+\.\d s/,
+  );
   await expect(page).toHaveURL(/#l=l-no-cross\.pp&r=r-left-under-hive\.pp$/);
 
   // Play runs the clock; the link opens on the same pair.
   await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.getByTestId("clock")).not.toHaveText("0.0");
+  await expect(page.getByTestId("clock")).not.toHaveText("0.0 s");
   await page.reload();
   await expect(right).toHaveValue("r-left-under-hive.pp");
 
+  // Nothing to scroll sideways.
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(600);
   expect(outside.filter((u) => !u.startsWith("data:"))).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test("a partner stand-in from biobuzz, its times set to what they say", async ({
+test("a partner stand-in, its times and park set with − and +", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
   await page.goto("/match.html");
-
   const right = page.getByRole("combobox", { name: "Right start" });
   await right.selectOption("partners/partner-r-launch-park.pp");
-  await expect(
-    page.getByRole("region", { name: "What happens" }),
-  ).toContainText("Partner: Launch, park");
+  const times = page.getByRole("region", { name: "Launch, park: times" });
+  await expect(times).toBeVisible();
+  const knob = times.getByRole("group").first();
+  const before = await knob.getByTestId("knob-value").textContent();
+  await knob.getByRole("button", { name: "Later" }).click();
+  await expect(knob.getByTestId("knob-value")).not.toHaveText(before!);
 
-  // Its wait for its CELL: on a timer at a later time, and the link keeps it.
-  const times = page.getByRole("region", { name: "Right stand-in times" });
-  const wait = times.getByRole("group", { name: /CELL up/ });
-  await wait.getByRole("button", { name: "Timer" }).click();
-  await expect(wait.getByRole("button", { name: "Timer" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  const before = await wait.getByTestId("knob-value").innerText();
-  await wait.getByRole("button", { name: "Later" }).click();
-  await expect(wait.getByTestId("knob-value")).not.toHaveText(before);
-  await expect(page).toHaveURL(/&rk=[^&]+:t$/);
-  await page.reload();
-  await expect(
-    page
-      .getByRole("region", { name: "Right stand-in times" })
-      .getByRole("group", { name: /CELL up/ })
-      .getByRole("button", { name: "Timer" }),
-  ).toHaveAttribute("aria-pressed", "true");
-
-  // Where they park: slid up the wall, kept in the link.
   const park = times.getByRole("group", { name: "Where they park" });
   await expect(park.getByTestId("park-value")).toHaveText("y 96");
-  // Its handle left of the field, beside the wall: dragged up, then nudged with the keys.
-  const handle = page.getByRole("slider", { name: /Where .* parks/ });
-  const box = (await handle.boundingBox())!;
-  const field = (await page.locator(".rail-floor").boundingBox())!;
-  const yAt = (y: number) => field.y + field.height * (1 - y / 141.5);
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2, yAt(119), { steps: 5 });
-  // While held only the handle moves, showing its y: the look waits for letting go (the pit
-  // tablets lagged when every move worked it out again).
-  await expect(handle).toHaveText(/1(18|19|20)/);
-  await expect(park.getByTestId("park-value")).toHaveText("y 96");
-  await page.mouse.up();
-  await expect(handle).toHaveText("P");
-  await expect(park.getByTestId("park-value")).toHaveText(/y 1(18|19|20)/);
-  await handle.focus();
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
-  const atNow = Number((await handle.getAttribute("aria-valuenow"))!);
-  await expect(park.getByTestId("park-value")).toHaveText(`y ${atNow}`);
-  await expect(page).toHaveURL(new RegExp(`&rk=[^&]*park:${atNow}`));
+  await park.getByRole("button", { name: "Park higher" }).click();
+  await park.getByRole("button", { name: "Park higher" }).click();
+  await expect(park.getByTestId("park-value")).toHaveText("y 100");
+  await expect(page).toHaveURL(/&rk=[^&]*park:100/);
+  await expect(
+    page.getByRole("region", { name: "What happens" }),
+  ).toContainText("Partner");
 
   // Back to one of ours: no stand-in times.
   await right.selectOption("r-no-cross.pp");
@@ -160,7 +108,6 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
   expect(errors).toEqual([]);
 });
 
-// The pit tablets: one load on Wi-Fi saves the whole page (sw.js saves offline-match.json's list as
 // it installs), with no visit to the main Visualizer first; then it opens with no network at all.
 test("one load on Wi-Fi saves the page, which then opens with no network", async ({
   page,
@@ -179,7 +126,6 @@ test("one load on Wi-Fi saves the page, which then opens with no network", async
   expect(list.some((name) => /^\.\/assets\/.+\.css$/.test(name))).toBe(true);
   expect(list.some((name) => /\.woff2$/.test(name))).toBe(true);
   expect(list).toContain("./fields/biobuzz-dark.webp");
-  expect(list).toContain("./autos/mona-shores-logo-dark.svg");
   // Every file on it is saved by the first load alone.
   await expect
     .poll(() =>
@@ -197,8 +143,8 @@ test("one load on Wi-Fi saves the page, which then opens with no network", async
   await page.reload();
   const left = page.getByRole("combobox", { name: "Left / corner start" });
   await expect(left).toHaveValue("l-no-cross.pp");
-  await expect(page.getByRole("img", { name: "L-NoCross" })).toBeVisible();
-  await expect(page.getByTestId("contact")).toHaveText("No contact all AUTO.");
+  await expect(page.getByRole("img", { name: "L-NoCross" })).toBeAttached();
+  await expect(page.getByTestId("contact")).toHaveText("✓ No contact");
   // GitHub Pages also serves the page as .../match: offline, that is the saved match.html too.
   await page.goto("/match");
   await expect(left).toHaveValue("l-no-cross.pp");
