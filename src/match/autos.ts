@@ -77,7 +77,7 @@ const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
   "partner-r-launch-wait-park.pp": { name: "Launch, wait, park" },
   "partner-r-launch-hive.pp": { name: "Launch, wait, under the HIVE" },
   "partner-still.pp": { name: "Still", corner: true },
-  "partner-corner-park-late.pp": { name: "Park late", corner: true },
+  "partner-corner-park-late.pp": { name: "Just park", corner: true },
 };
 
 /** Which commit of biobuzz master the Autos are from, and when. */
@@ -87,12 +87,17 @@ export const SOURCE: { commit: string; date: string; subject: string } = source;
 export const HIDDEN = ["l-clockwise.pp", "r-clockwise.pp"];
 
 /**
- * Stand-ins the page leaves out: no one picks "broken down" while planning with a partner
- * (mentor, 10 Dec 2026). They stay in biobuzz as test cases.
+ * Stand-ins the page leaves out (mentor, 10 Dec 2026): no one picks "broken down" while planning
+ * with a partner, and a partner that only parks is one stand-in, "Just park" (from the corner, its
+ * wait and its park spot set on the page), not five. They stay in biobuzz.
  */
 export const HIDDEN_STAND_INS = [
   "partner-l-broken-down.pp",
   "partner-r-broken-down.pp",
+  "partner-park-1.pp",
+  "partner-park-2.pp",
+  "partner-leave-park.pp",
+  "partner-leave-park-hive-end.pp",
 ];
 
 /** Our Autos, by side, in name order, without {@link HIDDEN}. Throws for one that cannot be read. */
