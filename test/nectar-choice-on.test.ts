@@ -16,7 +16,8 @@ import type { AutoCard, FirstOfCard } from "../src/lib/auto/types";
 const values = ourValues();
 const plain = { choices: {}, tips: {} };
 const solo = ourAutos().find((a) => a.file.endsWith("r-solo.pp"))!;
-const parkLate = standIns().find((a) =>
+// Hidden from the page's picker since 10 Dec 2026, still a partner that parks late.
+const parkLate = standIns(undefined, []).find((a) =>
   a.file.endsWith("partner-corner-park-late.pp"),
 )!;
 

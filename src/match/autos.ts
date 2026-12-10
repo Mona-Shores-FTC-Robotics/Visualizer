@@ -76,6 +76,11 @@ const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
     name: "Park right away, at the HIVE end",
   },
   "partner-l-launch-park.pp": { name: "Launch, park" },
+  // Partner styles from StatesAutoExperiment, "Launch" as the other stand-ins (mentor, 10 Dec 2026).
+  "partner-l-launch-park-large.pp": { name: "Launch, park (large)" },
+  "partner-l-launch-park-normal.pp": { name: "Launch, park (normal)" },
+  "partner-l-launch-park-small.pp": { name: "Launch, park (small)" },
+  "partner-l-launch-hide-park.pp": { name: "Launch, hide, park" },
   "partner-l-tip-park.pp": { name: "Launch, FLOWER, launch, park" },
   "partner-l-stage-park.pp": { name: "Set POLLEN down, park" },
   "partner-park-1.pp": { name: "Park at 15 s" },
@@ -89,10 +94,26 @@ const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
   "partner-r-launch-hive.pp": { name: "Launch, wait, under the HIVE" },
   "partner-still.pp": { name: "Still", corner: true },
   "partner-corner-park-late.pp": { name: "Just park", corner: true },
+  // The one partner that only parks (mentor, 10 Dec 2026): from the corner, its 4 POLLEN staged
+  // between it and the alliance wall; its wait and its park spot are set on the page.
   "partner-stage-alliance-wall-park.pp": {
-    name: "Staged, park at the alliance wall",
+    name: "Park, staged POLLEN",
+    corner: true,
   },
 };
+
+/**
+ * Stand-ins from an experiment branch the page lists with the partners, not under the branch, before
+ * they reach master (mentor, 10 Dec 2026: "Park, staged POLLEN" is the one partner that only parks,
+ * and the left partner styles drawn on StatesAutoExperiment are stand-ins like the rest).
+ */
+export const PROMOTED_STAND_INS = [
+  "partner-stage-alliance-wall-park.pp",
+  "partner-l-launch-park-large.pp",
+  "partner-l-launch-park-normal.pp",
+  "partner-l-launch-park-small.pp",
+  "partner-l-launch-hide-park.pp",
+];
 
 /** Which commit of biobuzz master the Autos are from, and when. */
 export const SOURCE: { commit: string; date: string; subject: string } = source;
@@ -102,8 +123,8 @@ export const HIDDEN = ["l-clockwise.pp", "r-clockwise.pp"];
 
 /**
  * Stand-ins the page leaves out (mentor, 10 Dec 2026): no one picks "broken down" while planning
- * with a partner, and a partner that only parks is one stand-in, "Just park" (from the corner, its
- * wait and its park spot set on the page), not five. "Launch, FLOWER, launch, park" is left out
+ * with a partner, and a partner that only parks is one stand-in, "Park, staged POLLEN" (from the
+ * corner, its POLLEN between it and the alliance wall, its wait and its park spot set on the page). "Launch, FLOWER, launch, park" is left out
  * as the same as our L-NoCross, which the list offers (mentor, 10 Dec 2026). They stay in biobuzz.
  */
 export const HIDDEN_STAND_INS = [
@@ -114,6 +135,10 @@ export const HIDDEN_STAND_INS = [
   "partner-leave-park.pp",
   "partner-leave-park-hive-end.pp",
   "partner-l-tip-park.pp",
+  // "Park, staged POLLEN" covers these (mentor, 10 Dec 2026), and no one plans beside the angled one.
+  "partner-corner-park-late.pp",
+  "partner-l-stage-park.pp",
+  "partner-push-start.pp",
 ];
 
 /** Our Autos, by side, in name order, without {@link HIDDEN}. Throws for one that cannot be read. */
@@ -145,9 +170,13 @@ export function ourAutos(
  * The stand-ins, in name order: each on the side its start is on (the left start is the top half
  * of the field in red's frame), or in the corner, by {@link STAND_IN_NAMES}.
  */
-export function standIns(files: Record<string, string> = STAND_INS): OurAuto[] {
+export function standIns(
+  files: Record<string, string> = STAND_INS,
+  /** Left out: the page's {@link HIDDEN_STAND_INS}; a test may pass none to reach them all. */
+  hidden: string[] = HIDDEN_STAND_INS,
+): OurAuto[] {
   return Object.entries(files)
-    .filter(([path]) => !HIDDEN_STAND_INS.includes(path.replace(/^.*\//, "")))
+    .filter(([path]) => !hidden.includes(path.replace(/^.*\//, "")))
     .map(([path, text]): OurAuto => {
       const base = path.replace(/^.*\//, "");
       const file = `partners/${base}`;
@@ -191,6 +220,11 @@ export function experimentAutos(
       ? standIns({ [`./autos/partners/${base}`]: text })[0]
       : ourAutos({ [`./autos/${base}`]: text })[0];
     if (!made) continue;
+    // A promoted stand-in goes with the partners, not under its branch.
+    if (partner && PROMOTED_STAND_INS.includes(base)) {
+      out.push({ ...made, file: prefix + made.file });
+      continue;
+    }
     out.push({
       ...made,
       file: prefix + made.file,

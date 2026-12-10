@@ -9,11 +9,13 @@ import { volleysOf } from "../src/lib/timing/together";
 const stands = standIns();
 const values = ourValues();
 const plain = { choices: {}, tips: {} };
-const find = (file: string) => stands.find((a) => a.file === file)!;
+/** Every stand-in, the page's hidden ones too: their knobs are still tested. */
+const every = standIns(undefined, []);
+const find = (file: string) => every.find((a) => a.file === file)!;
 
 describe("the stand-ins", () => {
   it("are all built in, each on the side its start is on", () => {
-    expect(stands.length).toBeGreaterThanOrEqual(9);
+    expect(stands.length).toBeGreaterThanOrEqual(6);
     expect(stands.some((a) => /broken/i.test(a.file))).toBe(false);
     for (const a of stands) {
       expect(a.standIn).toBe(true);
@@ -21,8 +23,6 @@ describe("the stand-ins", () => {
       if (/partner-r-/.test(a.file)) expect(a.side).toBe("R");
     }
     expect(find("partners/partner-r-launch-park.pp").name).toBe("Launch, park");
-    // A partner that only parks is one stand-in: Just park, from the corner.
-    expect(find("partners/partner-corner-park-late.pp").name).toBe("Just park");
     for (const gone of [
       "park-1",
       "park-2",
@@ -30,6 +30,10 @@ describe("the stand-ins", () => {
       "leave-park-hive-end",
       // The same as our L-NoCross, which the list offers (mentor, 10 Dec 2026).
       "l-tip-park",
+      // A partner that only parks is one stand-in, "Park, staged POLLEN" (mentor, 10 Dec 2026).
+      "corner-park-late",
+      "l-stage-park",
+      "push-start",
     ])
       expect(stands.some((a) => a.file === `partners/partner-${gone}.pp`)).toBe(
         false,
