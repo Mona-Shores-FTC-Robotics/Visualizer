@@ -13,7 +13,7 @@ const find = (file: string) => stands.find((a) => a.file === file)!;
 
 describe("the stand-ins", () => {
   it("are all built in, each on the side its start is on", () => {
-    expect(stands.length).toBeGreaterThanOrEqual(10);
+    expect(stands.length).toBeGreaterThanOrEqual(9);
     expect(stands.some((a) => /broken/i.test(a.file))).toBe(false);
     for (const a of stands) {
       expect(a.standIn).toBe(true);
@@ -28,6 +28,8 @@ describe("the stand-ins", () => {
       "park-2",
       "leave-park",
       "leave-park-hive-end",
+      // The same as our L-NoCross, which the list offers (mentor, 10 Dec 2026).
+      "l-tip-park",
     ])
       expect(stands.some((a) => a.file === `partners/partner-${gone}.pp`)).toBe(
         false,
