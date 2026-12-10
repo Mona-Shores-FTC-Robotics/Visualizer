@@ -9,30 +9,9 @@
   },
   "lines": [
     {
-      "id": "line-r-no-cross-to-right-auto-hive",
-      "color": "#76b7b2",
-      "name": "to RIGHT_AUTO_HIVE",
-      "locked": false,
-      "waitBeforeMs": 0,
-      "waitAfterMs": 0,
-      "waitBeforeName": "",
-      "waitAfterName": "",
-      "kind": "atomic",
-      "endPoint": {
-        "x": 59.2,
-        "y": 20.9
-      },
-      "controlPoints": [],
-      "heading": {
-        "type": "linear",
-        "startDeg": 90,
-        "endDeg": 96.1
-      }
-    },
-    {
       "id": "line-rnc-hive-to-garden",
       "color": "#76b7b2",
-      "name": "RIGHT_AUTO_HIVE to WALL_FLOWER_STAGING",
+      "name": "to WALL_FLOWER_STAGING",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -46,7 +25,7 @@
       "controlPoints": [],
       "heading": {
         "type": "linear",
-        "startDeg": 96.1,
+        "startDeg": 90,
         "endDeg": 180
       }
     },
@@ -914,10 +893,6 @@
   "sequence": [
     {
       "kind": "path",
-      "lineId": "line-r-no-cross-to-right-auto-hive"
-    },
-    {
-      "kind": "path",
       "lineId": "line-rnc-hive-to-garden"
     },
     {
@@ -1096,11 +1071,6 @@
         47.2,
         180
       ],
-      "RIGHT_AUTO_HIVE": [
-        59.2,
-        20.9,
-        96.1
-      ],
       "RIGHT_PARK": [
         14.5,
         96,
@@ -1141,7 +1111,6 @@
       "line-rnc-topup-park": "RIGHT_PARK",
       "line-rnc-topup-park-2": "RIGHT_PARK",
       "line-rnc-wait-park-2": "RIGHT_PARK",
-      "line-r-no-cross-to-right-auto-hive": "RIGHT_AUTO_HIVE",
       "line-rnc-hive-to-garden": "WALL_FLOWER_STAGING",
       "line-rnc-offset-to-flower": "R_GARDEN_WALL",
       "line-rnc-offset-park-3": "RIGHT_PARK",
@@ -1154,15 +1123,9 @@
         "name": "SpinUp"
       },
       {
-        "id": "c-r-no-cross-to-right-auto-hive",
-        "kind": "path",
-        "lineId": "line-r-no-cross-to-right-auto-hive",
-        "park": false
-      },
-      {
         "id": "c-mw0c4s3r-6hhtw",
         "kind": "action",
-        "name": "LaunchAll"
+        "name": "LaunchAllAimed"
       },
       {
         "id": "c-rnc-hive-to-garden",
@@ -1395,7 +1358,6 @@
     },
     "teamSpots": [
       "LEFT_AUTO_OFFSET",
-      "RIGHT_AUTO_HIVE",
       "RIGHT_AUTO_OFFSET",
       "RIGHT_PARK",
       "RIGHT_START",

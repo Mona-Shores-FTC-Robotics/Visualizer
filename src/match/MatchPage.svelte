@@ -20,6 +20,7 @@
   } from "../partner/beside";
   import {
     ourAutos,
+    experimentAutos,
     ourValues,
     standIns,
     SOURCE,
@@ -36,7 +37,11 @@
     type KnobSetting,
   } from "./knobs";
 
-  const autos = [...ourAutos(), ...standIns()];
+  const autos = [...ourAutos(), ...standIns(), ...experimentAutos()];
+  /** The experiment branches with an Auto on the page, each listed apart in the pickers. */
+  const EXPERIMENTS = [
+    ...new Set(autos.flatMap((a) => (a.experiment ? [a.experiment] : []))),
+  ];
   const values = ourValues();
   const bySide = (side: Side) =>
     autos.filter((a) => a.corner || a.side === side);
@@ -263,16 +268,27 @@
           onchange={(e) => pick(slot.side, e.currentTarget.value)}
         >
           <optgroup label="Our Autos">
-            {#each slot.list.filter((a) => !a.standIn) as auto (auto.file)}
+            {#each slot.list.filter((a) => !a.standIn && !a.experiment) as auto (auto.file)}
               <option value={auto.file}>{auto.name}</option>
             {/each}
           </optgroup>
           {#each [{ label: `Partner from the ${slot.side === "L" ? "left" : "right"} start`, corner: false }, { label: "Partner from the corner", corner: true }] as group (group.label)}
             <optgroup label={group.label}>
-              {#each slot.list.filter((a) => a.standIn && a.corner === group.corner) as auto (auto.file)}
+              {#each slot.list.filter((a) => a.standIn && !a.experiment && a.corner === group.corner) as auto (auto.file)}
                 <option value={auto.file}>{auto.name}</option>
               {/each}
             </optgroup>
+          {/each}
+          <!-- Not on master yet: a biobuzz branch's new or changed Autos (experiments.json). -->
+          {#each EXPERIMENTS as branch (branch)}
+            {@const list = slot.list.filter((a) => a.experiment === branch)}
+            {#if list.length}
+              <optgroup label="Experiment (not on master): {branch}">
+                {#each list as auto (auto.file)}
+                  <option value={auto.file}>{auto.name}</option>
+                {/each}
+              </optgroup>
+            {/if}
           {/each}
         </select>
       </label>
