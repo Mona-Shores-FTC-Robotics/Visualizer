@@ -21,7 +21,17 @@ describe("the stand-ins", () => {
       if (/partner-r-/.test(a.file)) expect(a.side).toBe("R");
     }
     expect(find("partners/partner-r-launch-park.pp").name).toBe("Launch, park");
-    expect(find("partners/partner-leave-park.pp").name).toBe("Park right away");
+    // A partner that only parks is one stand-in: Just park, from the corner.
+    expect(find("partners/partner-corner-park-late.pp").name).toBe("Just park");
+    for (const gone of [
+      "park-1",
+      "park-2",
+      "leave-park",
+      "leave-park-hive-end",
+    ])
+      expect(stands.some((a) => a.file === `partners/partner-${gone}.pp`)).toBe(
+        false,
+      );
     // The corner partner is on neither start.
     expect(find("partners/partner-still.pp").corner).toBe(true);
     expect(find("partners/partner-r-launch-park.pp").corner).toBe(false);
@@ -43,17 +53,19 @@ describe("the stand-ins", () => {
 
 describe("a stand-in's times", () => {
   it("lists each wait with its time, as drawn", () => {
-    const knobs = knobsOf(find("partners/partner-park-1.pp").robot);
+    const knobs = knobsOf(find("partners/partner-corner-park-late.pp").robot);
     expect(knobs).toHaveLength(1);
-    expect(knobs[0].s).toBe(15);
+    expect(knobs[0].s).toBe(25.5);
     expect(knobs[0].watchesCell).toBe(false);
   });
 
   it("moves the robot when a time is set: parks 10 s sooner", () => {
-    const robot = find("partners/partner-park-1.pp").robot;
+    const robot = find("partners/partner-corner-park-late.pp").robot;
     const [knob] = knobsOf(robot);
     const end = (r: typeof robot) => previewAlone(r, plain, values).endTime;
-    const sooner = withKnobs(robot, { [knob.cardId]: { s: 5, timer: false } });
+    const sooner = withKnobs(robot, {
+      [knob.cardId]: { s: 15.5, timer: false },
+    });
     expect(end(robot) - end(sooner)).toBeCloseTo(10, 1);
   });
 
@@ -72,7 +84,7 @@ describe("a stand-in's times", () => {
   });
 
   it("leaves the robot as drawn with nothing set", () => {
-    const robot = find("partners/partner-park-1.pp").robot;
+    const robot = find("partners/partner-corner-park-late.pp").robot;
     expect(withKnobs(robot, {})).toBe(robot);
   });
 

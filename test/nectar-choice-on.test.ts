@@ -52,7 +52,7 @@ describe("a NECTAR route choice", () => {
     expect(takesNectar(previewAlone(solo.robot, plain, values))).toBe(true);
   });
 
-  it("takes the NECTAR on the Auto Match Planning page, beside Park late", () => {
+  it("takes the NECTAR on the Auto Match Planning page, beside Just park", () => {
     const beside = runBeside(solo.robot, parkLate.robot, plain, values, false);
     expect(takesNectar(beside.previews[0])).toBe(true);
   });

@@ -18,6 +18,7 @@
   import { nectarTracks, type NectarRobot } from "../lib/match/nectar";
   import NectarPieces from "../lib/match/NectarPieces.svelte";
   import { pollenFlights } from "../lib/match/pollen";
+  import { NECTAR_RELEASE } from "../lib/match/nectarField";
   import {
     turretAimFrom,
     turretDegAt,
@@ -64,21 +65,43 @@
     parks = [],
   }: Props = $props();
 
+  /** The LOADING ZONE along the red alliance wall, Pedro y (inches), as the field's tape. */
+  const LOADING_ZONE_Y = [94, 118] as const;
   let handles: HTMLDivElement | undefined = $state();
   /** The wall y under a pointer, in inches. */
   function wallY(clientY: number): number {
     const rect = handles!.getBoundingClientRect();
     return FIELD_SIZE * (1 - (clientY - rect.top) / rect.height);
   }
+  /**
+   * The handle being dragged and where it is. A drag moves only the handle; the look is worked out
+   * again once, when it is let go. Working it out on every move (both Autos, and each TIP's miss)
+   * made the handle lag far behind the finger on the pit tablets.
+   */
+  let dragging: { key: string; y: number } | null = $state(null);
+  const clampY = (park: ParkHandle, y: number) =>
+    Math.round(Math.min(park.max, Math.max(park.min, y)));
+  const shownY = (park: ParkHandle) =>
+    dragging?.key === park.key ? dragging.y : park.y;
   function drag(park: ParkHandle, e: PointerEvent) {
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     el.focus();
-    park.set(wallY(e.clientY));
+    dragging = { key: park.key, y: clampY(park, wallY(e.clientY)) };
   }
   function move(park: ParkHandle, e: PointerEvent) {
     const el = e.currentTarget as HTMLElement;
-    if (el.hasPointerCapture(e.pointerId)) park.set(wallY(e.clientY));
+    if (!el.hasPointerCapture(e.pointerId) || dragging?.key !== park.key)
+      return;
+    const y = clampY(park, wallY(e.clientY));
+    if (y !== dragging.y) dragging = { key: park.key, y };
+  }
+  /** Let go (or the drag was taken away): the park moves to where the handle is. */
+  function drop(park: ParkHandle) {
+    if (dragging?.key !== park.key) return;
+    const y = dragging.y;
+    dragging = null;
+    if (y !== Math.round(park.y)) park.set(y);
   }
   function key(park: ParkHandle, e: KeyboardEvent) {
     const step = {
@@ -161,6 +184,20 @@
         style:bottom={`${(FIELD_IMAGE_OVERHANG / (FIELD_SIZE + 2 * FIELD_IMAGE_OVERHANG)) * 100}%`}
         bind:this={handles}
       >
+        <!-- The LOADING ZONE along the wall, and our NECTAR release mark in it. -->
+        <div
+          class="zone"
+          style:top={`${(1 - LOADING_ZONE_Y[1] / FIELD_SIZE) * 100}%`}
+          style:height={`${((LOADING_ZONE_Y[1] - LOADING_ZONE_Y[0]) / FIELD_SIZE) * 100}%`}
+          title="LOADING ZONE"
+        >
+          <span>LZ</span>
+        </div>
+        <div
+          class="release"
+          style:top={`${(1 - NECTAR_RELEASE.y / FIELD_SIZE) * 100}%`}
+          title="Our NECTAR release mark"
+        ></div>
         {#each parks as park (park.key)}
           <div
             class="track"
@@ -176,16 +213,21 @@
             aria-orientation="vertical"
             aria-valuemin={park.min}
             aria-valuemax={park.max}
-            aria-valuenow={Math.round(park.y)}
-            aria-valuetext={`y ${Math.round(park.y)} in`}
+            aria-valuenow={Math.round(shownY(park))}
+            aria-valuetext={`y ${Math.round(shownY(park))} in`}
             title="Drag up or down to move where they park"
-            style:top={`${(1 - park.y / FIELD_SIZE) * 100}%`}
+            class:held={dragging?.key === park.key}
+            style:top={`${(1 - shownY(park) / FIELD_SIZE) * 100}%`}
             style:border-color={park.color}
             onpointerdown={(e) => drag(park, e)}
             onpointermove={(e) => move(park, e)}
+            onpointerup={() => drop(park)}
+            onpointercancel={() => drop(park)}
+            onlostpointercapture={() => drop(park)}
             onkeydown={(e) => key(park, e)}
           >
-            P
+            <!-- While dragged it shows its y, since the times panel only changes on letting go. -->
+            {dragging?.key === park.key ? dragging.y : "P"}
           </div>
         {/each}
       </div>
@@ -370,6 +412,33 @@
     pointer-events: none;
     overflow: visible;
   }
+  .zone {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    border: 1.5px solid #e15759;
+    border-radius: 4px;
+    background: rgba(225, 87, 89, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .zone span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font:
+      700 9px system-ui,
+      sans-serif;
+    color: #e15759;
+    letter-spacing: 0.05em;
+  }
+  .release {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1.5px dashed #f0c419;
+  }
   .track {
     position: absolute;
     left: 50%;
@@ -397,6 +466,12 @@
     pointer-events: auto;
     user-select: none;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  }
+  /* Wide enough for "120" while dragged. */
+  .handle.held {
+    width: 40px;
+    border-radius: 14px;
+    font-size: 12px;
   }
   .handle:focus-visible {
     outline: 2px solid #fff;
