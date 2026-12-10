@@ -36,7 +36,7 @@ test("two of our Autos, one per start, run together with no internet", async ({
   await expect(left).toHaveValue("l-no-cross.pp");
   await expect(right).toHaveValue("r-no-cross.pp");
   await expect(page.getByRole("img", { name: "L-NoCross" })).toBeAttached();
-  await expect(page.locator("header")).toHaveAttribute(
+  await expect(page.locator(".pick")).toHaveAttribute(
     "title",
     /biobuzz master/,
   );
