@@ -18,7 +18,7 @@ import {
 } from "./tree";
 import { poseAlong, type Motion } from "./motion";
 import { LOWER_WITHIN_IN, pickFrom, pickMotions } from "../simple/flowers";
-import { gatherPlan } from "../simple/garden";
+import { CORNERS, GARDENS, gatherPlan } from "../simple/garden";
 import { isGuardedAuto } from "../simple/steps";
 import {
   DEFAULT_TIMEOUT_S,
@@ -373,6 +373,7 @@ export const GRAB_COMMANDS: ReadonlySet<string> = new Set([
   "PickFlower",
   "PickFlowerLaunch",
   "GardenGather",
+  "CornerGather",
 ]);
 
 type Signal = { abortTo: Guard } | null;
@@ -779,22 +780,24 @@ export function simulateAuto(
         const deadline = pendingDeadline(guards);
         // Fork: a GardenGather takes as long as its drive in and back (lib/simple/garden.ts).
         // Fork: its whole time from the timing (gardenGatherS), never past the step's limit.
-        const gatherTotal =
-          card.name === "GardenGather"
-            ? timing?.actionSeconds(card.name, t)
-            : undefined;
-        const gather =
-          card.name === "GardenGather"
-            ? gatherPlan(
-                card.id,
-                { ...pos, headingDeg: heading },
-                t,
-                gatherTotal === undefined
-                  ? undefined
-                  : Math.min(gatherTotal, card.timeoutS ?? DEFAULT_TIMEOUT_S),
-                catalog.settings.rWidth / 2,
-              )
-            : null;
+        // Fork: a CornerGather is the same gather in a scoring-table corner (garden.ts CORNERS).
+        const gathers =
+          card.name === "GardenGather" || card.name === "CornerGather";
+        const gatherTotal = gathers
+          ? timing?.actionSeconds(card.name, t)
+          : undefined;
+        const gather = gathers
+          ? gatherPlan(
+              card.id,
+              { ...pos, headingDeg: heading },
+              t,
+              gatherTotal === undefined
+                ? undefined
+                : Math.min(gatherTotal, card.timeoutS ?? DEFAULT_TIMEOUT_S),
+              catalog.settings.rWidth / 2,
+              card.name === "CornerGather" ? CORNERS : GARDENS,
+            )
+          : null;
         const busy = gather
           ? gather.seconds
           : commandSeconds(auto, card, timing, t);

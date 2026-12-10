@@ -672,7 +672,7 @@ export function previewTiming(
       // A GARDEN gather that runs its step takes the row's four (biobuzz's simulator with the
       // corner wheels, PR #774): the lane is full as it ends, so an IntakeFull check right after
       // it reads full at once, as on the robot.
-      if (name === GATHER_COMMAND) full = true;
+      if (name === GATHER_COMMAND || name === "CornerGather") full = true;
     },
     becameTrue(condition, t) {
       if (condition === "IntakeFull") full = true;
