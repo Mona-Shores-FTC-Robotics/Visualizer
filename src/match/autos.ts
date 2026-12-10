@@ -89,7 +89,8 @@ export const HIDDEN = ["l-clockwise.pp", "r-clockwise.pp"];
 /**
  * Stand-ins the page leaves out (mentor, 10 Dec 2026): no one picks "broken down" while planning
  * with a partner, and a partner that only parks is one stand-in, "Just park" (from the corner, its
- * wait and its park spot set on the page), not five. They stay in biobuzz.
+ * wait and its park spot set on the page), not five. "Launch, FLOWER, launch, park" is left out
+ * as the same as our L-NoCross, which the list offers (mentor, 10 Dec 2026). They stay in biobuzz.
  */
 export const HIDDEN_STAND_INS = [
   "partner-l-broken-down.pp",
@@ -98,6 +99,7 @@ export const HIDDEN_STAND_INS = [
   "partner-park-2.pp",
   "partner-leave-park.pp",
   "partner-leave-park-hive-end.pp",
+  "partner-l-tip-park.pp",
 ];
 
 /** Our Autos, by side, in name order, without {@link HIDDEN}. Throws for one that cannot be read. */
