@@ -69,8 +69,10 @@
       .join(",");
   let left = $state.raw(byFile(LEFT, hashParams.get("l") ?? "l-no-cross.pp"));
   let right = $state.raw(byFile(RIGHT, hashParams.get("r") ?? "r-no-cross.pp"));
-  let leftKnobs = $state.raw<Knobs>(knobsFromHash("lk"));
-  let rightKnobs = $state.raw<Knobs>(knobsFromHash("rk"));
+  const linkLeft = knobsFromHash("lk");
+  const linkRight = knobsFromHash("rk");
+  let leftKnobs = $state.raw<Knobs>(linkLeft);
+  let rightKnobs = $state.raw<Knobs>(linkRight);
   /** The TIPs set to miss their first try. */
   let miss = $state.raw<number[]>(
     (hashParams.get("miss") ?? "")
@@ -90,10 +92,10 @@
   function pick(side: Side, file: string) {
     if (side === "L") {
       left = byFile(LEFT, file);
-      leftKnobs = {};
+      leftKnobs = appliedLeft = {};
     } else {
       right = byFile(RIGHT, file);
-      rightKnobs = {};
+      rightKnobs = appliedRight = {};
     }
     miss = [];
   }
@@ -114,8 +116,26 @@
       : [...miss, tip].sort((a, b) => a - b);
   }
 
-  let leftRobot = $derived(withKnobs(left.robot, leftKnobs));
-  let rightRobot = $derived(withKnobs(right.robot, rightKnobs));
+  /**
+   * The times the look is worked out with: the shown ones, once the taps have paused for
+   * SETTLE_MS. A − or + shows its number at once; working the look out on every tap made a run
+   * of taps lag on the pit tablets. A new pick applies at once.
+   */
+  const SETTLE_MS = 400;
+  let appliedLeft = $state.raw<Knobs>(linkLeft);
+  let appliedRight = $state.raw<Knobs>(linkRight);
+  $effect(() => {
+    const l = leftKnobs;
+    const r = rightKnobs;
+    if (l === appliedLeft && r === appliedRight) return;
+    const timer = setTimeout(() => {
+      appliedLeft = l;
+      appliedRight = r;
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  });
+  let leftRobot = $derived(withKnobs(left.robot, appliedLeft));
+  let rightRobot = $derived(withKnobs(right.robot, appliedRight));
 
   /** The partner panels: each stand-in's times and park, set to what they say. */
   let panels = $derived(
@@ -222,17 +242,15 @@
 </script>
 
 <div class="page">
-  <!-- Which biobuzz master the Autos are from stays in the header's tooltip, out of the way. -->
-  <header
+  <!-- No heading, for room (mentor, 10 Dec 2026). Which biobuzz master the Autos are from stays in
+       the pickers' tooltip, out of the way. -->
+  <div
+    class="pick"
     title="Our Autos from biobuzz master {SOURCE.commit.slice(
       0,
       7,
     )}: {SOURCE.subject}"
   >
-    <h1>Auto Match Planning</h1>
-  </header>
-
-  <div class="pick">
     {#each [{ side: "L" as Side, label: "Left / corner start", list: LEFT, now: left }, { side: "R" as Side, label: "Right start", list: RIGHT, now: right }] as slot, i (slot.side)}
       <label>
         <span class="lab"
@@ -281,12 +299,24 @@
         >{#if playing}<Pause size={26} />{:else}<Play size={26} />{/if}</button
       >
       <b class="clock" data-testid="clock">{t.toFixed(1)} s</b>
+      <!-- Try a TIP missing: one tap per TIP, beside Play to save room. -->
+      {#if tipNumbers.length}
+        <div class="tips" role="group" aria-label="Try a TIP missing">
+          {#each tipNumbers as n (n)}
+            <button
+              class:miss={miss.includes(n)}
+              aria-pressed={miss.includes(n)}
+              onclick={() => toggleTip(n)}
+              >TIP {n} {miss.includes(n) ? "misses" : "lands"}</button
+            >
+          {/each}
+        </div>
+      {/if}
     </div>
   </div>
 
   {#each panels as panel (panel.side)}
     <section class="card" aria-label="{panel.auto.name}: times">
-      <h2>{panel.auto.name}: set to what they say</h2>
       {#each panel.knobs as knob (knob.cardId)}
         <div class="row" role="group" aria-label={knob.label}>
           <span class="what">{knob.label}</span>
@@ -372,40 +402,14 @@
       {/each}
     </div>
   </section>
-
-  {#if tipNumbers.length}
-    <section class="card" aria-label="Try a TIP missing">
-      <h2>Try a TIP missing (tap to switch)</h2>
-      <div class="tips">
-        {#each tipNumbers as n (n)}
-          <button
-            class:miss={miss.includes(n)}
-            aria-pressed={miss.includes(n)}
-            onclick={() => toggleTip(n)}
-            >TIP {n} {miss.includes(n) ? "misses" : "lands"}</button
-          >
-        {/each}
-      </div>
-    </section>
-  {/if}
 </div>
 
 <style>
   .page {
     max-width: 640px;
     margin: 0 auto;
-    padding: 10px 12px 24px;
+    padding: 10px 12px 8px;
     font-size: 16px;
-  }
-  header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 8px;
-  }
-  h1 {
-    font-size: 19px;
-    font-weight: 800;
   }
   /* The field a fixed size, beside its Play button: nothing pans, zooms or sticks. */
   .stage {
@@ -416,7 +420,8 @@
   }
   .field {
     flex: none;
-    width: min(calc(100% - 90px), 40vh);
+    /* The tablet's toolbars leave about 780 px; Play and the TIP taps sit beside it. */
+    width: min(calc(100% - 130px), 48vh);
   }
   .play {
     display: flex;
@@ -476,12 +481,6 @@
     border: 1px solid var(--color-border);
     background: var(--color-surface);
   }
-  h2 {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--color-body);
-    margin-bottom: 2px;
-  }
   .row {
     display: flex;
     align-items: center;
@@ -523,7 +522,8 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 3px 10px;
-    align-items: baseline;
+    /* Centre, not baseline: the tablets' old Chrome lifted the right-hand times half a row. */
+    align-items: center;
   }
   .parks {
     margin-top: 8px;
@@ -542,12 +542,13 @@
   }
   .tips {
     display: flex;
+    flex-direction: column;
     gap: 6px;
-    margin-top: 4px;
+    width: 100%;
+    margin-top: 8px;
   }
   .tips button {
-    flex: 1;
-    height: 42px;
+    height: 40px;
     border-radius: 8px;
     border: 1px solid var(--color-border);
     background: var(--color-base);
