@@ -70,8 +70,6 @@ const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
   "partner-park-1.pp": { name: "Park at 15 s" },
   "partner-park-2.pp": { name: "Park at 15 s, from along the wall" },
   "partner-push-start.pp": { name: "Still, angled on the side wall" },
-  "partner-l-broken-down.pp": { name: "Broken down" },
-  "partner-r-broken-down.pp": { name: "Broken down" },
   "partner-r-launch-park.pp": { name: "Launch, park" },
   "partner-r-launch-park-clear.pp": {
     name: "Launch, park clear of our release mark",
@@ -87,6 +85,15 @@ export const SOURCE: { commit: string; date: string; subject: string } = source;
 
 /** Our Autos the page leaves out: Clockwise is not run at States (mentor, 7 Dec 2026). */
 export const HIDDEN = ["l-clockwise.pp", "r-clockwise.pp"];
+
+/**
+ * Stand-ins the page leaves out: no one picks "broken down" while planning with a partner
+ * (mentor, 10 Dec 2026). They stay in biobuzz as test cases.
+ */
+export const HIDDEN_STAND_INS = [
+  "partner-l-broken-down.pp",
+  "partner-r-broken-down.pp",
+];
 
 /** Our Autos, by side, in name order, without {@link HIDDEN}. Throws for one that cannot be read. */
 export function ourAutos(
@@ -119,6 +126,7 @@ export function ourAutos(
  */
 export function standIns(files: Record<string, string> = STAND_INS): OurAuto[] {
   return Object.entries(files)
+    .filter(([path]) => !HIDDEN_STAND_INS.includes(path.replace(/^.*\//, "")))
     .map(([path, text]): OurAuto => {
       const base = path.replace(/^.*\//, "");
       const file = `partners/${base}`;

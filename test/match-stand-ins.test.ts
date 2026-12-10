@@ -14,6 +14,7 @@ const find = (file: string) => stands.find((a) => a.file === file)!;
 describe("the stand-ins", () => {
   it("are all built in, each on the side its start is on", () => {
     expect(stands.length).toBeGreaterThanOrEqual(10);
+    expect(stands.some((a) => /broken/i.test(a.file))).toBe(false);
     for (const a of stands) {
       expect(a.standIn).toBe(true);
       if (/partner-l-/.test(a.file)) expect(a.side).toBe("L");
