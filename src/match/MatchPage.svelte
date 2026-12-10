@@ -27,7 +27,15 @@
     type OurAuto,
     type Side,
   } from "./autos";
-  import { knobsOf, withKnobs, type KnobSetting } from "./knobs";
+  import {
+    knobsOf,
+    parkOf,
+    withKnobs,
+    PARK_KEY,
+    PARK_Y_MAX,
+    PARK_Y_MIN,
+    type KnobSetting,
+  } from "./knobs";
 
   const autos = [...ourAutos(), ...standIns()];
   const values = ourValues();
@@ -98,6 +106,13 @@
     if (side === "L") leftKnobs = { ...leftKnobs, [id]: { ...k, s } };
     else rightKnobs = { ...rightKnobs, [id]: { ...k, s } };
   }
+  /** Where a side's stand-in parks, along the alliance wall (Pedro y, inches). */
+  function setPark(side: Side, y: number) {
+    const s = Math.min(PARK_Y_MAX, Math.max(PARK_Y_MIN, Math.round(y)));
+    const k = { s, timer: false };
+    if (side === "L") leftKnobs = { ...leftKnobs, [PARK_KEY]: k };
+    else rightKnobs = { ...rightKnobs, [PARK_KEY]: k };
+  }
   /** Each side's stand-in and its times, as the "Stand-in times" panel lists them. */
   let knobPanels = $derived(
     (
@@ -114,8 +129,12 @@
           ...knob,
           now: set[knob.cardId] ?? { s: knob.s, timer: false },
         })),
+        park: (() => {
+          const p = parkOf(auto!.robot);
+          return p ? { ...p, now: set[PARK_KEY]?.s ?? p.y } : null;
+        })(),
       }))
-      .filter((panel) => panel.knobs.length),
+      .filter((panel) => panel.knobs.length || panel.park),
   );
   function setTip(tip: number, lands: boolean) {
     miss = lands
@@ -469,6 +488,36 @@
               </div>
             </div>
           {/each}
+          {#if panel.park}
+            <div class="knob" role="group" aria-label="Where they park">
+              <div class="min-w-0 text-sm">
+                Parks at, along the alliance wall
+                <span class="text-body"
+                  >(LOADING ZONE y 94–118; our release mark y 98)</span
+                >
+              </div>
+              <div class="flex w-full items-center gap-3">
+                <input
+                  class="min-w-0 flex-1"
+                  type="range"
+                  min={PARK_Y_MIN}
+                  max={PARK_Y_MAX}
+                  step="1"
+                  value={panel.park.now}
+                  oninput={(e) =>
+                    setPark(
+                      panel.side,
+                      Number((e.currentTarget as HTMLInputElement).value),
+                    )}
+                  aria-label="Park spot, y"
+                />
+                <span
+                  class="w-16 text-right font-bold tabular-nums"
+                  data-testid="park-value">y {Math.round(panel.park.now)}</span
+                >
+              </div>
+            </div>
+          {/if}
         </section>
       {/each}
 

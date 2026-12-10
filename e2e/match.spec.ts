@@ -130,6 +130,13 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
       .getByRole("button", { name: "Timer" }),
   ).toHaveAttribute("aria-pressed", "true");
 
+  // Where they park: slid up the wall, kept in the link.
+  const park = times.getByRole("group", { name: "Where they park" });
+  await expect(park.getByTestId("park-value")).toHaveText("y 96");
+  await park.getByRole("slider", { name: "Park spot, y" }).fill("120");
+  await expect(park.getByTestId("park-value")).toHaveText("y 120");
+  await expect(page).toHaveURL(/&rk=[^&]*park:120/);
+
   // Back to one of ours: no stand-in times.
   await right.selectOption("r-no-cross.pp");
   await expect(times).toHaveCount(0);

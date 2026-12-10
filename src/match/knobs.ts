@@ -28,6 +28,30 @@ export interface KnobSetting {
 
 const CELL = "CellUp";
 
+/** The knob for where a stand-in parks: its park drive's end, moved along the alliance wall. */
+export const PARK_KEY = "park";
+/** How far along the wall (Pedro y, inches) a park may be slid: past the LOADING ZONE both ways. */
+export const PARK_Y_MIN = 88;
+export const PARK_Y_MAX = 134;
+
+/** A stand-in's park: the drive marked as its park, and where it ends as drawn; null if none. */
+export function parkOf(
+  robot: Robot,
+): { lineId: string; x: number; y: number } | null {
+  let lineId: string | null = null;
+  const walk = (cards: AutoCard[]) => {
+    for (const card of cards) {
+      if (card.kind === "path" && card.park) lineId = card.lineId;
+      if (card.kind === "firstOf") for (const row of card.rows) walk(row.cards);
+    }
+  };
+  walk(robot.doc.auto?.cards ?? []);
+  const line = robot.doc.lines.find((l) => l.id === lineId);
+  return line && lineId && "endPoint" in line
+    ? { lineId, x: line.endPoint.x, y: line.endPoint.y }
+    : null;
+}
+
 function timeRow(card: FirstOfCard): AfterMsRow | null {
   return (
     (card.rows.find((row) => "afterMs" in row) as AfterMsRow | undefined) ??
@@ -69,6 +93,15 @@ export function withKnobs(
   settings: Record<string, KnobSetting>,
 ): Robot {
   if (!Object.keys(settings).length || !robot.doc.auto) return robot;
+  // Where it parks: the park drive ends further along the wall, same distance off it.
+  const park = settings[PARK_KEY] ? parkOf(robot) : null;
+  const lines = park
+    ? robot.doc.lines.map((line) =>
+        line.id === park.lineId && "endPoint" in line
+          ? { ...line, endPoint: { ...line.endPoint, y: settings[PARK_KEY].s } }
+          : line,
+      )
+    : robot.doc.lines;
   const set = (cards: AutoCard[]): AutoCard[] =>
     cards.map((card) => {
       if (card.kind !== "firstOf") return card;
@@ -90,6 +123,6 @@ export function withKnobs(
   const auto = robot.doc.auto;
   return {
     ...robot,
-    doc: { ...robot.doc, auto: { ...auto, cards: set(auto.cards) } },
+    doc: { ...robot.doc, lines, auto: { ...auto, cards: set(auto.cards) } },
   };
 }
