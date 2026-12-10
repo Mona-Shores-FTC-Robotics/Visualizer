@@ -512,7 +512,7 @@
               <div class="min-w-0 text-sm">
                 Parks at
                 <span class="text-body"
-                  >drag the P on the field's wall (LOADING ZONE y 94–118)</span
+                  >drag the P left of the field (LOADING ZONE y 94–118)</span
                 >
               </div>
               <span class="font-bold tabular-nums" data-testid="park-value"

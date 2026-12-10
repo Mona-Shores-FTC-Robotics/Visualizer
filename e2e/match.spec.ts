@@ -133,10 +133,10 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
   // Where they park: slid up the wall, kept in the link.
   const park = times.getByRole("group", { name: "Where they park" });
   await expect(park.getByTestId("park-value")).toHaveText("y 96");
-  // Its handle on the field's wall: dragged up, then nudged with the keys.
+  // Its handle left of the field, beside the wall: dragged up, then nudged with the keys.
   const handle = page.getByRole("slider", { name: /Where .* parks/ });
   const box = (await handle.boundingBox())!;
-  const field = (await page.locator(".handles").boundingBox())!;
+  const field = (await page.locator(".rail-floor").boundingBox())!;
   const yAt = (y: number) => field.y + field.height * (1 - y / 141.5);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
