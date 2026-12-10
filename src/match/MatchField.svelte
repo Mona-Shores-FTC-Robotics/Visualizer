@@ -18,6 +18,7 @@
   import { nectarTracks, type NectarRobot } from "../lib/match/nectar";
   import NectarPieces from "../lib/match/NectarPieces.svelte";
   import { pollenFlights } from "../lib/match/pollen";
+  import { NECTAR_RELEASE } from "../lib/match/nectarField";
   import {
     turretAimFrom,
     turretDegAt,
@@ -64,6 +65,8 @@
     parks = [],
   }: Props = $props();
 
+  /** The LOADING ZONE along the red alliance wall, Pedro y (inches), as the field's tape. */
+  const LOADING_ZONE_Y = [94, 118] as const;
   let handles: HTMLDivElement | undefined = $state();
   /** The wall y under a pointer, in inches. */
   function wallY(clientY: number): number {
@@ -161,6 +164,20 @@
         style:bottom={`${(FIELD_IMAGE_OVERHANG / (FIELD_SIZE + 2 * FIELD_IMAGE_OVERHANG)) * 100}%`}
         bind:this={handles}
       >
+        <!-- The LOADING ZONE along the wall, and our NECTAR release mark in it. -->
+        <div
+          class="zone"
+          style:top={`${(1 - LOADING_ZONE_Y[1] / FIELD_SIZE) * 100}%`}
+          style:height={`${((LOADING_ZONE_Y[1] - LOADING_ZONE_Y[0]) / FIELD_SIZE) * 100}%`}
+          title="LOADING ZONE"
+        >
+          <span>LZ</span>
+        </div>
+        <div
+          class="release"
+          style:top={`${(1 - NECTAR_RELEASE.y / FIELD_SIZE) * 100}%`}
+          title="Our NECTAR release mark"
+        ></div>
         {#each parks as park (park.key)}
           <div
             class="track"
@@ -369,6 +386,33 @@
     height: 100%;
     pointer-events: none;
     overflow: visible;
+  }
+  .zone {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    border: 1.5px solid #e15759;
+    border-radius: 4px;
+    background: rgba(225, 87, 89, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .zone span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font:
+      700 9px system-ui,
+      sans-serif;
+    color: #e15759;
+    letter-spacing: 0.05em;
+  }
+  .release {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1.5px dashed #f0c419;
   }
   .track {
     position: absolute;
