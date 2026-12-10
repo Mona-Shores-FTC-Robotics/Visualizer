@@ -84,3 +84,21 @@ describe("each Auto's own timings", () => {
     }
   });
 });
+
+describe("experiment branches' Autos (experiments.json)", () => {
+  it("are listed apart, marked (exp), with their branch, and never as master's", async () => {
+    const { experimentAutos } = await import("../src/match/autos");
+    const text = readFileSync("src/match/autos/r-no-cross.pp", "utf8");
+    const exp = experimentAutos(
+      { "./autos/experiments/My-Branch/r-no-cross.pp": text },
+      { "./autos/experiments/My-Branch/branch.json": { branch: "my/branch" } },
+    );
+    expect(exp).toHaveLength(1);
+    expect(exp[0].experiment).toBe("my/branch");
+    expect(exp[0].file).toBe("experiments/My-Branch/r-no-cross.pp");
+    expect(exp[0].name).toMatch(/\(exp\)$/);
+    expect(exp[0].side).toBe("R");
+    // Master's list holds none.
+    expect(ourAutos().some((a) => a.experiment)).toBe(false);
+  });
+});

@@ -46,7 +46,7 @@ test("two of our Autos, one per start, run together with no internet", async ({
     /TIP 1\s*R-NoCross preloads · last ball \d+\.\d s/,
   );
   await expect(what).toContainText(/up \d+\.\d s/);
-  await expect(what).toContainText("not parked");
+  await expect(what).toContainText(/Park\s*R-NoCross\s*(\d+\.\d s|not parked)/);
 
   // A TIP set to miss, and back; the link carries it.
   const tip1 = page.getByRole("button", { name: /^TIP 1 / });

@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "timestamp": "2026-12-04T22:32:43.721Z",
+  "timestamp": "2026-12-08T22:21:48.645Z",
   "startPoint": {
     "x": 62.3,
     "y": 133.8,
@@ -101,8 +101,8 @@
       "waitAfterName": "",
       "kind": "atomic",
       "endPoint": {
-        "x": 14.5,
-        "y": 120.5
+        "x": 17,
+        "y": 124
       },
       "controlPoints": [
         {
@@ -119,11 +119,11 @@
         },
         {
           "x": 62,
-          "y": 122
+          "y": 124
         },
         {
           "x": 40,
-          "y": 122
+          "y": 124
         }
       ],
       "heading": {
@@ -144,7 +144,7 @@
               "interpolationType": "linear",
               "parameters": {
                 "startDeg": 90,
-                "endDeg": -37.4
+                "endDeg": 180
               }
             },
             {
@@ -152,7 +152,7 @@
               "endProgress": 1,
               "interpolationType": "constant",
               "parameters": {
-                "degrees": -37.4
+                "degrees": 180
               }
             }
           ]
@@ -423,8 +423,8 @@
       "waitAfterName": "",
       "kind": "atomic",
       "endPoint": {
-        "x": 14.5,
-        "y": 120.5
+        "x": 17,
+        "y": 124
       },
       "controlPoints": [
         {
@@ -441,11 +441,11 @@
         },
         {
           "x": 62,
-          "y": 122
+          "y": 124
         },
         {
           "x": 40,
-          "y": 122
+          "y": 124
         }
       ],
       "heading": {
@@ -475,7 +475,7 @@
               "interpolationType": "linear",
               "parameters": {
                 "startDeg": 90,
-                "endDeg": -37.4
+                "endDeg": 180
               }
             },
             {
@@ -483,7 +483,7 @@
               "endProgress": 1,
               "interpolationType": "constant",
               "parameters": {
-                "degrees": -37.4
+                "degrees": 180
               }
             }
           ]
@@ -845,9 +845,9 @@
         0
       ],
       "LEFT_AUTO_PARK": [
-        14.5,
-        120.5,
-        322.6
+        17,
+        124,
+        180
       ],
       "RIGHT_AUTO_FIX_TIP": [
         55.3,
@@ -1022,6 +1022,31 @@
                         "kind": "path",
                         "lineId": "l-under-hive-park",
                         "park": true
+                      },
+                      {
+                        "id": "L-park-shot-check-right",
+                        "kind": "firstOf",
+                        "label": "LEFT up before 27.5 s, otherwise stay parked",
+                        "rows": [
+                          {
+                            "afterMs": 27500,
+                            "matchClock": true,
+                            "cards": []
+                          },
+                          {
+                            "when": [
+                              "LeftCellUp"
+                            ],
+                            "cards": [
+                              {
+                                "id": "L-park-shot-right",
+                                "kind": "action",
+                                "name": "LaunchAllAimed",
+                                "timeoutS": 4
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
                   }

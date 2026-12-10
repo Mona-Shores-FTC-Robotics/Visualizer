@@ -27,6 +27,15 @@ const STAND_INS = import.meta.glob("./autos/partners/*.pp", {
   import: "default",
   eager: true,
 }) as Record<string, string>;
+/** Experiment branches' new or changed Autos and stand-ins (experiments.json), by branch. */
+const EXP_FILES = import.meta.glob(
+  ["./autos/experiments/*/*.pp", "./autos/experiments/*/partners/*.pp"],
+  { query: "?raw", import: "default", eager: true },
+) as Record<string, string>;
+const EXP_BRANCHES = import.meta.glob("./autos/experiments/*/branch.json", {
+  import: "default",
+  eager: true,
+}) as Record<string, { branch: string }>;
 const TIMING = import.meta.glob("./autos/timing.json", {
   query: "?raw",
   import: "default",
@@ -52,6 +61,8 @@ export interface OurAuto {
   /** A stand-in that starts in the corner, on neither start: offered beside either of ours. */
   corner: boolean;
   robot: Robot;
+  /** From a biobuzz experiment branch, not master: its branch name. */
+  experiment?: string;
 }
 
 /**
@@ -78,6 +89,9 @@ const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
   "partner-r-launch-hive.pp": { name: "Launch, wait, under the HIVE" },
   "partner-still.pp": { name: "Still", corner: true },
   "partner-corner-park-late.pp": { name: "Just park", corner: true },
+  "partner-stage-alliance-wall-park.pp": {
+    name: "Staged, park at the alliance wall",
+  },
 };
 
 /** Which commit of biobuzz master the Autos are from, and when. */
@@ -154,6 +168,43 @@ export function standIns(files: Record<string, string> = STAND_INS): OurAuto[] {
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The experiment branches' Autos and stand-ins (scripts/refresh-match-autos.mjs, experiments.json):
+ * each new or changed on its branch, named with a "(exp)" mark so it is never mistaken for master's.
+ */
+export function experimentAutos(
+  files: Record<string, string> = EXP_FILES,
+  branches: Record<string, { branch: string }> = EXP_BRANCHES,
+): OurAuto[] {
+  const branchOf = (slug: string) =>
+    branches[`./autos/experiments/${slug}/branch.json`]?.branch ?? slug;
+  const out: OurAuto[] = [];
+  for (const [path, text] of Object.entries(files)) {
+    const m = /\/experiments\/([^/]+)\/(partners\/)?([^/]+\.pp)$/.exec(path);
+    if (!m) continue;
+    const [, slug, partner, base] = m;
+    const experiment = branchOf(slug);
+    const prefix = `experiments/${slug}/`;
+    const made = partner
+      ? standIns({ [`./autos/partners/${base}`]: text })[0]
+      : ourAutos({ [`./autos/${base}`]: text })[0];
+    if (!made) continue;
+    out.push({
+      ...made,
+      file: prefix + made.file,
+      name: `${made.name} (exp)`,
+      robot: {
+        ...made.robot,
+        name: made.standIn
+          ? `Partner: ${made.name} (exp)`
+          : `${made.name} (exp)`,
+      },
+      experiment,
+    });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The team's shared timing facts from the copied timing.json, over the preview's own. */

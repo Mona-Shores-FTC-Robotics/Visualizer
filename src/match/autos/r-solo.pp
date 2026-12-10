@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "timestamp": "2026-12-07T00:33:14.734Z",
+  "timestamp": "2026-12-10T01:15:00.000Z",
   "startPoint": {
     "x": 55.6,
     "y": 7.7,
@@ -1610,7 +1610,7 @@
                     ]
                   },
                   {
-                    "afterMs": 750,
+                    "afterMs": 1200,
                     "cards": [
                       {
                         "id": "c-mwdn0a01-rspfb",
