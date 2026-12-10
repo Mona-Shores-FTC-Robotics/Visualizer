@@ -1,4 +1,9 @@
-@import "tailwindcss";
+/* Tailwind without cascade layers (@layer): Chrome before 99, the pit tablets' (Android 5.1),
+   drops a whole @layer block, so every utility and the theme's colours went missing there. The
+   order the layers gave is kept by source order: theme, preflight, our base rules, utilities, then
+   our unlayered rules, which came after every layer before too. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/preflight.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -46,45 +51,46 @@
   --color-heading: var(--heading);
 }
 
-@layer base {
-  body {
-    @apply bg-base text-heading font-sans antialiased;
-    background-image: var(--gradient-base);
-    background-attachment: fixed;
-    background-repeat: no-repeat;
-  }
-
-  ::selection {
-    @apply bg-primary/25;
-  }
-
-  button:not(:disabled) {
-    cursor: pointer;
-  }
-
-  input,
-  textarea,
-  select {
-    color: var(--heading);
-  }
-
-  input::placeholder,
-  textarea::placeholder {
-    @apply text-body/70;
-  }
-
-  input[type="range"],
-  input[type="checkbox"],
-  input[type="radio"] {
-    @apply accent-primary;
-  }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--body) 35%, transparent)
-      transparent;
-  }
+/* Base rules (were @layer base). */
+body {
+  @apply bg-base text-heading font-sans antialiased;
+  background-image: var(--gradient-base);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
+
+::selection {
+  @apply bg-primary/25;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  color: var(--heading);
+}
+
+input::placeholder,
+textarea::placeholder {
+  @apply text-body/70;
+}
+
+input[type="range"],
+input[type="checkbox"],
+input[type="radio"] {
+  @apply accent-primary;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--body) 35%, transparent)
+    transparent;
+}
+
+@tailwind utilities;
 
 img[alt="Field"],
 img[alt="Robot"] {
