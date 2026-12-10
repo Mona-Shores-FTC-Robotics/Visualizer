@@ -73,15 +73,35 @@
     const rect = handles!.getBoundingClientRect();
     return FIELD_SIZE * (1 - (clientY - rect.top) / rect.height);
   }
+  /**
+   * The handle being dragged and where it is. A drag moves only the handle; the look is worked out
+   * again once, when it is let go. Working it out on every move (both Autos, and each TIP's miss)
+   * made the handle lag far behind the finger on the pit tablets.
+   */
+  let dragging: { key: string; y: number } | null = $state(null);
+  const clampY = (park: ParkHandle, y: number) =>
+    Math.round(Math.min(park.max, Math.max(park.min, y)));
+  const shownY = (park: ParkHandle) =>
+    dragging?.key === park.key ? dragging.y : park.y;
   function drag(park: ParkHandle, e: PointerEvent) {
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     el.focus();
-    park.set(wallY(e.clientY));
+    dragging = { key: park.key, y: clampY(park, wallY(e.clientY)) };
   }
   function move(park: ParkHandle, e: PointerEvent) {
     const el = e.currentTarget as HTMLElement;
-    if (el.hasPointerCapture(e.pointerId)) park.set(wallY(e.clientY));
+    if (!el.hasPointerCapture(e.pointerId) || dragging?.key !== park.key)
+      return;
+    const y = clampY(park, wallY(e.clientY));
+    if (y !== dragging.y) dragging = { key: park.key, y };
+  }
+  /** Let go (or the drag was taken away): the park moves to where the handle is. */
+  function drop(park: ParkHandle) {
+    if (dragging?.key !== park.key) return;
+    const y = dragging.y;
+    dragging = null;
+    if (y !== Math.round(park.y)) park.set(y);
   }
   function key(park: ParkHandle, e: KeyboardEvent) {
     const step = {
@@ -193,16 +213,21 @@
             aria-orientation="vertical"
             aria-valuemin={park.min}
             aria-valuemax={park.max}
-            aria-valuenow={Math.round(park.y)}
-            aria-valuetext={`y ${Math.round(park.y)} in`}
+            aria-valuenow={Math.round(shownY(park))}
+            aria-valuetext={`y ${Math.round(shownY(park))} in`}
             title="Drag up or down to move where they park"
-            style:top={`${(1 - park.y / FIELD_SIZE) * 100}%`}
+            class:held={dragging?.key === park.key}
+            style:top={`${(1 - shownY(park) / FIELD_SIZE) * 100}%`}
             style:border-color={park.color}
             onpointerdown={(e) => drag(park, e)}
             onpointermove={(e) => move(park, e)}
+            onpointerup={() => drop(park)}
+            onpointercancel={() => drop(park)}
+            onlostpointercapture={() => drop(park)}
             onkeydown={(e) => key(park, e)}
           >
-            P
+            <!-- While dragged it shows its y, since the times panel only changes on letting go. -->
+            {dragging?.key === park.key ? dragging.y : "P"}
           </div>
         {/each}
       </div>
@@ -441,6 +466,12 @@
     pointer-events: auto;
     user-select: none;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  }
+  /* Wide enough for "120" while dragged. */
+  .handle.held {
+    width: 40px;
+    border-radius: 14px;
+    font-size: 12px;
   }
   .handle:focus-visible {
     outline: 2px solid #fff;

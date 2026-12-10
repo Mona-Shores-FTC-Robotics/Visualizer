@@ -141,7 +141,12 @@ test("a partner stand-in from biobuzz, its times set to what they say", async ({
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2, yAt(119), { steps: 5 });
+  // While held only the handle moves, showing its y: the look waits for letting go (the pit
+  // tablets lagged when every move worked it out again).
+  await expect(handle).toHaveText(/1(18|19|20)/);
+  await expect(park.getByTestId("park-value")).toHaveText("y 96");
   await page.mouse.up();
+  await expect(handle).toHaveText("P");
   await expect(park.getByTestId("park-value")).toHaveText(/y 1(18|19|20)/);
   await handle.focus();
   for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowDown");
