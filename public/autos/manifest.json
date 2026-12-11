@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-08",
+  "generated": "2026-12-11",
   "branch": "master",
   "cards": [
     {
@@ -1672,6 +1672,570 @@
             {
               "robot": "l",
               "parked": 26.4,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        }
+      }
+    },
+    {
+      "id": "drag-wf",
+      "group": "pair",
+      "name": "R-DragatronsWithPartner + L-DragatronWallFlower",
+      "halves": [
+        "R-DragatronsWithPartner",
+        "L-DragatronWallFlower"
+      ],
+      "files": [
+        "r-dragatrons-with-partner.pp",
+        "l-dragatron-wall-flower.pp"
+      ],
+      "colors": {
+        "r": "#FF6B6B",
+        "l": "#4ECDC4"
+      },
+      "switches": [
+        {
+          "kind": "tip",
+          "label": "TIP 1",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        },
+        {
+          "kind": "tip",
+          "label": "TIP 2",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        },
+        {
+          "kind": "tip",
+          "label": "TIP 3",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        }
+      ],
+      "scenarios": {
+        "100": {
+          "gif": {
+            "both": "drag-wf--100--both",
+            "r": "drag-wf--100--r",
+            "l": "drag-wf--100--l"
+          },
+          "caption": "L cross under the HIVE, fire at RIGHT, and park. 1 TIP \u00b7 R parked at 15.1 s \u00b7 L parked at 24.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 21.1
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 15.1,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 24.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L cross under the HIVE, fire at RIGHT, and park"
+        },
+        "101": {
+          "gif": {
+            "both": "drag-wf--100--both",
+            "r": "drag-wf--100--r",
+            "l": "drag-wf--100--l"
+          },
+          "caption": "L cross under the HIVE, fire at RIGHT, and park. 1 TIP \u00b7 R parked at 15.1 s \u00b7 L parked at 24.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 21.1
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 15.1,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 24.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L cross under the HIVE, fire at RIGHT, and park"
+        },
+        "110": {
+          "gif": {
+            "both": "drag-wf--100--both",
+            "r": "drag-wf--100--r",
+            "l": "drag-wf--100--l"
+          },
+          "caption": "L cross under the HIVE, fire at RIGHT, and park. 1 TIP \u00b7 R parked at 15.1 s \u00b7 L parked at 24.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 21.1
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 15.1,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 24.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L cross under the HIVE, fire at RIGHT, and park"
+        },
+        "111": {
+          "gif": {
+            "both": "drag-wf--100--both",
+            "r": "drag-wf--100--r",
+            "l": "drag-wf--100--l"
+          },
+          "caption": "L cross under the HIVE, fire at RIGHT, and park. 1 TIP \u00b7 R parked at 15.1 s \u00b7 L parked at 24.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 21.1
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 15.1,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 24.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L cross under the HIVE, fire at RIGHT, and park"
+        },
+        "000": {
+          "gif": {
+            "both": "drag-wf--000--both",
+            "r": "drag-wf--000--r",
+            "l": "drag-wf--000--l"
+          },
+          "caption": "Best case \u00b7 3 TIPs \u00b7 R not parked \u00b7 L parked at 29.5 s \u00b7 no contact",
+          "best": true,
+          "tips": [
+            {
+              "settled": 7.8
+            },
+            {
+              "settled": 19.2
+            },
+            {
+              "settled": 32.1
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": null,
+              "why": "not parked"
+            },
+            {
+              "robot": "l",
+              "parked": 29.5,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L stay parked"
+        },
+        "010": {
+          "gif": {
+            "both": "drag-wf--010--both",
+            "r": "drag-wf--010--r",
+            "l": "drag-wf--010--l"
+          },
+          "caption": "L park, then fire at LEFT from the park if it is up; L stay parked. 2 TIPs \u00b7 R parked at 25.5 s \u00b7 L parked at 27.5 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.8
+            },
+            {
+              "settled": 27.9
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 25.5,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 27.5,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L park, then fire at LEFT from the park if it is up; L stay parked"
+        },
+        "001": {
+          "gif": {
+            "both": "drag-wf--001--both",
+            "r": "drag-wf--001--r",
+            "l": "drag-wf--001--l"
+          },
+          "caption": "L stay parked. 2 TIPs \u00b7 R not parked \u00b7 L parked at 29.5 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.8
+            },
+            {
+              "settled": 19.2
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": null,
+              "why": "not parked"
+            },
+            {
+              "robot": "l",
+              "parked": 29.5,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L stay parked"
+        },
+        "011": {
+          "gif": {
+            "both": "drag-wf--010--both",
+            "r": "drag-wf--010--r",
+            "l": "drag-wf--010--l"
+          },
+          "caption": "L park, then fire at LEFT from the park if it is up; L stay parked. 2 TIPs \u00b7 R parked at 25.5 s \u00b7 L parked at 27.5 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.8
+            },
+            {
+              "settled": 27.9
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 25.5,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 27.5,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L park, then fire at LEFT from the park if it is up; L stay parked"
+        }
+      }
+    },
+    {
+      "id": "drag-scoop",
+      "group": "pair",
+      "name": "R-DragatronsWithPartner + L-DragatronsScoop",
+      "halves": [
+        "R-DragatronsWithPartner",
+        "L-DragatronsScoop"
+      ],
+      "files": [
+        "r-dragatrons-with-partner.pp",
+        "l-dragatrons-scoop.pp"
+      ],
+      "colors": {
+        "r": "#FF6B6B",
+        "l": "#4ECDC4"
+      },
+      "switches": [
+        {
+          "kind": "tip",
+          "label": "TIP 1",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        },
+        {
+          "kind": "tip",
+          "label": "TIP 2",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        },
+        {
+          "kind": "tip",
+          "label": "TIP 3",
+          "options": [
+            "Lands",
+            "Misses"
+          ]
+        }
+      ],
+      "scenarios": {
+        "100": {
+          "gif": {
+            "both": "drag-scoop--100--both",
+            "r": "drag-scoop--100--r",
+            "l": "drag-scoop--100--l"
+          },
+          "caption": "L cross under the HIVE, fire at RIGHT, and park. 1 TIP \u00b7 R parked at 15.1 s \u00b7 L parked at 24.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 21.3
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 15.1,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 24.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L cross under the HIVE, fire at RIGHT, and park"
+        },
+        "101": {
+          "gif": {
+            "both": "drag-scoop--100--both",
+            "r": "drag-scoop--100--r",
+            "l": "drag-scoop--100--l"
+          },
+          "caption": "L cross under the HIVE, fire at RIGHT, and park. 1 TIP \u00b7 R parked at 15.1 s \u00b7 L parked at 24.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 21.3
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 15.1,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 24.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L cross under the HIVE, fire at RIGHT, and park"
+        },
+        "110": {
+          "gif": {
+            "both": "drag-scoop--100--both",
+            "r": "drag-scoop--100--r",
+            "l": "drag-scoop--100--l"
+          },
+          "caption": "L cross under the HIVE, fire at RIGHT, and park. 1 TIP \u00b7 R parked at 15.1 s \u00b7 L parked at 24.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 21.3
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 15.1,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 24.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L cross under the HIVE, fire at RIGHT, and park"
+        },
+        "111": {
+          "gif": {
+            "both": "drag-scoop--100--both",
+            "r": "drag-scoop--100--r",
+            "l": "drag-scoop--100--l"
+          },
+          "caption": "L cross under the HIVE, fire at RIGHT, and park. 1 TIP \u00b7 R parked at 15.1 s \u00b7 L parked at 24.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 21.3
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 15.1,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 24.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null,
+          "note": "L cross under the HIVE, fire at RIGHT, and park"
+        },
+        "000": {
+          "gif": {
+            "both": "drag-scoop--000--both",
+            "r": "drag-scoop--000--r",
+            "l": "drag-scoop--000--l"
+          },
+          "caption": "Best case \u00b7 3 TIPs \u00b7 R not parked \u00b7 L parked at 29.2 s \u00b7 no contact",
+          "best": true,
+          "tips": [
+            {
+              "settled": 7.8
+            },
+            {
+              "settled": 19.2
+            },
+            {
+              "settled": 32.1
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": null,
+              "why": "not parked"
+            },
+            {
+              "robot": "l",
+              "parked": 29.2,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "010": {
+          "gif": {
+            "both": "drag-scoop--010--both",
+            "r": "drag-scoop--010--r",
+            "l": "drag-scoop--010--l"
+          },
+          "caption": "2 TIPs \u00b7 R parked at 25.5 s \u00b7 L parked at 29.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.8
+            },
+            {
+              "settled": 27.9
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 25.5,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 29.3,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "001": {
+          "gif": {
+            "both": "drag-scoop--001--both",
+            "r": "drag-scoop--001--r",
+            "l": "drag-scoop--001--l"
+          },
+          "caption": "2 TIPs \u00b7 R not parked \u00b7 L parked at 29.2 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.8
+            },
+            {
+              "settled": 19.2
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": null,
+              "why": "not parked"
+            },
+            {
+              "robot": "l",
+              "parked": 29.2,
+              "parkedBy": null
+            }
+          ],
+          "contact": null
+        },
+        "011": {
+          "gif": {
+            "both": "drag-scoop--010--both",
+            "r": "drag-scoop--010--r",
+            "l": "drag-scoop--010--l"
+          },
+          "caption": "2 TIPs \u00b7 R parked at 25.5 s \u00b7 L parked at 29.3 s \u00b7 no contact",
+          "best": false,
+          "tips": [
+            {
+              "settled": 7.8
+            },
+            {
+              "settled": 27.9
+            }
+          ],
+          "robots": [
+            {
+              "robot": "r",
+              "parked": 25.5,
+              "parkedBy": null
+            },
+            {
+              "robot": "l",
+              "parked": 29.3,
               "parkedBy": null
             }
           ],
