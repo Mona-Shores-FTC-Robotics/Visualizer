@@ -955,6 +955,9 @@ export function simulateAuto(
         // Fork: with the TIP before the park, the park after the volley may not fit: AUTO ends
         // with the robot on its way (biobuzz AutoKit: the park is the last card, never refused).
         if (card.park && tipFirst && t + path.seconds > AUTO_LENGTH_S + 1e-9) {
+          // AUTO ends on this park: no guard drives a park after it (before 11 Dec 2026 the guard
+          // drove this same park again from its start, and the robot jumped back on the page).
+          for (const watching of guards) watching.parked = true;
           if (t >= AUTO_LENGTH_S - 1e-9) {
             unparked = true;
             return null;

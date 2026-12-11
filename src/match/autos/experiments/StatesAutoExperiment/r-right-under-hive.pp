@@ -351,9 +351,30 @@
       }
     },
     {
-      "id": "wall-flower-park",
+      "id": "wall-flower-launch",
       "color": "#ff9da7",
-      "name": "Parks RIGHT: WALL_FLOWER_STAGING up the wall to RIGHT_PARK_WALL",
+      "name": "Parks RIGHT: WALL_FLOWER_STAGING out to R_WALL_FLOWER_LAUNCH, turned so the camera sees RIGHT",
+      "locked": false,
+      "waitBeforeMs": 0,
+      "waitAfterMs": 0,
+      "waitBeforeName": "",
+      "waitAfterName": "",
+      "kind": "atomic",
+      "endPoint": {
+        "x": 28.0,
+        "y": 36.0
+      },
+      "controlPoints": [],
+      "heading": {
+        "type": "linear",
+        "startDeg": 180,
+        "endDeg": 40.0
+      }
+    },
+    {
+      "id": "launch-park",
+      "color": "#ff9da7",
+      "name": "R_WALL_FLOWER_LAUNCH up the wall to RIGHT_PARK_WALL",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -367,12 +388,58 @@
       "controlPoints": [
         {
           "x": 20,
-          "y": 70
+          "y": 62
         }
       ],
       "heading": {
         "type": "linear",
-        "startDeg": 180,
+        "startDeg": 40.0,
+        "endDeg": 270
+      }
+    },
+    {
+      "id": "link-6",
+      "color": "#ff9da7",
+      "name": "Link (never driven)",
+      "locked": false,
+      "waitBeforeMs": 0,
+      "waitAfterMs": 0,
+      "waitBeforeName": "",
+      "waitAfterName": "",
+      "kind": "atomic",
+      "endPoint": {
+        "x": 28.0,
+        "y": 36.0
+      },
+      "controlPoints": [],
+      "heading": {
+        "type": "constant",
+        "degrees": 40.0
+      }
+    },
+    {
+      "id": "launch-park-none",
+      "color": "#ff9da7",
+      "name": "RIGHT not up: R_WALL_FLOWER_LAUNCH up the wall to RIGHT_PARK_WALL",
+      "locked": false,
+      "waitBeforeMs": 0,
+      "waitAfterMs": 0,
+      "waitBeforeName": "",
+      "waitAfterName": "",
+      "kind": "atomic",
+      "endPoint": {
+        "x": 14.5,
+        "y": 92.5
+      },
+      "controlPoints": [
+        {
+          "x": 20,
+          "y": 62
+        }
+      ],
+      "heading": {
+        "type": "linear",
+        "startDeg": 40.0,
         "endDeg": 270
       }
     },
@@ -759,7 +826,19 @@
     },
     {
       "kind": "path",
-      "lineId": "wall-flower-park"
+      "lineId": "wall-flower-launch"
+    },
+    {
+      "kind": "path",
+      "lineId": "launch-park"
+    },
+    {
+      "kind": "path",
+      "lineId": "link-6"
+    },
+    {
+      "kind": "path",
+      "lineId": "launch-park-none"
     },
     {
       "kind": "path",
@@ -897,6 +976,11 @@
         23.1,
         47.2,
         180
+      ],
+      "R_WALL_FLOWER_LAUNCH": [
+        28.0,
+        36.0,
+        40.0
       ]
     },
     "pathEnds": {
@@ -904,14 +988,16 @@
       "garden-park": "RIGHT_PARK_WALL",
       "garden-sweep": "GARDEN_SWEEP_END",
       "sf-wall-flower": "WALL_FLOWER_STAGING",
-      "wall-flower-park": "RIGHT_PARK_WALL",
       "sf-left-park": "LEFT_PARK",
       "garden-look": "R_HIVE_LOOK",
       "look-sf": "SCORING_FLOWER_STAGING",
       "look-right": "RIGHT_AUTO_HIVE",
       "right-hive-left-park": "LEFT_PARK",
       "right-hive-park": "RIGHT_PARK_WALL",
-      "look-park": "RIGHT_PARK_WALL"
+      "look-park": "RIGHT_PARK_WALL",
+      "wall-flower-launch": "R_WALL_FLOWER_LAUNCH",
+      "launch-park": "RIGHT_PARK_WALL",
+      "launch-park-none": "RIGHT_PARK_WALL"
     },
     "cards": [
       {
@@ -994,10 +1080,46 @@
                         "timeoutS": 4.5
                       },
                       {
-                        "id": "c-wall-park",
+                        "id": "c-wall-launch-drive",
                         "kind": "path",
-                        "lineId": "wall-flower-park",
-                        "park": true
+                        "lineId": "wall-flower-launch",
+                        "park": false
+                      },
+                      {
+                        "id": "c-wall-right-check",
+                        "kind": "firstOf",
+                        "label": "RIGHT up? (TIP 2 in: the WALL FLOWER load at RIGHT, then park if time allows; not seen in 0.75 s: park)",
+                        "rows": [
+                          {
+                            "when": [
+                              "RightCellUp"
+                            ],
+                            "cards": [
+                              {
+                                "id": "c-wall-launch",
+                                "kind": "action",
+                                "name": "LaunchAllAimed"
+                              },
+                              {
+                                "id": "c-wall-launch-park",
+                                "kind": "path",
+                                "lineId": "launch-park",
+                                "park": true
+                              }
+                            ]
+                          },
+                          {
+                            "afterMs": 750,
+                            "cards": [
+                              {
+                                "id": "c-wall-launch-park-none",
+                                "kind": "path",
+                                "lineId": "launch-park-none",
+                                "park": true
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
                   },
@@ -1095,7 +1217,8 @@
       "link-2",
       "link-3",
       "link-4",
-      "link-5"
+      "link-5",
+      "link-6"
     ],
     "parkFrom": {
       "c3-start-garden": "garden-park",

@@ -9,30 +9,9 @@
   },
   "lines": [
     {
-      "id": "line-r-outside-lane-to-right-auto-hive",
-      "color": "#76b7b2",
-      "name": "to RIGHT_AUTO_HIVE",
-      "locked": false,
-      "waitBeforeMs": 0,
-      "waitAfterMs": 0,
-      "waitBeforeName": "",
-      "waitAfterName": "",
-      "kind": "atomic",
-      "endPoint": {
-        "x": 59.2,
-        "y": 20.9
-      },
-      "controlPoints": [],
-      "heading": {
-        "type": "linear",
-        "startDeg": 90,
-        "endDeg": 96.1
-      }
-    },
-    {
       "id": "r-wall-flower",
       "color": "#e15759",
-      "name": "wall flower to WALL_FLOWER_STAGING",
+      "name": "to WALL_FLOWER_STAGING",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -46,7 +25,7 @@
       "controlPoints": [],
       "heading": {
         "type": "linear",
-        "startDeg": 96.1,
+        "startDeg": 90,
         "endDeg": 180
       }
     },
@@ -94,7 +73,7 @@
     {
       "id": "r-wall-lane-north",
       "color": "#e15759",
-      "name": "wall lane north BACKWARD to LEFT_AUTO_OFFSET",
+      "name": "wall lane north BACKWARD to R_LEFT_OFFSET_OUT",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -102,7 +81,7 @@
       "waitAfterName": "",
       "kind": "atomic",
       "endPoint": {
-        "x": 40.7,
+        "x": 37.7,
         "y": 121.1
       },
       "controlPoints": [
@@ -212,7 +191,7 @@
       "color": "#6b7280",
       "kind": "atomic",
       "endPoint": {
-        "x": 40.7,
+        "x": 37.7,
         "y": 121.1
       },
       "controlPoints": [],
@@ -224,7 +203,7 @@
     {
       "id": "r-loff-turn",
       "color": "#59a14f",
-      "name": "LEFT_AUTO_OFFSET: turn the intake to the LOADING ZONE",
+      "name": "R_LEFT_OFFSET_OUT: turn the intake to the LOADING ZONE",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -232,7 +211,7 @@
       "waitAfterName": "",
       "kind": "atomic",
       "endPoint": {
-        "x": 40.2,
+        "x": 37.2,
         "y": 120.8
       },
       "controlPoints": [],
@@ -245,7 +224,7 @@
     {
       "id": "r-catch-park",
       "color": "#e15759",
-      "name": "NECTAR_LEFT_CATCH park to RIGHT_PARK",
+      "name": "R_NECTAR_LEFT_CATCH_OUT park to RIGHT_PARK",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -301,7 +280,7 @@
       "color": "#6b7280",
       "kind": "atomic",
       "endPoint": {
-        "x": 40.2,
+        "x": 37.2,
         "y": 120.8
       },
       "controlPoints": [],
@@ -313,7 +292,7 @@
     {
       "id": "r-scoring-flower",
       "color": "#e15759",
-      "name": "NECTAR_LEFT_CATCH to SCORING_FLOWER_STAGING",
+      "name": "R_NECTAR_LEFT_CATCH_OUT to SCORING_FLOWER_STAGING",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -1043,10 +1022,6 @@
   "sequence": [
     {
       "kind": "path",
-      "lineId": "line-r-outside-lane-to-right-auto-hive"
-    },
-    {
-      "kind": "path",
       "lineId": "r-wall-flower"
     },
     {
@@ -1224,11 +1199,6 @@
         47.2,
         180
       ],
-      "LEFT_AUTO_OFFSET": [
-        40.7,
-        121.1,
-        298.7
-      ],
       "RIGHT_PARK": [
         14.5,
         96,
@@ -1244,25 +1214,25 @@
         19.6,
         63.8
       ],
-      "RIGHT_AUTO_HIVE": [
-        59.2,
-        20.9,
-        96.1
-      ],
-      "NECTAR_LEFT_CATCH": [
-        40.2,
-        120.8,
-        215
-      ],
       "NECTAR_RIGHT_CATCH": [
         32.1,
         17,
         109
+      ],
+      "R_LEFT_OFFSET_OUT": [
+        37.7,
+        121.1,
+        298.7
+      ],
+      "R_NECTAR_LEFT_CATCH_OUT": [
+        37.2,
+        120.8,
+        215
       ]
     },
     "pathEnds": {
       "r-wall-flower": "WALL_FLOWER_STAGING",
-      "r-wall-lane-north": "LEFT_AUTO_OFFSET",
+      "r-wall-lane-north": "R_LEFT_OFFSET_OUT",
       "r-left-park": "RIGHT_PARK",
       "r-wall-abort-park": "RIGHT_PARK",
       "r-garden-abort-park": "RIGHT_PARK",
@@ -1270,8 +1240,7 @@
       "r-wall-lane-south": "RIGHT_AUTO_CLOSE",
       "r-right-park": "RIGHT_PARK",
       "r-flower-abort-park": "RIGHT_PARK",
-      "line-r-outside-lane-to-right-auto-hive": "RIGHT_AUTO_HIVE",
-      "r-loff-turn": "NECTAR_LEFT_CATCH",
+      "r-loff-turn": "R_NECTAR_LEFT_CATCH_OUT",
       "r-catch-park": "RIGHT_PARK",
       "r-close-turn2": "NECTAR_RIGHT_CATCH",
       "r-turn2-guard": "RIGHT_PARK",
@@ -1286,15 +1255,9 @@
         "name": "SpinUp"
       },
       {
-        "id": "c-r-outside-lane-to-right-auto-hive",
-        "kind": "path",
-        "lineId": "line-r-outside-lane-to-right-auto-hive",
-        "park": false
-      },
-      {
         "id": "R-launch-preloads",
         "kind": "action",
-        "name": "LaunchAll"
+        "name": "LaunchAllAimed"
       },
       {
         "id": "card-r-wall-flower",
@@ -1626,10 +1589,7 @@
       "card-r-close-turn2": "r-turn2-guard"
     },
     "teamSpots": [
-      "LEFT_AUTO_OFFSET",
-      "NECTAR_LEFT_CATCH",
       "NECTAR_RIGHT_CATCH",
-      "RIGHT_AUTO_HIVE",
       "RIGHT_PARK",
       "RIGHT_START",
       "SCORING_FLOWER_STAGING",

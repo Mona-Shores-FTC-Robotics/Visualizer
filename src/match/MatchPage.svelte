@@ -36,6 +36,7 @@
     PARK_Y_MIN,
     type KnobSetting,
   } from "./knobs";
+  import { SHOW_PAIRS, SHOW_SAY } from "./show";
 
   const autos = [...ourAutos(), ...standIns(), ...experimentAutos()];
   /** The experiment branches with an Auto on the page, each listed apart in the pickers. */
@@ -72,8 +73,34 @@
         ([id, k]) => `${encodeURIComponent(id)}:${k.s}${k.timer ? ":t" : ""}`,
       )
       .join(",");
-  let left = $state.raw(byFile(LEFT, hashParams.get("l") ?? "l-no-cross.pp"));
-  let right = $state.raw(byFile(RIGHT, hashParams.get("r") ?? "r-no-cross.pp"));
+  /**
+   * The pit show (#show, or #show&say=<banner>): the pairs in show.ts, each played to its end and
+   * held a moment, then the next, round and round, under a banner. Nothing to pick or tap.
+   */
+  const SHOW = hashParams.has("show");
+  const SAY = hashParams.get("say") || SHOW_SAY;
+  const has = (list: OurAuto[], file: string) =>
+    list.some((a) => a.file === file);
+  const SHOWN = SHOW_PAIRS.filter((p) => has(LEFT, p.l) && has(RIGHT, p.r));
+  /** Seconds a finished pair stays on screen before the next. */
+  const SHOW_HOLD_MS = 4000;
+  let showAt = $state(0);
+  let left = $state.raw(
+    byFile(
+      LEFT,
+      SHOW && SHOWN.length
+        ? SHOWN[0].l
+        : (hashParams.get("l") ?? "l-no-cross.pp"),
+    ),
+  );
+  let right = $state.raw(
+    byFile(
+      RIGHT,
+      SHOW && SHOWN.length
+        ? SHOWN[0].r
+        : (hashParams.get("r") ?? "r-no-cross.pp"),
+    ),
+  );
   const linkLeft = knobsFromHash("lk");
   const linkRight = knobsFromHash("rk");
   let leftKnobs = $state.raw<Knobs>(linkLeft);
@@ -86,6 +113,7 @@
       .filter((n) => Number.isInteger(n) && n > 0),
   );
   $effect(() => {
+    if (SHOW) return;
     const hash =
       `#l=${left.file}&r=${right.file}` +
       (miss.length ? `&miss=${miss.join(",")}` : "") +
@@ -236,6 +264,30 @@
     });
     return () => cancelAnimationFrame(frame);
   });
+  // The show: each pair starts playing a moment after it is worked out, and once it has played to
+  // its end, the next pair follows after SHOW_HOLD_MS.
+  $effect(() => {
+    if (!SHOW) return;
+    void result;
+    const timer = setTimeout(() => {
+      t = 0;
+      playing = true;
+    }, 800);
+    return () => clearTimeout(timer);
+  });
+  $effect(() => {
+    if (!SHOW || !SHOWN.length || playing || t < result.span - 1e-6) return;
+    const timer = setTimeout(() => {
+      showAt = (showAt + 1) % SHOWN.length;
+      const next = SHOWN[showAt];
+      left = byFile(LEFT, next.l);
+      right = byFile(RIGHT, next.r);
+      leftKnobs = appliedLeft = {};
+      rightKnobs = appliedRight = {};
+      miss = [];
+    }, SHOW_HOLD_MS);
+    return () => clearTimeout(timer);
+  });
   function play() {
     if (playing) {
       playing = false;
@@ -246,54 +298,71 @@
   }
 </script>
 
-<div class="page">
-  <!-- No heading, for room (mentor, 10 Dec 2026). Which biobuzz master the Autos are from stays in
+<div class="page" class:show={SHOW}>
+  {#if SHOW}
+    <p class="banner" data-testid="show-banner">{SAY}</p>
+    {#if SHOWN.length}
+      {@const pair = SHOWN[showAt]}
+      <div class="who" data-testid="show-pair">
+        <span
+          ><span class="sw" style:background={COLORS[0]}
+          ></span>{pair.lSays}</span
+        >
+        <span
+          ><span class="sw" style:background={COLORS[1]}
+          ></span>{pair.rSays}</span
+        >
+      </div>
+    {/if}
+  {:else}
+    <!-- No heading, for room (mentor, 10 Dec 2026). Which biobuzz master the Autos are from stays in
        the pickers' tooltip, out of the way. -->
-  <div
-    class="pick"
-    title="Our Autos from biobuzz master {SOURCE.commit.slice(
-      0,
-      7,
-    )}: {SOURCE.subject}"
-  >
-    {#each [{ side: "L" as Side, label: "Left / corner start", list: LEFT, now: left }, { side: "R" as Side, label: "Right start", list: RIGHT, now: right }] as slot, i (slot.side)}
-      <label>
-        <span class="lab"
-          ><span class="sw" style:background={COLORS[i]}
-          ></span>{slot.label}</span
-        >
-        <select
-          aria-label={slot.label}
-          value={slot.now.file}
-          onchange={(e) => pick(slot.side, e.currentTarget.value)}
-        >
-          <optgroup label="Our Autos">
-            {#each slot.list.filter((a) => !a.standIn && !a.experiment) as auto (auto.file)}
-              <option value={auto.file}>{auto.name}</option>
-            {/each}
-          </optgroup>
-          {#each [{ label: `Partner from the ${slot.side === "L" ? "left" : "right"} start`, corner: false }, { label: "Partner from the corner", corner: true }] as group (group.label)}
-            <optgroup label={group.label}>
-              {#each slot.list.filter((a) => a.standIn && !a.experiment && a.corner === group.corner) as auto (auto.file)}
+    <div
+      class="pick"
+      title="Our Autos from biobuzz master {SOURCE.commit.slice(
+        0,
+        7,
+      )}: {SOURCE.subject}"
+    >
+      {#each [{ side: "L" as Side, label: "Left / corner start", list: LEFT, now: left }, { side: "R" as Side, label: "Right start", list: RIGHT, now: right }] as slot, i (slot.side)}
+        <label>
+          <span class="lab"
+            ><span class="sw" style:background={COLORS[i]}
+            ></span>{slot.label}</span
+          >
+          <select
+            aria-label={slot.label}
+            value={slot.now.file}
+            onchange={(e) => pick(slot.side, e.currentTarget.value)}
+          >
+            <optgroup label="Our Autos">
+              {#each slot.list.filter((a) => !a.standIn && !a.experiment) as auto (auto.file)}
                 <option value={auto.file}>{auto.name}</option>
               {/each}
             </optgroup>
-          {/each}
-          <!-- Not on master yet: a biobuzz branch's new or changed Autos (experiments.json). -->
-          {#each EXPERIMENTS as branch (branch)}
-            {@const list = slot.list.filter((a) => a.experiment === branch)}
-            {#if list.length}
-              <optgroup label="Experiment (not on master): {branch}">
-                {#each list as auto (auto.file)}
+            {#each [{ label: `Partner from the ${slot.side === "L" ? "left" : "right"} start`, corner: false }, { label: "Partner from the corner", corner: true }] as group (group.label)}
+              <optgroup label={group.label}>
+                {#each slot.list.filter((a) => a.standIn && !a.experiment && a.corner === group.corner) as auto (auto.file)}
                   <option value={auto.file}>{auto.name}</option>
                 {/each}
               </optgroup>
-            {/if}
-          {/each}
-        </select>
-      </label>
-    {/each}
-  </div>
+            {/each}
+            <!-- Not on master yet: a biobuzz branch's new or changed Autos (experiments.json). -->
+            {#each EXPERIMENTS as branch (branch)}
+              {@const list = slot.list.filter((a) => a.experiment === branch)}
+              {#if list.length}
+                <optgroup label="Experiment (not on master): {branch}">
+                  {#each list as auto (auto.file)}
+                    <option value={auto.file}>{auto.name}</option>
+                  {/each}
+                </optgroup>
+              {/if}
+            {/each}
+          </select>
+        </label>
+      {/each}
+    </div>
+  {/if}
 
   <div class="stage">
     <div class="field">
@@ -307,120 +376,207 @@
         {t}
       />
     </div>
-    <div class="play">
-      <button
-        class="playbtn"
-        aria-label={playing ? "Pause" : "Play"}
-        onclick={play}
-        >{#if playing}<Pause size={26} />{:else}<Play size={26} />{/if}</button
-      >
-      <b class="clock" data-testid="clock">{t.toFixed(1)} s</b>
-      <!-- Try a TIP missing: one tap per TIP, beside Play to save room. -->
-      {#if tipNumbers.length}
-        <div class="tips" role="group" aria-label="Try a TIP missing">
-          {#each tipNumbers as n (n)}
-            <button
-              class:miss={miss.includes(n)}
-              aria-pressed={miss.includes(n)}
-              onclick={() => toggleTip(n)}
-              >TIP {n} {miss.includes(n) ? "misses" : "lands"}</button
-            >
-          {/each}
-        </div>
-      {/if}
-    </div>
+    {#if SHOW}
+      <div class="play">
+        <b class="clock showclock" data-testid="clock">{t.toFixed(1)} s</b>
+        <b class="showtips" data-testid="show-tips"
+          >{result.tipsInAuto.length} TIP{result.tipsInAuto.length === 1
+            ? ""
+            : "s"} in AUTO</b
+        >
+        {#if result.contact}
+          <b class="bad">Contact</b>
+        {:else}
+          <b class="good">No contact</b>
+        {/if}
+        <span class="dots"
+          >{#each SHOWN as _, i (i)}<span class:on={i === showAt}
+            ></span>{/each}</span
+        >
+      </div>
+    {:else}
+      <div class="play">
+        <button
+          class="playbtn"
+          aria-label={playing ? "Pause" : "Play"}
+          onclick={play}
+          >{#if playing}<Pause size={26} />{:else}<Play
+              size={26}
+            />{/if}</button
+        >
+        <b class="clock" data-testid="clock">{t.toFixed(1)} s</b>
+        <!-- Try a TIP missing: one tap per TIP, beside Play to save room. -->
+        {#if tipNumbers.length}
+          <div class="tips" role="group" aria-label="Try a TIP missing">
+            {#each tipNumbers as n (n)}
+              <button
+                class:miss={miss.includes(n)}
+                aria-pressed={miss.includes(n)}
+                onclick={() => toggleTip(n)}
+                >TIP {n} {miss.includes(n) ? "misses" : "lands"}</button
+              >
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
   </div>
 
-  {#each panels as panel (panel.side)}
-    <section class="card" aria-label="{panel.auto.name}: times">
-      {#each panel.knobs as knob (knob.cardId)}
-        <div class="row" role="group" aria-label={knob.label}>
-          <span class="what">{knob.label}</span>
-          <span class="step">
-            <button
-              aria-label="Earlier"
-              onclick={() =>
-                setKnob(panel.side, knob.cardId, {
-                  ...knob.now,
-                  s: knob.now.s - 0.5,
-                })}>−</button
-            >
-            <b data-testid="knob-value"
-              >{knob.matchClock || knob.now.timer
-                ? "at "
-                : knob.watchesCell
-                  ? "≤ "
-                  : ""}{s(knob.now.s)}</b
-            >
-            <button
-              aria-label="Later"
-              onclick={() =>
-                setKnob(panel.side, knob.cardId, {
-                  ...knob.now,
-                  s: knob.now.s + 0.5,
-                })}>+</button
-            >
-          </span>
-        </div>
-      {/each}
-      {#if panel.park !== null}
-        {@const y = panel.park}
-        <div class="row" role="group" aria-label="Where they park">
-          <span class="what">Parks at (LOADING ZONE y 94–118)</span>
-          <span class="step">
-            <button
-              aria-label="Park lower"
-              onclick={() => setPark(panel.side, y - PARK_STEP)}>−</button
-            >
-            <b data-testid="park-value">y {Math.round(y)}</b>
-            <button
-              aria-label="Park higher"
-              onclick={() => setPark(panel.side, y + PARK_STEP)}>+</button
-            >
-          </span>
-        </div>
-      {/if}
-    </section>
-  {/each}
+  {#if !SHOW}
+    {#each panels as panel (panel.side)}
+      <section class="card" aria-label="{panel.auto.name}: times">
+        {#each panel.knobs as knob (knob.cardId)}
+          <div class="row" role="group" aria-label={knob.label}>
+            <span class="what">{knob.label}</span>
+            <span class="step">
+              <button
+                aria-label="Earlier"
+                onclick={() =>
+                  setKnob(panel.side, knob.cardId, {
+                    ...knob.now,
+                    s: knob.now.s - 0.5,
+                  })}>−</button
+              >
+              <b data-testid="knob-value"
+                >{knob.matchClock || knob.now.timer
+                  ? "at "
+                  : knob.watchesCell
+                    ? "≤ "
+                    : ""}{s(knob.now.s)}</b
+              >
+              <button
+                aria-label="Later"
+                onclick={() =>
+                  setKnob(panel.side, knob.cardId, {
+                    ...knob.now,
+                    s: knob.now.s + 0.5,
+                  })}>+</button
+              >
+            </span>
+          </div>
+        {/each}
+        {#if panel.park !== null}
+          {@const y = panel.park}
+          <div class="row" role="group" aria-label="Where they park">
+            <span class="what">Parks at (LOADING ZONE y 94–118)</span>
+            <span class="step">
+              <button
+                aria-label="Park lower"
+                onclick={() => setPark(panel.side, y - PARK_STEP)}>−</button
+              >
+              <b data-testid="park-value">y {Math.round(y)}</b>
+              <button
+                aria-label="Park higher"
+                onclick={() => setPark(panel.side, y + PARK_STEP)}>+</button
+              >
+            </span>
+          </div>
+        {/if}
+      </section>
+    {/each}
 
-  <section class="card" aria-label="What happens">
-    {#if result.contact}
-      <p class="big bad" data-testid="contact">
-        ✗ Contact at {s(result.contact.t)}
-      </p>
-    {:else}
-      <p class="big good" data-testid="contact">✓ No contact</p>
-    {/if}
-    <div class="table">
-      {#each result.tipsInAuto as tip, i (i)}
-        <b>TIP {i + 1}</b>
-        <span class="mid"
-          >{who[i + 1] ? `${who[i + 1]} · ` : ""}{tip.lastBall !== undefined
-            ? `last ball ${s(tip.lastBall)}`
-            : ""}</span
-        >
-        <b class="end">up {s(tip.settled)}</b>
+    <section class="card" aria-label="What happens">
+      {#if result.contact}
+        <p class="big bad" data-testid="contact">
+          ✗ Contact at {s(result.contact.t)}
+        </p>
       {:else}
-        <b class="bad">No TIP in AUTO</b><span></span><span></span>
-      {/each}
-    </div>
-    <div class="table parks">
-      {#each result.ends as end, i (i)}
-        <b>Park</b>
-        <span class="mid"
-          ><span class="sw" style:background={COLORS[i]}></span>{nameOf(
-            i,
-          )}</span
-        >
-        <b class="end" class:bad={end.parkedAt === null}
-          >{end.parkedAt === null ? "not parked" : s(end.parkedAt)}</b
-        >
-      {/each}
-    </div>
-  </section>
+        <p class="big good" data-testid="contact">✓ No contact</p>
+      {/if}
+      <div class="table">
+        {#each result.tipsInAuto as tip, i (i)}
+          <b>TIP {i + 1}</b>
+          <span class="mid"
+            >{who[i + 1] ? `${who[i + 1]} · ` : ""}{tip.lastBall !== undefined
+              ? `last ball ${s(tip.lastBall)}`
+              : ""}</span
+          >
+          <b class="end">up {s(tip.settled)}</b>
+        {:else}
+          <b class="bad">No TIP in AUTO</b><span></span><span></span>
+        {/each}
+      </div>
+      <div class="table parks">
+        {#each result.ends as end, i (i)}
+          <b>Park</b>
+          <span class="mid"
+            ><span class="sw" style:background={COLORS[i]}></span>{nameOf(
+              i,
+            )}</span
+          >
+          <b class="end" class:bad={end.parkedAt === null}
+            >{end.parkedAt === null ? "not parked" : s(end.parkedAt)}</b
+          >
+        {/each}
+      </div>
+    </section>
+  {/if}
 </div>
 
 <style>
+  /* The pit show: a wider page and a larger field, under the banner. */
+  /* Made for a laptop in the pit (mentor, 10 Dec 2026): the field as large as the screen allows,
+     the banner and names above it, the clock beside it. */
+  .page.show {
+    max-width: none;
+  }
+  .show .stage {
+    justify-content: center;
+    gap: 24px;
+  }
+  .show .field {
+    width: min(calc(100vw - 300px), calc(100vh - 150px));
+  }
+  .show .who {
+    justify-content: center;
+    gap: 80px;
+  }
+  .show .play {
+    flex: none;
+    width: 230px;
+  }
+  .banner {
+    margin: 2px 0 8px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 26px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .who {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .who .sw {
+    width: 14px;
+    height: 14px;
+  }
+  .show .showclock {
+    font-size: 44px;
+  }
+  .showtips {
+    font-size: 28px;
+    text-align: center;
+  }
+  .dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--color-border);
+  }
+  .dots span.on {
+    background: var(--color-primary);
+  }
   .page {
     max-width: 640px;
     margin: 0 auto;

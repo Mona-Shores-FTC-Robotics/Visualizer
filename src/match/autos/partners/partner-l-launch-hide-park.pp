@@ -247,10 +247,10 @@
       {
         "id": "c-park-at",
         "kind": "firstOf",
-        "label": "Leaves to park at 27 s: sits under the HIVE until then; set it to the partner's time",
+        "label": "Leaves to park at 24.5 s (parked by about 27 s): sits under the HIVE until then; set it to the partner's time",
         "rows": [
           {
-            "afterMs": 27000,
+            "afterMs": 24500,
             "matchClock": true,
             "option": "Leaves at",
             "cards": []
