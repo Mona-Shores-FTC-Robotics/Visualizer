@@ -20,12 +20,12 @@
       "kind": "atomic",
       "endPoint": {
         "x": 12.1,
-        "y": 113
+        "y": 118
       },
       "controlPoints": [
         {
           "x": 34.4,
-          "y": 115
+          "y": 120
         }
       ],
       "heading": {
@@ -115,7 +115,7 @@
       ],
       "PARTNER_ZONE_PARK": [
         12.1,
-        113,
+        118,
         270
       ]
     },
