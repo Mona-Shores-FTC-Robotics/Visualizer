@@ -30,9 +30,9 @@ test("two of our Autos, one per start, run together with no internet", async ({
   expect(rights.some((n) => /^L-/.test(n))).toBe(false);
   expect([...lefts, ...rights].some((n) => /Clockwise/.test(n))).toBe(false);
   expect(rights).toContain("Launch, park");
-  // A partner in the corner is on neither start: offered beside either of ours.
+  // A partner from the corner is always the left robot, beside a right-start Auto of ours.
   expect(lefts).toContain("Still");
-  expect(rights).toContain("Still");
+  expect(rights).not.toContain("Still");
   await expect(left).toHaveValue("l-no-cross.pp");
   await expect(right).toHaveValue("r-no-cross.pp");
   await expect(page.getByRole("img", { name: "L-NoCross" })).toBeAttached();
