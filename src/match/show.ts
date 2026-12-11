@@ -41,9 +41,15 @@ export const SHOW_PAIRS: ShowPair[] = [
     rSays: "Us: R-Solo",
   },
   {
-    l: "partners/partner-still.pp",
+    l: "partners/partner-stage-alliance-wall-park.pp",
     r: "r-solo.pp",
-    lSays: "You: a robot that cannot move",
+    lSays: "You: a robot that can only park",
     rSays: "Us: R-Solo",
+  },
+  {
+    l: "partners/partner-stage-alliance-wall-park.pp",
+    r: "r-dragatrons-corner.pp",
+    lSays: "You: stage your POLLEN, park",
+    rSays: "Us: R-DragatronsCorner",
   },
 ];
