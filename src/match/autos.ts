@@ -143,6 +143,8 @@ export const HIDDEN_STAND_INS = [
   "partner-corner-park-late.pp",
   "partner-l-stage-park.pp",
   "partner-push-start.pp",
+  // L-DragatronWallFlower's draft before NECTAR 2; the Auto itself is on the page (mentor, 11 Dec 2026).
+  "l-dragatron.pp",
 ];
 
 /** Our Autos, by side, in name order, without {@link HIDDEN}. Throws for one that cannot be read. */
