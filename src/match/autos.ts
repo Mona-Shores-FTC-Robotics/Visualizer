@@ -100,6 +100,9 @@ const STAND_IN_NAMES: Record<string, { name: string; corner?: boolean }> = {
     name: "Park, staged POLLEN",
     corner: true,
   },
+  // From that corner, on the alliance-wall side of the SCORING FLOWER: a long launch, then a park
+  // (mentor, 11 Dec 2026).
+  "partner-l-long-launch-park.pp": { name: "Long launch, park", corner: true },
 };
 
 /**
@@ -113,6 +116,7 @@ export const PROMOTED_STAND_INS = [
   "partner-l-launch-park-normal.pp",
   "partner-l-launch-park-small.pp",
   "partner-l-launch-hide-park.pp",
+  "partner-l-long-launch-park.pp",
 ];
 
 /** Which commit of biobuzz master the Autos are from, and when. */
