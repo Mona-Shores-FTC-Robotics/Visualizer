@@ -76,6 +76,20 @@ export const CARDS = [
     halves: ["R-NoCross", "L-NoCross"],
   },
   {
+    id: "drag-wf",
+    group: "pair",
+    name: "R-DragatronsWithPartner + L-DragatronWallFlower",
+    files: ["r-dragatrons-with-partner.pp", "l-dragatron-wall-flower.pp"],
+    halves: ["R-DragatronsWithPartner", "L-DragatronWallFlower"],
+  },
+  {
+    id: "drag-scoop",
+    group: "pair",
+    name: "R-DragatronsWithPartner + L-DragatronsScoop",
+    files: ["r-dragatrons-with-partner.pp", "l-dragatrons-scoop.pp"],
+    halves: ["R-DragatronsWithPartner", "L-DragatronsScoop"],
+  },
+  {
     id: "r-solo",
     group: "solo",
     name: "R-Solo",
