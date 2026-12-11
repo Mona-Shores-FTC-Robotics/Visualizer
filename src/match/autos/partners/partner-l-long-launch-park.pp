@@ -9,9 +9,34 @@
   },
   "lines": [
     {
+      "id": "lll-out",
+      "color": "#f28e2b",
+      "name": "LONG_LAUNCH_START over to LONG_LAUNCH_FAR, by the LOADING ZONE",
+      "locked": false,
+      "waitBeforeMs": 0,
+      "waitAfterMs": 0,
+      "waitBeforeName": "",
+      "waitAfterName": "",
+      "kind": "atomic",
+      "endPoint": {
+        "x": 17.0,
+        "y": 125.0
+      },
+      "controlPoints": [
+        {
+          "x": 26,
+          "y": 133
+        }
+      ],
+      "heading": {
+        "type": "constant",
+        "degrees": 270
+      }
+    },
+    {
       "id": "lll-park",
       "color": "#76b7b2",
-      "name": "LONG_LAUNCH_START down and over to PARTNER_ZONE_PARK",
+      "name": "LONG_LAUNCH_FAR down to PARTNER_ZONE_PARK",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -22,12 +47,7 @@
         "x": 12.1,
         "y": 118
       },
-      "controlPoints": [
-        {
-          "x": 34.4,
-          "y": 120
-        }
-      ],
+      "controlPoints": [],
       "heading": {
         "type": "constant",
         "degrees": 270
@@ -36,6 +56,10 @@
   ],
   "shapes": [],
   "sequence": [
+    {
+      "kind": "path",
+      "lineId": "lll-out"
+    },
     {
       "kind": "path",
       "lineId": "lll-park"
@@ -113,6 +137,11 @@
         133.4,
         270
       ],
+      "LONG_LAUNCH_FAR": [
+        17.0,
+        125.0,
+        270
+      ],
       "PARTNER_ZONE_PARK": [
         12.1,
         118,
@@ -120,6 +149,7 @@
       ]
     },
     "pathEnds": {
+      "lll-out": "LONG_LAUNCH_FAR",
       "lll-park": "PARTNER_ZONE_PARK"
     },
     "cards": [
@@ -129,12 +159,18 @@
         "name": "SpinUp"
       },
       {
+        "id": "c-out",
+        "kind": "path",
+        "lineId": "lll-out",
+        "park": false
+      },
+      {
         "id": "c-launch-at",
         "kind": "firstOf",
-        "label": "Launches at 2 s: a long shot at LEFT from beside the SCORING FLOWER, backed against the scoring-table wall on its alliance-wall side; set it to the partner's time",
+        "label": "Launches at 7 s: a long shot at LEFT from LONG_LAUNCH_FAR, by the LOADING ZONE, once TIP 1 has brought LEFT up and well clear of our Autos at the SCORING FLOWER; set it to the partner's time",
         "rows": [
           {
-            "afterMs": 2000,
+            "afterMs": 7000,
             "matchClock": true,
             "option": "Launches at",
             "cards": []
@@ -145,19 +181,6 @@
         "id": "c-launch",
         "kind": "action",
         "name": "LaunchAllAimed"
-      },
-      {
-        "id": "c-park-at",
-        "kind": "firstOf",
-        "label": "Leaves to park at 6 s: off the wall by the FLOWER before our Autos reach the SCORING FLOWER (R-Solo and R-LeftUnderHive about 9.4 s); set it to the partner's time",
-        "rows": [
-          {
-            "afterMs": 6000,
-            "matchClock": true,
-            "option": "Leaves at",
-            "cards": []
-          }
-        ]
       },
       {
         "id": "c-park",
