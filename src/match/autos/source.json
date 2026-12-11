@@ -1,5 +1,5 @@
 {
-  "commit": "94a67027b9d3a877081a6ba2f5d6c4a9e60970db",
-  "date": "2026-12-10T17:59:09+00:00",
-  "subject": "R-NoCross: fire the preloads from RIGHT_START, turret-aimed, as R-Solo (#1062)"
+  "commit": "29cbc32d3bb8aec12201c829ed4cc5e789b36e9d",
+  "date": "2026-12-11T03:08:05+00:00",
+  "subject": "Dragatron Autos: R-DragatronsWithPartner + L-DragatronWallFlower / L-DragatronsScoop (#1063)"
 }

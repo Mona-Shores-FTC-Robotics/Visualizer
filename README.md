@@ -78,6 +78,10 @@ What the fork adds:
     (`scouting/<season>/<event>.json`, and `scouting/<season>/partners.json` for each team's
     known Autos, which a plan's named partner Autos join): anyone can read them; saving takes
     the GitHub token Save to GitHub uses. A quick look, not the Java simulator.
+- **The pit show** (`match.html#show`). Auto Match Planning plays the pairs in
+  `src/match/show.ts` one after another, each to its end, under a banner ("Want to partner with
+  Ultraviolet? Come talk to us!", or `#show&say=<text>`), for a screen in the pits. Every pair is
+  checked for no contact in the page's preview (`test/match-show.test.ts`).
 - **Auto Match Planning offline.** Its new base (`match.html`) works with no network after one
   load on Wi-Fi; how to load the pit tablets is in
   [`docs/pit-tablets-offline.md`](docs/pit-tablets-offline.md).
