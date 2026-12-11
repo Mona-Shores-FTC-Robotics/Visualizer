@@ -515,11 +515,25 @@
 
 <style>
   /* The pit show: a wider page and a larger field, under the banner. */
+  /* Made for a laptop in the pit (mentor, 10 Dec 2026): the field as large as the screen allows,
+     the banner and names above it, the clock beside it. */
   .page.show {
-    max-width: 980px;
+    max-width: none;
+  }
+  .show .stage {
+    justify-content: center;
+    gap: 24px;
   }
   .show .field {
-    width: min(calc(100% - 190px), 78vh);
+    width: min(calc(100vw - 300px), calc(100vh - 150px));
+  }
+  .show .who {
+    justify-content: center;
+    gap: 80px;
+  }
+  .show .play {
+    flex: none;
+    width: 230px;
   }
   .banner {
     margin: 2px 0 8px;
@@ -542,11 +556,11 @@
     width: 14px;
     height: 14px;
   }
-  .showclock {
-    font-size: 30px;
+  .show .showclock {
+    font-size: 44px;
   }
   .showtips {
-    font-size: 22px;
+    font-size: 28px;
     text-align: center;
   }
   .dots {
