@@ -20,13 +20,13 @@ export const SHOW_PAIRS: ShowPair[] = [
     l: "l-dragatron-wall-flower.pp",
     r: "r-dragatrons-with-partner.pp",
     lSays: "Us: L-DragatronWallFlower",
-    rSays: "Dragatrons, as they run it",
+    rSays: "R-DragatronsWithPartner",
   },
   {
     l: "l-dragatrons-scoop.pp",
     r: "r-dragatrons-with-partner.pp",
     lSays: "Us: L-DragatronsScoop",
-    rSays: "Dragatrons, as they run it",
+    rSays: "R-DragatronsWithPartner",
   },
   {
     l: "l-no-cross.pp",
