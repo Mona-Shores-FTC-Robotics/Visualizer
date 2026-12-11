@@ -30,9 +30,9 @@ export const SHOW_PAIRS: ShowPair[] = [
   },
   {
     l: "l-no-cross.pp",
-    r: "partners/partner-r-launch-hive.pp",
+    r: "r-no-cross.pp",
     lSays: "Us: L-NoCross",
-    rSays: "You: launch, wait, under the HIVE",
+    rSays: "Our R-NoCross",
   },
   {
     l: "partners/partner-l-long-launch-park.pp",
