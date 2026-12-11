@@ -7,7 +7,14 @@
   import { onMount } from "svelte";
   import { fetchInbox, OUR_NAMES, readInbox, type InboxEntry } from "./inbox";
 
-  let { onOpen }: { onOpen: (hash: string) => void } = $props();
+  let {
+    onOpen,
+    onOpenSent,
+  }: {
+    onOpen: (hash: string) => void;
+    /** A file or a note sent from with-us.html, still packed (send.ts). */
+    onOpenSent?: (entry: InboxEntry) => void;
+  } = $props();
 
   let entries = $state.raw<InboxEntry[] | null>(null);
   let problem = $state<string | null>(null);
@@ -58,9 +65,13 @@
     <ul>
       {#each entries as entry, i (i)}
         <li>
-          <button type="button" onclick={() => onOpen(entry.hash)}>
+          <button
+            type="button"
+            onclick={() =>
+              entry.sent ? onOpenSent?.(entry) : onOpen(entry.hash)}
+          >
             <b>{entry.team}</b>
-            <span>{entry.name}</span>
+            <span>{entry.sent ? `📄 ${entry.name}` : entry.name}</span>
             <small>{when(entry.time)}</small>
           </button>
         </li>
@@ -70,10 +81,9 @@
     <p class="note">Nothing sent yet.</p>
   {/if}
   <p class="note">
-    Partners send these from the share page's "Send to {OUR_NAMES}". A new one
-    takes a few minutes to show up here{checkedAt
-      ? ` (checked ${clock(checkedAt)})`
-      : ""}.
+    Partners send these from the share page's "Send to {OUR_NAMES}", or a file
+    or a note from the Run with us page. A new one takes a few minutes to show
+    up here{checkedAt ? ` (checked ${clock(checkedAt)})` : ""}.
   </p>
 </div>
 
