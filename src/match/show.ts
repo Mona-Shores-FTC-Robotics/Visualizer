@@ -13,7 +13,7 @@ export interface ShowPair {
   rSays: string;
 }
 
-export const SHOW_SAY = "Want to partner with Ultraviolet? Come talk to us!";
+export const SHOW_SAY = "Want to partner with us? Come say hi!";
 
 export const SHOW_PAIRS: ShowPair[] = [
   {
