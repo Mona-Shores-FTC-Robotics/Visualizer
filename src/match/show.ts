@@ -29,12 +29,6 @@ export const SHOW_PAIRS: ShowPair[] = [
     rSays: "Dragatrons, as they run it",
   },
   {
-    l: "l-dragatron-wall-flower.pp",
-    r: "partners/partner-r-launch-park.pp",
-    lSays: "Us: L-DragatronWallFlower",
-    rSays: "You: launch, park",
-  },
-  {
     l: "l-no-cross.pp",
     r: "partners/partner-r-launch-hive.pp",
     lSays: "Us: L-NoCross",
