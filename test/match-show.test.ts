@@ -14,7 +14,7 @@ describe("the pit show", () => {
         (a) => a.file === pair.l && (a.corner || a.side === "L"),
       );
       const r = all.find(
-        (a) => a.file === pair.r && (a.corner || a.side === "R"),
+        (a) => a.file === pair.r && !a.corner && a.side === "R",
       );
       expect(l, pair.l).toBeDefined();
       expect(r, pair.r).toBeDefined();

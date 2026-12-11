@@ -58,7 +58,7 @@ export interface OurAuto {
   /** As the robot's Auto menu shows it: its export name ("R-NoCross"), else from the file. */
   name: string;
   side: Side;
-  /** A stand-in that starts in the corner, on neither start: offered beside either of ours. */
+  /** A stand-in that starts in the corner, on neither start: offered on the left, beside a right-start Auto of ours. */
   corner: boolean;
   robot: Robot;
   /** From a biobuzz experiment branch, not master: its branch name. */
