@@ -175,6 +175,8 @@ export default defineConfig({
         // Fork: Auto Match Planning's new base (src/match): our Autos built in, no internet.
         match: resolve(import.meta.dirname, "match.html"),
         share: resolve(import.meta.dirname, "share.html"),
+        // Fork: Run with us (src/withus): our Autos, planning together, and "Send us your Auto".
+        withUs: resolve(import.meta.dirname, "with-us.html"),
         // Fork: the driver drill (src/drill), its own page at drill/.
         drill: resolve(import.meta.dirname, "drill/index.html"),
       },

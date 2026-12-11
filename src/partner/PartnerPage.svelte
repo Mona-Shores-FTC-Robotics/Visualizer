@@ -37,6 +37,8 @@
   import InboxPanel from "./InboxPanel.svelte";
   import { formLink, OUR_NAMES } from "./inbox";
   import { routeFromPp } from "./import";
+  import { decodeSend, type Sent } from "./send";
+  import type { InboxEntry } from "./inbox";
   import {
     knownAutos,
     type PartnerLibrary,
@@ -554,6 +556,34 @@
       return;
     }
     openLook(url.hash);
+  }
+  /** A file or a note sent from with-us.html: a .pp opens as their Auto; anything else is shown. */
+  let sentShown = $state.raw<(Sent & { team: number }) | null>(null);
+  async function openSent(entry: InboxEntry) {
+    try {
+      const sent = await decodeSend(entry.sent ?? "");
+      fileProblem = null;
+      sentShown = { ...sent, team: entry.team };
+      if (/\.pp$/i.test(sent.name) && sent.text) {
+        const route = routeFromPp(sent.name, sent.text, values ?? undefined);
+        playing = false;
+        miss = [];
+        team = entry.team;
+        patch({ partner: route });
+      }
+    } catch (error) {
+      fileProblem = `Could not open what ${entry.team} sent: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  }
+  function downloadSent() {
+    if (!sentShown?.text) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([sentShown.text], { type: "text/plain" }),
+    );
+    a.download = `${sentShown.team}-${sentShown.name || "auto.txt"}`;
+    a.click();
+    URL.revokeObjectURL(a.href);
   }
   /** A partner's look sent to us (a QR code, the inbox): it opens here. */
   function openLook(hash: string) {
@@ -1174,7 +1204,27 @@
           {/if}
         </div>
         {#if fileProblem}<p class="note warn">{fileProblem}</p>{/if}
-        {#if !sharing}<InboxPanel onOpen={openLook} />{/if}
+        {#if sentShown}
+          <div class="sent" aria-label="Sent by {sentShown.team}">
+            <p class="note">
+              <b>{sentShown.team}</b> sent {sentShown.name ||
+                "a note"}{sentShown.text ? "" : "."}
+              {#if sentShown.text}
+                <button type="button" class="filebtn" onclick={downloadSent}
+                  >Download</button
+                >
+              {/if}
+            </p>
+            {#if sentShown.note}<p class="note">“{sentShown.note}”</p>{/if}
+            {#if sentShown.text && !/\.pp$/i.test(sentShown.name)}
+              <pre class="sent-text">{sentShown.text.slice(0, 20000)}</pre>
+            {/if}
+          </div>
+        {/if}
+        {#if !sharing}<InboxPanel
+            onOpen={openLook}
+            onOpenSent={openSent}
+          />{/if}
         <PresetCards
           {cards}
           selected={selectedCard}
@@ -1988,5 +2038,15 @@
   }
   .note.warn {
     color: var(--warn-ink);
+  }
+  .sent-text {
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font-size: 12px;
+    background: var(--seg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px;
   }
 </style>

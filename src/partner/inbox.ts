@@ -10,15 +10,10 @@
  */
 import { timeoutSignal } from "../lib/timeoutSignal";
 import { parseState, stateHash } from "./load";
+import { FORM, LINK_ENTRY, SEND_MAX, sentName, TEAM_ENTRY } from "./send";
 
 /** Our teams, as partners see us named (never the club's name). */
 export const OUR_NAMES = "Ultraviolet (20245) / Infrared (19429)";
-
-/** The form, pre-filled: Team Number and Auto Link. */
-const FORM =
-  "https://docs.google.com/forms/d/e/1FAIpQLSfVC3cvg-UW4qLBcPC3HufUKP9LTTeLcwltSwo6pkPAhGrW0g/viewform";
-const TEAM_ENTRY = "entry.1253318350";
-const LINK_ENTRY = "entry.1690950498";
 
 /** The form's responses, published as CSV (Timestamp, Team Number, Auto Link). */
 export const INBOX_CSV =
@@ -84,6 +79,11 @@ export interface InboxEntry {
   hash: string;
   /** The Auto's name as they gave it (text only). */
   name: string;
+  /**
+   * A file or a note sent from with-us.html (send.ts), still packed: `hash` is then "" and `name`
+   * the file's name. Unpacked only when opened.
+   */
+  sent?: string;
 }
 
 /** Google's "11/22/2026 14:03:05" (the sheet's US locale), or an ISO time. */
@@ -154,23 +154,22 @@ export function readInbox(csv: string, here: string = SITE): InboxEntry[] {
     if (!/^\d{1,5}$/.test(teamText)) return;
     const team = Number(teamText);
     if (team < 1) return;
-    const hash = inboxHash(r[linkCol] ?? "", team, here);
+    const link = r[linkCol] ?? "";
+    const time = parseTimestamp(r[timeCol] ?? "");
+    const sent = link.length <= SEND_MAX ? sentName(link) : null;
+    if (sent !== null) {
+      entries.push({ team, time, hash: "", name: sent, sent: link, row });
+      return;
+    }
+    const hash = inboxHash(link, team, here);
     if (!hash) return;
     const name = parseState(hash).partner?.name ?? "";
-    entries.push({
-      team,
-      time: parseTimestamp(r[timeCol] ?? ""),
-      hash,
-      name,
-      row,
-    });
+    entries.push({ team, time, hash, name, row });
   });
   entries.sort(
     (a, b) => (b.time ?? -Infinity) - (a.time ?? -Infinity) || b.row - a.row,
   );
-  return entries
-    .slice(0, INBOX_MAX)
-    .map(({ team, time, hash, name }) => ({ team, time, hash, name }));
+  return entries.slice(0, INBOX_MAX).map(({ row: _row, ...entry }) => entry);
 }
 
 /** The sheet's CSV; throws a message that says why when it cannot be read. */
