@@ -62,13 +62,6 @@ export const CARDS = [
     halves: ["R-LeftUnderHive", "L-LeftUnderHive"],
   },
   {
-    id: "clockwise",
-    group: "pair",
-    name: "R-Clockwise + L-Clockwise",
-    files: ["r-clockwise.pp", "l-clockwise.pp"],
-    halves: ["R-Clockwise", "L-Clockwise"],
-  },
-  {
     id: "nocross",
     group: "pair",
     name: "R-NoCross + L-NoCross",
@@ -81,6 +74,12 @@ export const CARDS = [
     name: "R-Solo",
     files: ["r-solo.pp"],
     tag: "Default",
+  },
+  {
+    id: "r-solo-scoop",
+    group: "solo",
+    name: "R-Solo-Scoop",
+    files: ["r-solo-scoop.pp"],
   },
 ];
 const MAX_SWITCHES = 4;
