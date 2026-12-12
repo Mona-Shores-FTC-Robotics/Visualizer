@@ -1164,8 +1164,13 @@
                               {
                                 "id": "L-nectar2-cell",
                                 "kind": "firstOf",
-                                "label": "RIGHT still up? (fire NECTAR 2 at RIGHT)",
+                                "label": "RIGHT still up before 24.5 s? (fire NECTAR 2 at RIGHT; later, keep it and park)",
                                 "rows": [
+                                  {
+                                    "afterMs": 24500,
+                                    "matchClock": true,
+                                    "cards": []
+                                  },
                                   {
                                     "when": [
                                       "CellLastSeenUp"
@@ -1177,10 +1182,6 @@
                                         "name": "LaunchOneAimed"
                                       }
                                     ]
-                                  },
-                                  {
-                                    "afterMs": 150,
-                                    "cards": []
                                   }
                                 ]
                               }
