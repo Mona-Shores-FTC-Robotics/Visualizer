@@ -62,7 +62,8 @@ export interface OurAuto {
   corner: boolean;
   robot: Robot;
   /**
-   * Its INIT menu has the Endgame row (TIPS FIRST or PARK FIRST): the NoCross pair only. Every
+   * Its INIT menu has the Endgame row (TIPS FIRST or PARK FIRST): the NoCross pair, and their
+   * Plus drafts (`r-no-cross-plus.pp`; mentor, 12 Dec 2026). Every
    * other OpMode of ours passes biobuzz `BuiltAuto.Endgame.TIPS_FIRST_ONLY` (`EndgameRowTest`).
    */
   endgameRow?: boolean;
@@ -169,7 +170,7 @@ export function ourAutos(
         name,
         side: file.startsWith("l-") ? "L" : "R",
         corner: false,
-        endgameRow: /^[lr]-no-cross\.pp$/.test(file),
+        endgameRow: /^[lr]-no-cross(-plus)?\.pp$/.test(file),
         // Its own facts as the simulator ran it (its robot's volley and spin-up, its FLOWER pick
         // and GARDEN gather), as the main Visualizer's Match view runs it.
         robot: { ...robot, name, own: simRobotFacts(timing, laneName(file)) },
