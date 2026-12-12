@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "timestamp": "2026-12-12T10:25:31.410Z",
+  "timestamp": "2026-12-12T10:42:40.488Z",
   "startPoint": {
     "x": 55.6,
     "y": 7.7,
@@ -412,112 +412,9 @@
       }
     },
     {
-      "id": "line-rnc-topup-cross",
+      "id": "line-rncp-direct",
       "color": "#9c755f",
-      "name": "wall side to LEFT_AUTO_OFFSET",
-      "locked": false,
-      "waitBeforeMs": 0,
-      "waitAfterMs": 0,
-      "waitBeforeName": "",
-      "waitAfterName": "",
-      "kind": "atomic",
-      "endPoint": {
-        "x": 40.7,
-        "y": 121.1
-      },
-      "controlPoints": [
-        {
-          "x": 35,
-          "y": 25
-        },
-        {
-          "x": 20,
-          "y": 70
-        }
-      ],
-      "heading": {
-        "type": "linear",
-        "startDeg": 61,
-        "endDeg": 298.7
-      }
-    },
-    {
-      "id": "line-rnc-offset-park",
-      "color": "#9c755f",
-      "name": "LEFT_AUTO_OFFSET park",
-      "locked": false,
-      "waitBeforeMs": 0,
-      "waitAfterMs": 0,
-      "waitBeforeName": "",
-      "waitAfterName": "",
-      "kind": "atomic",
-      "endPoint": {
-        "x": 14.5,
-        "y": 96
-      },
-      "controlPoints": [
-        {
-          "x": 40,
-          "y": 95
-        },
-        {
-          "x": 30,
-          "y": 96
-        }
-      ],
-      "heading": {
-        "type": "piecewise",
-        "startDeg": 298.7,
-        "endDeg": 0,
-        "degrees": 0,
-        "reverse": false,
-        "piecewiseHeading": {
-          "segments": [
-            {
-              "startProgress": 0,
-              "endProgress": 0.4,
-              "interpolationType": "linear",
-              "reversed": false,
-              "continueFromPrevious": false,
-              "parameters": {
-                "startDeg": 298.7,
-                "endDeg": 0
-              }
-            },
-            {
-              "startProgress": 0.4,
-              "endProgress": 1,
-              "interpolationType": "linear",
-              "reversed": false,
-              "continueFromPrevious": false,
-              "parameters": {
-                "startDeg": 0,
-                "endDeg": 0
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "link-7",
-      "name": "Link (never driven)",
-      "color": "#6b7280",
-      "kind": "atomic",
-      "endPoint": {
-        "x": 40.7,
-        "y": 121.1
-      },
-      "controlPoints": [],
-      "heading": {
-        "type": "constant",
-        "degrees": -61.299999999999955
-      }
-    },
-    {
-      "id": "line-rncp-into-flower",
-      "color": "#9c755f",
-      "name": "LEFT_AUTO_OFFSET into the SCORING FLOWER",
+      "name": "wall side straight into the SCORING FLOWER",
       "locked": false,
       "waitBeforeMs": 0,
       "waitAfterMs": 0,
@@ -530,14 +427,45 @@
       },
       "controlPoints": [
         {
-          "x": 42,
-          "y": 114
+          "x": 35,
+          "y": 25
+        },
+        {
+          "x": 20,
+          "y": 70
+        },
+        {
+          "x": 24,
+          "y": 112
+        },
+        {
+          "x": 47.2,
+          "y": 104
         }
       ],
       "heading": {
-        "type": "linear",
-        "startDeg": 298.7,
-        "endDeg": 90
+        "type": "piecewise",
+        "piecewiseHeading": {
+          "segments": [
+            {
+              "startProgress": 0,
+              "endProgress": 0.6,
+              "interpolationType": "linear",
+              "parameters": {
+                "startDeg": 61,
+                "endDeg": 90
+              }
+            },
+            {
+              "startProgress": 0.6,
+              "endProgress": 1,
+              "interpolationType": "constant",
+              "parameters": {
+                "degrees": 90
+              }
+            }
+          ]
+        }
       }
     },
     {
@@ -590,7 +518,7 @@
       }
     },
     {
-      "id": "link-8",
+      "id": "link-7",
       "name": "Link (never driven)",
       "color": "#6b7280",
       "kind": "atomic",
@@ -601,7 +529,7 @@
       "controlPoints": [],
       "heading": {
         "type": "constant",
-        "degrees": 449.99999999999994
+        "degrees": 90
       }
     },
     {
@@ -654,80 +582,7 @@
       }
     },
     {
-      "id": "link-9",
-      "name": "Link (never driven)",
-      "color": "#6b7280",
-      "kind": "atomic",
-      "endPoint": {
-        "x": 40.7,
-        "y": 121.1
-      },
-      "controlPoints": [],
-      "heading": {
-        "type": "constant",
-        "degrees": -61.299999999999955
-      }
-    },
-    {
-      "id": "line-rnc-topup-park-2",
-      "color": "#9c755f",
-      "name": "to RIGHT_PARK",
-      "locked": false,
-      "waitBeforeMs": 0,
-      "waitAfterMs": 0,
-      "waitBeforeName": "",
-      "waitAfterName": "",
-      "kind": "atomic",
-      "endPoint": {
-        "x": 14.5,
-        "y": 96
-      },
-      "controlPoints": [
-        {
-          "x": 40,
-          "y": 95
-        },
-        {
-          "x": 30,
-          "y": 96
-        }
-      ],
-      "heading": {
-        "type": "piecewise",
-        "startDeg": 298.7,
-        "endDeg": 0,
-        "degrees": 0,
-        "reverse": false,
-        "piecewiseHeading": {
-          "segments": [
-            {
-              "startProgress": 0,
-              "endProgress": 0.4,
-              "interpolationType": "linear",
-              "reversed": false,
-              "continueFromPrevious": false,
-              "parameters": {
-                "startDeg": 298.7,
-                "endDeg": 0
-              }
-            },
-            {
-              "startProgress": 0.4,
-              "endProgress": 1,
-              "interpolationType": "linear",
-              "reversed": false,
-              "continueFromPrevious": false,
-              "parameters": {
-                "startDeg": 0,
-                "endDeg": 0
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "link-10",
+      "id": "link-8",
       "name": "Link (never driven)",
       "color": "#6b7280",
       "kind": "atomic",
@@ -768,7 +623,7 @@
       }
     },
     {
-      "id": "link-11",
+      "id": "link-9",
       "name": "Link (never driven)",
       "color": "#6b7280",
       "kind": "atomic",
@@ -1042,19 +897,7 @@
     },
     {
       "kind": "path",
-      "lineId": "line-rnc-topup-cross"
-    },
-    {
-      "kind": "path",
-      "lineId": "line-rnc-offset-park"
-    },
-    {
-      "kind": "path",
-      "lineId": "link-7"
-    },
-    {
-      "kind": "path",
-      "lineId": "line-rncp-into-flower"
+      "lineId": "line-rncp-direct"
     },
     {
       "kind": "path",
@@ -1062,7 +905,7 @@
     },
     {
       "kind": "path",
-      "lineId": "link-8"
+      "lineId": "link-7"
     },
     {
       "kind": "path",
@@ -1070,15 +913,7 @@
     },
     {
       "kind": "path",
-      "lineId": "link-9"
-    },
-    {
-      "kind": "path",
-      "lineId": "line-rnc-topup-park-2"
-    },
-    {
-      "kind": "path",
-      "lineId": "link-10"
+      "lineId": "link-8"
     },
     {
       "kind": "path",
@@ -1086,7 +921,7 @@
     },
     {
       "kind": "path",
-      "lineId": "link-11"
+      "lineId": "link-9"
     },
     {
       "kind": "path",
@@ -1170,11 +1005,6 @@
         96,
         0
       ],
-      "LEFT_AUTO_OFFSET": [
-        40.7,
-        121.1,
-        298.7
-      ],
       "R_GARDEN_WALL": [
         7,
         20.5,
@@ -1205,17 +1035,14 @@
       "line-mw0c4s3v-5u6mr8": "RIGHT_PARK",
       "line-mw49lw1p-d68tx4": "RIGHT_PARK",
       "line-mwdn0a02-rnpv3": "RIGHT_PARK",
-      "line-rnc-topup-cross": "LEFT_AUTO_OFFSET",
-      "line-rnc-offset-park": "RIGHT_PARK",
-      "line-rnc-topup-park-2": "RIGHT_PARK",
       "line-rnc-wait-park-2": "RIGHT_PARK",
       "line-rnc-hive-to-garden": "WALL_FLOWER_STAGING",
       "line-rnc-offset-to-flower": "R_GARDEN_WALL",
       "line-rnc-offset-park-3": "RIGHT_PARK",
       "line-rnc-garden-sweep": "GARDEN_SWEEP_END",
-      "line-rncp-into-flower": "SCORING_FLOWER_STAGING",
       "line-rncp-flower-guard-park": "RIGHT_PARK",
-      "line-rncp-flower-park": "RIGHT_PARK"
+      "line-rncp-flower-park": "RIGHT_PARK",
+      "line-rncp-direct": "SCORING_FLOWER_STAGING"
     },
     "cards": [
       {
@@ -1343,53 +1170,22 @@
                     "label": "CROSS AND FIX IT",
                     "cards": [
                       {
-                        "id": "c-rnc-topup-cross",
+                        "id": "c-rncp-direct",
                         "kind": "path",
-                        "lineId": "line-rnc-topup-cross",
+                        "lineId": "line-rncp-direct",
                         "park": false
                       },
                       {
-                        "id": "c-rnc-left-up",
-                        "kind": "firstOf",
-                        "label": "LEFT CELL still up? (the load and the FLOWER at LEFT in the super pick)",
-                        "rows": [
-                          {
-                            "when": [
-                              "CellUp"
-                            ],
-                            "cards": [
-                              {
-                                "id": "c-rncp-into-flower",
-                                "kind": "path",
-                                "lineId": "line-rncp-into-flower",
-                                "park": false
-                              },
-                              {
-                                "id": "c-rncp-super",
-                                "kind": "action",
-                                "name": "PickFlowerLaunch",
-                                "timeoutS": 8
-                              },
-                              {
-                                "id": "c-rncp-flower-park",
-                                "kind": "path",
-                                "lineId": "line-rncp-flower-park",
-                                "park": true
-                              }
-                            ]
-                          },
-                          {
-                            "afterMs": 750,
-                            "cards": [
-                              {
-                                "id": "c-rnc-topup-park-2",
-                                "kind": "path",
-                                "lineId": "line-rnc-topup-park-2",
-                                "park": true
-                              }
-                            ]
-                          }
-                        ]
+                        "id": "c-rncp-super",
+                        "kind": "action",
+                        "name": "PickFlowerLaunch",
+                        "timeoutS": 8
+                      },
+                      {
+                        "id": "c-rncp-flower-park",
+                        "kind": "path",
+                        "lineId": "line-rncp-flower-park",
+                        "park": true
                       }
                     ]
                   },
@@ -1454,20 +1250,16 @@
       "link-6",
       "link-7",
       "link-8",
-      "link-9",
-      "link-10",
-      "link-11"
+      "link-9"
     ],
     "parkFrom": {
       "c-rnc-hive-to-garden": "line-mw0c4s3v-5u6mr8",
       "c-mw0c4s3s-78mu4": "line-mw0c4s3v-u2xhur",
       "c-rnc-offset-to-flower": "line-mw0c4s3v-i79x23",
       "c-mw0c4s3r-dm3v0": "line-rnc-offset-park-3",
-      "c-rnc-topup-cross": "line-rnc-offset-park",
-      "c-rncp-into-flower": "line-rncp-flower-guard-park"
+      "c-rncp-direct": "line-rncp-flower-guard-park"
     },
     "teamSpots": [
-      "LEFT_AUTO_OFFSET",
       "RIGHT_AUTO_OFFSET",
       "RIGHT_PARK",
       "RIGHT_START",
