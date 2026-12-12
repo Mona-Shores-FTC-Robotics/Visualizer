@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Run with us (with-us.html): the one page a partner needs. Watch our Autos (the Auto Playbook),
+   * Run with us (with-us.html): the one page a partner needs. Watch our Autos (the Auto Playbook, on the team site),
    * plan with us (Auto Match Planning), download our .pp files, and send us theirs: a file of any
    * kind or a note, with their team number, through our Google Form (src/partner/send.ts). It lands
    * in the inbox on our planning page.
@@ -9,7 +9,7 @@
   import { HIDDEN } from "../match/autos";
   import { encodeSend, submitSend } from "../partner/send";
 
-  const PLAYBOOK = "https://claude.ai/artifact/9jHhmCFRzJnuLHctM6XKCD";
+  const PLAYBOOK = "https://mona-shores-ftc-robotics.github.io/playbook/";
 
   /** Our Autos on biobuzz master, as built into the site (scripts/refresh-match-autos.mjs). */
   const FILES = import.meta.glob("../match/autos/*.pp", {
