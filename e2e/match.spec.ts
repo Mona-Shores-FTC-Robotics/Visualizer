@@ -108,6 +108,94 @@ test("a partner stand-in, its times and park set with − and +", async ({
   expect(errors).toEqual([]);
 });
 
+test("our Autos' INIT menus are set as on the Driver Station, and run", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/match.html#l=l-no-cross.pp&r=r-no-cross.pp");
+  const what = page.getByRole("region", { name: "What happens" });
+  const lMenu = page.getByRole("region", { name: "L-NoCross: INIT menu" });
+  const rMenu = page.getByRole("region", { name: "R-NoCross: INIT menu" });
+
+  // The rows the drive team has: the wait's second, the route choice, Endgame.
+  const wait = lMenu.getByRole("group", { name: "Gives up waiting for TIP 1" });
+  await expect(wait.getByTestId("knob-value")).toHaveText("at 9.0 s");
+  await expect(
+    rMenu
+      .getByRole("group", { name: "Gives up waiting for TIP 2" })
+      .getByTestId("knob-value"),
+  ).toHaveText("at 20.0 s");
+  const cross = lMenu.getByRole("button", { name: "CROSS AND FIX IT" });
+  const waitFix = lMenu.getByRole("button", { name: "WAIT FOR PARTNER FIX" });
+  await expect(cross).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    rMenu.getByRole("button", { name: "TIPS FIRST" }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  // TIP 1 misses: the left robot's pick decides what it does, so the look changes with it.
+  await page.getByRole("button", { name: /^TIP 1 / }).click();
+  const crossing = await what.innerText();
+  await waitFix.click();
+  await expect(waitFix).toHaveAttribute("aria-pressed", "true");
+  await expect(what).not.toHaveText(crossing);
+  await expect(page).toHaveURL(/&lp=if%20no%20TIP%201/);
+
+  // The wait's second, later; Endgame on the right robot; the link carries all of it.
+  await wait.getByRole("button", { name: "Later" }).click();
+  await expect(wait.getByTestId("knob-value")).toHaveText("at 9.5 s");
+  await rMenu.getByRole("button", { name: "PARK FIRST" }).click();
+  await expect(page).toHaveURL(/&lk=[^&]+:9\.5.*&rp=Endgame/);
+  await page.reload();
+  await expect(waitFix).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    rMenu.getByRole("button", { name: "PARK FIRST" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(wait.getByTestId("knob-value")).toHaveText("at 9.5 s");
+
+  // An Auto without rows of its own has no menu.
+  await page
+    .getByRole("combobox", { name: "Right start" })
+    .selectOption("r-right-under-hive.pp");
+  await expect(
+    page.getByRole("region", { name: "R-RightUnderHive: INIT menu" }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(600);
+  expect(errors).toEqual([]);
+});
+
+test("Launch, park: when it starts launching and when it leaves to park", async ({
+  page,
+}) => {
+  await page.goto("/match.html#l=partners/partner-l-launch-park.pp");
+  const times = page.getByRole("region", { name: "Launch, park: times" });
+  const what = page.getByRole("region", { name: "What happens" });
+
+  // Launching at a set time on the match clock, not when its CELL is up.
+  await times
+    .getByRole("button", { name: "tap to set its launch time" })
+    .click();
+  const launch = times.getByRole("group", { name: "Wait for its CELL up" });
+  await expect(launch).toContainText("Starts launching");
+  await expect(launch.getByTestId("knob-value")).toHaveText("at 12.0 s");
+  await launch.getByRole("button", { name: "Earlier" }).click();
+  await expect(launch.getByTestId("knob-value")).toHaveText("at 11.5 s");
+
+  // Leaving for its park: right after its launch until a time is set.
+  const leave = times.getByRole("group", { name: "Leaves to park" });
+  await expect(leave.getByTestId("leave-value")).toHaveText(/^after launch/);
+  const parked = await what.innerText();
+  for (let i = 0; i < 6; i++)
+    await leave.getByRole("button", { name: "Leaves later" }).click();
+  await expect(leave.getByTestId("leave-value")).toHaveText(/^at \d+\.\d s$/);
+  await expect(what).not.toHaveText(parked);
+  await expect(page).toHaveURL(/&lk=[^&]*leave:/);
+  await leave.getByRole("button", { name: "right after its launch" }).click();
+  await expect(leave.getByTestId("leave-value")).toHaveText(/^after launch/);
+});
+
 // it installs), with no visit to the main Visualizer first; then it opens with no network at all.
 test("one load on Wi-Fi saves the page, which then opens with no network", async ({
   page,

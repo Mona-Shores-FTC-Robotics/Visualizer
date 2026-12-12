@@ -61,6 +61,11 @@ export interface OurAuto {
   /** A stand-in that starts in the corner, on neither start: offered on the left, beside a right-start Auto of ours. */
   corner: boolean;
   robot: Robot;
+  /**
+   * Its INIT menu has the Endgame row (TIPS FIRST or PARK FIRST): the NoCross pair only. Every
+   * other OpMode of ours passes biobuzz `BuiltAuto.Endgame.TIPS_FIRST_ONLY` (`EndgameRowTest`).
+   */
+  endgameRow?: boolean;
   /** From a biobuzz experiment branch, not master: its branch name. */
   experiment?: string;
 }
@@ -164,6 +169,7 @@ export function ourAutos(
         name,
         side: file.startsWith("l-") ? "L" : "R",
         corner: false,
+        endgameRow: /^[lr]-no-cross\.pp$/.test(file),
         // Its own facts as the simulator ran it (its robot's volley and spin-up, its FLOWER pick
         // and GARDEN gather), as the main Visualizer's Match view runs it.
         robot: { ...robot, name, own: simRobotFacts(timing, laneName(file)) },
