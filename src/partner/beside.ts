@@ -110,6 +110,11 @@ export function routeChoices(auto: AutoSection): RouteChoice[] {
 export interface Look {
   /** By choice condition: false takes the other leg. */
   choices: Record<string, boolean>;
+  /**
+   * The second robot's own INIT picks, the same way, when it is one of ours too (match.html runs
+   * two of our Autos, each with its menu). Unset: as drawn.
+   */
+  partnerChoices?: Record<string, boolean>;
   /** By TIP number (1-based): false, its first try misses (a later volley can still TIP it). */
   tips: Record<number, boolean>;
 }
@@ -270,7 +275,13 @@ export function runBeside(
   const robots = [ours, partner];
   const entries = [
     entryOf(ours, ourScenario(ours.doc.auto!, look)),
-    entryOf(partner, {}),
+    entryOf(
+      partner,
+      ourScenario(partner.doc.auto!, {
+        choices: look.partnerChoices ?? {},
+        tips: {},
+      }),
+    ),
   ];
   const shared = lookValues(values, look);
   const { previews, tips } = previewTogether(entries, shared, true, {

@@ -82,6 +82,12 @@ What the fork adds:
   `src/match/show.ts` one after another, each to its end, under a banner ("Want to partner with
   us? Come say hi!", or `#show&say=<text>`), for a screen in the pits. Every pair is
   checked for no contact in the page's preview (`test/match-show.test.ts`).
+- **The INIT menu on `match.html`.** Each of our Autos shows the rows the drive team has on the
+  Driver Station (biobuzz `InitOptions`): the second its wait for a TIP gives up, its route choice
+  ("if no TIP 1": CROSS AND FIX IT or WAIT FOR PARTNER FIX), and on the NoCross pair the Endgame
+  row. Each pick is run by the preview and kept in the link (`lp=`, `rp=`). A stand-in that parks
+  straight from a launch ("Launch, park") can be given the time it starts launching and the time
+  it leaves its spot for its park (`src/match/knobs.ts`).
 - **Auto Match Planning offline.** Its new base (`match.html`) works with no network after one
   load on Wi-Fi; how to load the pit tablets is in
   [`docs/pit-tablets-offline.md`](docs/pit-tablets-offline.md).

@@ -3,7 +3,8 @@
    * Auto Match Planning (match.html), made for the pit tablets (Alcatel 9007T, Android 5.1, old
    * Chrome): one of our Autos or a partner stand-in from each start, run together by the preview
    * (partner/beside.ts). Nothing to drag or pan: the Autos picked, the partner's times set with −
-   * and +, what happens read off one card (contact, each TIP's last ball and CELL up, each park),
+   * and +, each of our Autos' INIT menu set as the drive team sets it on the Driver Station (the
+   * second its wait gives up, its route choice, the Endgame row), what happens read off one card (contact, each TIP's last ball and CELL up, each park),
    * and the field, a fixed size, animated only while Play is on, from the look already worked
    * out. The look is worked out once per change; each TIP's miss only when it is tapped.
    * Everything it needs is built in (autos.ts), so it works with no internet.
@@ -28,13 +29,20 @@
     type Side,
   } from "./autos";
   import {
+    initKnobsOf,
     knobsOf,
+    leaveOf,
+    menuChoicesOf,
     parkOf,
     withKnobs,
+    ENDGAME_LEGS,
+    ENDGAME_OPTION,
+    LEAVE_KEY,
     PARK_KEY,
     PARK_Y_MAX,
     PARK_Y_MIN,
     type KnobSetting,
+    type Picks,
   } from "./knobs";
   import { SHOW_PAIRS, SHOW_SAY } from "./show";
 
@@ -69,6 +77,18 @@
     }
     return out;
   }
+  /** The INIT picks off the drawing's: `lp=if%20no%20TIP%201,Endgame` (each named one, its other leg). */
+  function picksFromHash(key: "lp" | "rp"): Picks {
+    const out: Picks = {};
+    for (const part of (hashParams.get(key) ?? "").split(","))
+      if (part) out[decodeURIComponent(part)] = false;
+    return out;
+  }
+  const picksToHash = (picks: Picks) =>
+    Object.keys(picks)
+      .filter((id) => picks[id] === false)
+      .map(encodeURIComponent)
+      .join(",");
   const knobsToHash = (knobs: Knobs) =>
     Object.entries(knobs)
       .map(
@@ -107,6 +127,9 @@
   const linkRight = knobsFromHash("rk");
   let leftKnobs = $state.raw<Knobs>(linkLeft);
   let rightKnobs = $state.raw<Knobs>(linkRight);
+  /** Each robot's INIT picks off the drawing's: a route choice's other leg, Endgame PARK FIRST. */
+  let leftPicks = $state.raw<Picks>(picksFromHash("lp"));
+  let rightPicks = $state.raw<Picks>(picksFromHash("rp"));
   /** The TIPs set to miss their first try. */
   let miss = $state.raw<number[]>(
     (hashParams.get("miss") ?? "")
@@ -120,7 +143,9 @@
       `#l=${left.file}&r=${right.file}` +
       (miss.length ? `&miss=${miss.join(",")}` : "") +
       (Object.keys(leftKnobs).length ? `&lk=${knobsToHash(leftKnobs)}` : "") +
-      (Object.keys(rightKnobs).length ? `&rk=${knobsToHash(rightKnobs)}` : "");
+      (Object.keys(rightKnobs).length ? `&rk=${knobsToHash(rightKnobs)}` : "") +
+      (picksToHash(leftPicks) ? `&lp=${picksToHash(leftPicks)}` : "") +
+      (picksToHash(rightPicks) ? `&rp=${picksToHash(rightPicks)}` : "");
     if (hash !== location.hash) history.replaceState(null, "", hash);
   });
 
@@ -128,11 +153,34 @@
     if (side === "L") {
       left = byFile(LEFT, file);
       leftKnobs = appliedLeft = {};
+      leftPicks = {};
     } else {
       right = byFile(RIGHT, file);
       rightKnobs = appliedRight = {};
+      rightPicks = {};
     }
     miss = [];
+  }
+  /** A row of the menu picked: `drawn` is the drawing's leg (or TIPS FIRST), the default. */
+  function setPick(side: Side, id: string, drawn: boolean) {
+    const next = { ...(side === "L" ? leftPicks : rightPicks) };
+    if (drawn) delete next[id];
+    else next[id] = false;
+    if (side === "L") leftPicks = next;
+    else rightPicks = next;
+  }
+  /** Whether a CELL wait shoots on a timer, at its time on the match clock, or watches the HIVE. */
+  function setTimer(side: Side, id: string, k: KnobSetting, timer: boolean) {
+    setKnob(side, id, { ...k, timer });
+    // Not a run of taps: worked out at once, so the rows under it show the new times.
+    appliedLeft = leftKnobs;
+    appliedRight = rightKnobs;
+  }
+  function clearKnob(side: Side, id: string) {
+    const next = { ...(side === "L" ? leftKnobs : rightKnobs) };
+    delete next[id];
+    if (side === "L") leftKnobs = next;
+    else rightKnobs = next;
   }
   function setKnob(side: Side, id: string, k: KnobSetting) {
     const s = Math.min(30, Math.max(0, Math.round(k.s * 2) / 2));
@@ -169,46 +217,95 @@
     }, SETTLE_MS);
     return () => clearTimeout(timer);
   });
-  let leftRobot = $derived(withKnobs(left.robot, appliedLeft));
-  let rightRobot = $derived(withKnobs(right.robot, appliedRight));
-
-  /** The partner panels: each stand-in's times and park, set to what they say. */
-  let panels = $derived(
-    (
-      [
-        ["L", left, leftKnobs],
-        ["R", right, rightKnobs],
-      ] as const
-    )
-      .filter(([, auto]) => auto.standIn)
-      .map(([side, auto, set]) => ({
-        side: side as Side,
-        auto,
-        knobs: knobsOf(auto.robot).map((knob) => ({
-          ...knob,
-          now: set[knob.cardId] ?? { s: knob.s, timer: false },
-        })),
-        park: (() => {
-          const p = parkOf(auto.robot);
-          return p ? (set[PARK_KEY]?.s ?? p.y) : null;
-        })(),
-      }))
-      .filter((panel) => panel.knobs.length || panel.park !== null),
-  );
+  let leftRobot = $derived(withKnobs(left.robot, appliedLeft, leftPicks));
+  let rightRobot = $derived(withKnobs(right.robot, appliedRight, rightPicks));
 
   /** As planned, with the TIP switches (which TIPs there are, and whose volley tries each). */
   let planned = $derived.by((): BesideResult =>
-    runBeside(leftRobot, rightRobot, { choices: {}, tips: {} }, values, true),
+    runBeside(
+      leftRobot,
+      rightRobot,
+      { choices: leftPicks, partnerChoices: rightPicks, tips: {} },
+      values,
+      true,
+    ),
   );
   /** As shown: the TIPs set to miss, miss (only worked out while one is set). */
   let result = $derived.by((): BesideResult => {
     if (!miss.length) return planned;
     const look: Look = {
-      choices: {},
+      choices: leftPicks,
+      partnerChoices: rightPicks,
       tips: Object.fromEntries(miss.map((n) => [n, false])),
     };
     return runBeside(leftRobot, rightRobot, look, values, false);
   });
+
+  /**
+   * One panel per robot with something to set. One of ours: its INIT menu, as the Driver Station
+   * has it (the second its wait gives up, its route choices, the Endgame row). A stand-in: its
+   * times, when it leaves for its park, and its park, set to what the partner says.
+   */
+  let panels = $derived(
+    (
+      [
+        ["L", left, leftKnobs, leftPicks],
+        ["R", right, rightKnobs, rightPicks],
+      ] as const
+    )
+      .map(([side, auto, set, picks], i) => {
+        const leave = auto.standIn ? leaveOf(auto.robot) : null;
+        // When its park drive starts in the look shown, for the Leaves row.
+        const leavesAt = leave
+          ? (result.previews[i]?.drives.find(
+              (d) => d.cardId === leave.parkCardId,
+            )?.t0 ?? null)
+          : null;
+        return {
+          side: side as Side,
+          color: COLORS[i],
+          auto,
+          knobs: (auto.standIn
+            ? knobsOf(auto.robot)
+            : initKnobsOf(auto.robot)
+          ).map((knob) => ({
+            ...knob,
+            now: set[knob.cardId] ?? { s: knob.s, timer: false },
+          })),
+          choices: [
+            ...menuChoicesOf(auto.robot).map((c) => ({
+              id: c.condition,
+              label: c.option,
+              legs: c.legs,
+              drawn: picks[c.condition] !== false,
+            })),
+            ...(auto.endgameRow
+              ? [
+                  {
+                    id: ENDGAME_OPTION,
+                    label: "Endgame",
+                    legs: ENDGAME_LEGS,
+                    drawn: picks[ENDGAME_OPTION] !== false,
+                  },
+                ]
+              : []),
+          ],
+          leave: leave ? { set: set[LEAVE_KEY]?.s ?? null, leavesAt } : null,
+          park: (() => {
+            if (!auto.standIn) return null;
+            const p = parkOf(auto.robot, picks);
+            return p ? (set[PARK_KEY]?.s ?? p.y) : null;
+          })(),
+        };
+      })
+      .filter(
+        (panel) =>
+          panel.knobs.length ||
+          panel.choices.length ||
+          panel.leave ||
+          panel.park !== null,
+      ),
+  );
 
   const s = (n: number) => `${n.toFixed(1)} s`;
   const nameOf = (i: number) => {
@@ -286,6 +383,7 @@
       right = byFile(RIGHT, next.r);
       leftKnobs = appliedLeft = {};
       rightKnobs = appliedRight = {};
+      leftPicks = rightPicks = {};
       miss = [];
     }, SHOW_HOLD_MS);
     return () => clearTimeout(timer);
@@ -430,58 +528,7 @@
   </div>
 
   {#if !SHOW}
-    {#each panels as panel (panel.side)}
-      <section class="card" aria-label="{panel.auto.name}: times">
-        {#each panel.knobs as knob (knob.cardId)}
-          <div class="row" role="group" aria-label={knob.label}>
-            <span class="what">{knob.label}</span>
-            <span class="step">
-              <button
-                aria-label="Earlier"
-                onclick={() =>
-                  setKnob(panel.side, knob.cardId, {
-                    ...knob.now,
-                    s: knob.now.s - 0.5,
-                  })}>−</button
-              >
-              <b data-testid="knob-value"
-                >{knob.matchClock || knob.now.timer
-                  ? "at "
-                  : knob.watchesCell
-                    ? "≤ "
-                    : ""}{s(knob.now.s)}</b
-              >
-              <button
-                aria-label="Later"
-                onclick={() =>
-                  setKnob(panel.side, knob.cardId, {
-                    ...knob.now,
-                    s: knob.now.s + 0.5,
-                  })}>+</button
-              >
-            </span>
-          </div>
-        {/each}
-        {#if panel.park !== null}
-          {@const y = panel.park}
-          <div class="row" role="group" aria-label="Where they park">
-            <span class="what">Parks at (LOADING ZONE y 94–118)</span>
-            <span class="step">
-              <button
-                aria-label="Park lower"
-                onclick={() => setPark(panel.side, y - PARK_STEP)}>−</button
-              >
-              <b data-testid="park-value">y {Math.round(y)}</b>
-              <button
-                aria-label="Park higher"
-                onclick={() => setPark(panel.side, y + PARK_STEP)}>+</button
-              >
-            </span>
-          </div>
-        {/if}
-      </section>
-    {/each}
-
+    <!-- What happens sits under the field, above the menus, so a pick's answer is on screen. -->
     <section class="card" aria-label="What happens">
       {#if result.contact}
         <p class="big bad" data-testid="contact">
@@ -517,6 +564,150 @@
         {/each}
       </div>
     </section>
+    {#each panels as panel (panel.side)}
+      <section
+        class="card"
+        aria-label="{panel.auto.name}: {panel.auto.standIn
+          ? 'times'
+          : 'INIT menu'}"
+      >
+        <p class="whose">
+          <span class="sw" style:background={panel.color}></span>{panel.auto
+            .standIn
+            ? `Partner: ${panel.auto.name}`
+            : `${panel.auto.name}: INIT menu`}
+        </p>
+        {#each panel.knobs as knob (knob.cardId)}
+          <div class="row" role="group" aria-label={knob.label}>
+            <span class="what"
+              >{knob.watchesCell && knob.now.timer
+                ? "Starts launching"
+                : knob.label}
+              {#if knob.watchesCell}
+                <!-- A partner that shoots at a time it names, whatever the HIVE is doing. -->
+                <button
+                  class="mode"
+                  aria-pressed={knob.now.timer}
+                  onclick={() =>
+                    setTimer(
+                      panel.side,
+                      knob.cardId,
+                      knob.now,
+                      !knob.now.timer,
+                    )}
+                  >{knob.now.timer
+                    ? "at a set time (tap: when its CELL is up)"
+                    : "tap to set its launch time"}</button
+                >
+              {/if}</span
+            >
+            <span class="step">
+              <button
+                aria-label="Earlier"
+                onclick={() =>
+                  setKnob(panel.side, knob.cardId, {
+                    ...knob.now,
+                    s: knob.now.s - 0.5,
+                  })}>−</button
+              >
+              <b data-testid="knob-value"
+                >{knob.matchClock || knob.now.timer
+                  ? "at "
+                  : knob.watchesCell
+                    ? "≤ "
+                    : ""}{s(knob.now.s)}</b
+              >
+              <button
+                aria-label="Later"
+                onclick={() =>
+                  setKnob(panel.side, knob.cardId, {
+                    ...knob.now,
+                    s: knob.now.s + 0.5,
+                  })}>+</button
+              >
+            </span>
+          </div>
+        {/each}
+        {#if panel.leave}
+          {@const leave = panel.leave}
+          {@const from = leave.set ?? Math.ceil((leave.leavesAt ?? 15) * 2) / 2}
+          <div class="row" role="group" aria-label="Leaves to park">
+            <span class="what"
+              >Leaves its spot to park
+              {#if leave.set !== null}
+                <button
+                  class="mode"
+                  onclick={() => clearKnob(panel.side, LEAVE_KEY)}
+                  >tap: right after its launch</button
+                >
+                {#if leave.leavesAt !== null && leave.leavesAt > leave.set + 0.05}
+                  <small data-testid="leave-late"
+                    >still launching: leaves {s(leave.leavesAt)}</small
+                  >
+                {/if}
+              {/if}</span
+            >
+            <span class="step">
+              <button
+                aria-label="Leaves earlier"
+                onclick={() =>
+                  setKnob(panel.side, LEAVE_KEY, {
+                    s: from - 0.5,
+                    timer: false,
+                  })}>−</button
+              >
+              <b data-testid="leave-value"
+                >{leave.set !== null
+                  ? `at ${s(leave.set)}`
+                  : leave.leavesAt !== null
+                    ? `after launch, ${s(leave.leavesAt)}`
+                    : "after launch"}</b
+              >
+              <button
+                aria-label="Leaves later"
+                onclick={() =>
+                  setKnob(panel.side, LEAVE_KEY, {
+                    s: from + 0.5,
+                    timer: false,
+                  })}>+</button
+              >
+            </span>
+          </div>
+        {/if}
+        {#each panel.choices as choice (choice.id)}
+          <div class="choice" role="group" aria-label={choice.label}>
+            <span class="what">{choice.label}</span>
+            <span class="legs">
+              {#each choice.legs as leg, n (n)}
+                <button
+                  class:on={choice.drawn === (n === 0)}
+                  aria-pressed={choice.drawn === (n === 0)}
+                  onclick={() => setPick(panel.side, choice.id, n === 0)}
+                  >{leg}</button
+                >
+              {/each}
+            </span>
+          </div>
+        {/each}
+        {#if panel.park !== null}
+          {@const y = panel.park}
+          <div class="row" role="group" aria-label="Where they park">
+            <span class="what">Parks at (LOADING ZONE y 94–118)</span>
+            <span class="step">
+              <button
+                aria-label="Park lower"
+                onclick={() => setPark(panel.side, y - PARK_STEP)}>−</button
+              >
+              <b data-testid="park-value">y {Math.round(y)}</b>
+              <button
+                aria-label="Park higher"
+                onclick={() => setPark(panel.side, y + PARK_STEP)}>+</button
+              >
+            </span>
+          </div>
+        {/if}
+      </section>
+    {/each}
   {/if}
 </div>
 
@@ -668,8 +859,48 @@
     padding: 5px 0;
     border-top: 1px solid var(--color-border);
   }
-  .row:first-of-type {
-    border-top: 0;
+  .whose {
+    margin: 0 0 2px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  /* A row of the INIT menu with two picks: its name, then the two side by side. */
+  .choice {
+    padding: 6px 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .legs {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .legs button {
+    flex: 1;
+    min-height: 42px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: var(--color-base);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .legs button.on {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+  }
+  .mode {
+    display: block;
+    margin-top: 2px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: var(--color-base);
+    font-size: 13px;
+  }
+  .what small {
+    display: block;
+    color: var(--color-body);
   }
   .what {
     min-width: 0;
@@ -682,6 +913,7 @@
   }
   .step b {
     min-width: 72px;
+    max-width: 110px;
     text-align: center;
   }
   .step button {
