@@ -2,7 +2,12 @@
 // the Driver Station (biobuzz InitOptions), each one changing what the page's preview runs; and a
 // stand-in's launch and leave times.
 import { describe, expect, it } from "vitest";
-import { ourAutos, ourValues, standIns } from "../src/match/autos";
+import {
+  experimentAutos,
+  ourAutos,
+  ourValues,
+  standIns,
+} from "../src/match/autos";
 import {
   ENDGAME_OPTION,
   LEAVE_KEY,
@@ -42,6 +47,7 @@ describe("our Autos' INIT menu", () => {
     expect(ours.filter((a) => a.endgameRow).map((a) => a.file)).toEqual([
       "l-no-cross.pp",
       "r-no-cross.pp",
+      "r-no-cross-plus.pp",
     ]);
     // R-Solo's drawn NECTAR choice is no row: both robots always do NECTAR.
     expect(menuChoicesOf(auto("r-solo.pp").robot)).toEqual([]);
@@ -119,6 +125,28 @@ describe("our Autos' INIT menu", () => {
         expect(r.ends[i].parkedAt!).toBeLessThanOrEqual(
           tips.ends[i].parkedAt! + 1e-6,
         );
+    }
+  });
+});
+
+describe("the two R-NoCrossPlus, one per robot", () => {
+  it("are both listed, named by robot, each with its INIT menu and the Endgame row", () => {
+    const m20245 = auto("r-no-cross-plus.pp");
+    const m19429 = experimentAutos().find((a) =>
+      a.file.endsWith("/r-no-cross-plus-19429.pp"),
+    )!;
+    expect(m20245.name).toBe("R-NoCrossPlus (20245, super pick)");
+    expect(m19429.name).toBe("R-NoCrossPlus (19429) (exp)");
+    expect(m19429.experiment).toBe("StatesDay2");
+    for (const a of [m20245, m19429]) {
+      expect(a.side).toBe("R");
+      expect(a.endgameRow).toBe(true);
+      expect(initKnobsOf(a.robot)).toHaveLength(1);
+      expect(menuChoicesOf(a.robot)).toHaveLength(1);
+      expect(
+        runBeside(L.robot, a.robot, { choices: {}, tips: {} }, values, false)
+          .previews,
+      ).toHaveLength(2);
     }
   });
 });

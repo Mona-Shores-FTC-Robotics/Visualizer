@@ -63,7 +63,7 @@ export interface OurAuto {
   robot: Robot;
   /**
    * Its INIT menu has the Endgame row (TIPS FIRST or PARK FIRST): the NoCross pair, and their
-   * Plus drafts (`r-no-cross-plus.pp`; mentor, 12 Dec 2026). Every
+   * Plus Autos (`r-no-cross-plus.pp`, `r-no-cross-plus-19429.pp`; mentor, 12 Dec 2026). Every
    * other OpMode of ours passes biobuzz `BuiltAuto.Endgame.TIPS_FIRST_ONLY` (`EndgameRowTest`).
    */
   endgameRow?: boolean;
@@ -125,6 +125,16 @@ export const PROMOTED_STAND_INS = [
   "partner-l-long-launch-park.pp",
 ];
 
+/**
+ * Our Autos the page names apart from their export name: the two R-NoCrossPlus, one per robot, as
+ * their Driver Station names tell them apart (mentor, 12 Dec 2026). 20245's ends on the super
+ * FLOWER pick; 19429's does not.
+ */
+const OUR_NAMES: Record<string, string> = {
+  "r-no-cross-plus.pp": "R-NoCrossPlus (20245, super pick)",
+  "r-no-cross-plus-19429.pp": "R-NoCrossPlus (19429)",
+};
+
 /** Which commit of biobuzz master the Autos are from, and when. */
 export const SOURCE: { commit: string; date: string; subject: string } = source;
 
@@ -163,14 +173,15 @@ export function ourAutos(
     .map(([path, text]): OurAuto => {
       const file = path.replace(/^.*\//, "");
       const robot = robotFromText(displayName(file), text);
-      const name = robot.doc.auto?.exportName || displayName(file);
+      const name =
+        OUR_NAMES[file] ?? (robot.doc.auto?.exportName || displayName(file));
       return {
         file,
         standIn: false,
         name,
         side: file.startsWith("l-") ? "L" : "R",
         corner: false,
-        endgameRow: /^[lr]-no-cross(-plus)?\.pp$/.test(file),
+        endgameRow: /^[lr]-no-cross(-plus(-\d+)?)?\.pp$/.test(file),
         // Its own facts as the simulator ran it (its robot's volley and spin-up, its FLOWER pick
         // and GARDEN gather), as the main Visualizer's Match view runs it.
         robot: { ...robot, name, own: simRobotFacts(timing, laneName(file)) },
