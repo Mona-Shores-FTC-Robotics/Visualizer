@@ -6,6 +6,8 @@
    * and +, what happens read off one card (contact, each TIP's last ball and CELL up, each park),
    * and the field, a fixed size, animated only while Play is on, from the look already worked
    * out. The look is worked out once per change; each TIP's miss only when it is tapped.
+   * One of our Autos shows its INIT rows as the Driver Station does (biobuzz InitOptions): its
+   * wait's time, − and + a second, and each route choice's two legs.
    * Everything it needs is built in (autos.ts), so it works with no internet.
    */
   import MatchField from "./MatchField.svelte";
@@ -14,7 +16,10 @@
   import {
     OUR_COLOR,
     PARTNER_COLOR,
+    initWait,
+    routeChoices,
     runBeside,
+    withInitWait,
     type BesideResult,
     type Look,
   } from "../partner/beside";
@@ -54,6 +59,14 @@
   /** A − or + on the park moves it this far along the wall, inches. */
   const PARK_STEP = 2;
   type Knobs = Record<string, KnobSetting>;
+  /** One of our Autos' INIT rows as set: its wait (null: as drawn) and the choices on their other leg. */
+  interface Init {
+    wait: number | null;
+    off: string[];
+  }
+  const AS_DRAWN: Init = { wait: null, off: [] };
+  /** The latest an INIT wait may be set to (biobuzz InitOptions.LATEST_WAIT_S), seconds. */
+  const LATEST_WAIT_S = 28;
 
   const byFile = (list: OurAuto[], file: string | null) =>
     list.find((a) => a.file === file) ?? list[0];
@@ -69,6 +82,19 @@
     }
     return out;
   }
+  function initFromHash(wait: "lw" | "rw", off: "lo" | "ro"): Init {
+    const s = hashParams.get(wait);
+    const n = Number(s);
+    return {
+      wait: s !== null && s !== "" && Number.isFinite(n) ? n : null,
+      off: (hashParams.get(off) ?? "").split(",").filter(Boolean),
+    };
+  }
+  const initToHash = (init: Init, wait: string, off: string) =>
+    (init.wait !== null ? `&${wait}=${init.wait}` : "") +
+    (init.off.length
+      ? `&${off}=${init.off.map(encodeURIComponent).join(",")}`
+      : "");
   const knobsToHash = (knobs: Knobs) =>
     Object.entries(knobs)
       .map(
@@ -107,6 +133,10 @@
   const linkRight = knobsFromHash("rk");
   let leftKnobs = $state.raw<Knobs>(linkLeft);
   let rightKnobs = $state.raw<Knobs>(linkRight);
+  const linkLeftInit = initFromHash("lw", "lo");
+  const linkRightInit = initFromHash("rw", "ro");
+  let leftInit = $state.raw<Init>(linkLeftInit);
+  let rightInit = $state.raw<Init>(linkRightInit);
   /** The TIPs set to miss their first try. */
   let miss = $state.raw<number[]>(
     (hashParams.get("miss") ?? "")
@@ -120,7 +150,9 @@
       `#l=${left.file}&r=${right.file}` +
       (miss.length ? `&miss=${miss.join(",")}` : "") +
       (Object.keys(leftKnobs).length ? `&lk=${knobsToHash(leftKnobs)}` : "") +
-      (Object.keys(rightKnobs).length ? `&rk=${knobsToHash(rightKnobs)}` : "");
+      (Object.keys(rightKnobs).length ? `&rk=${knobsToHash(rightKnobs)}` : "") +
+      initToHash(leftInit, "lw", "lo") +
+      initToHash(rightInit, "rw", "ro");
     if (hash !== location.hash) history.replaceState(null, "", hash);
   });
 
@@ -128,11 +160,30 @@
     if (side === "L") {
       left = byFile(LEFT, file);
       leftKnobs = appliedLeft = {};
+      leftInit = appliedLeftInit = AS_DRAWN;
     } else {
       right = byFile(RIGHT, file);
       rightKnobs = appliedRight = {};
+      rightInit = appliedRightInit = AS_DRAWN;
     }
     miss = [];
+  }
+  function setInit(side: Side, init: Init) {
+    if (side === "L") leftInit = init;
+    else rightInit = init;
+  }
+  function setWait(side: Side, now: Init, s: number) {
+    setInit(side, {
+      ...now,
+      wait: Math.min(LATEST_WAIT_S, Math.max(0, Math.round(s))),
+    });
+  }
+  /** A route choice set to its drawn leg (0) or its other one (1); applied at once. */
+  function setLeg(side: Side, now: Init, condition: string, leg: number) {
+    const off = now.off.filter((c) => c !== condition);
+    const init = { ...now, off: leg ? [...off, condition] : off };
+    if (side === "L") leftInit = appliedLeftInit = init;
+    else rightInit = appliedRightInit = init;
   }
   function setKnob(side: Side, id: string, k: KnobSetting) {
     const s = Math.min(30, Math.max(0, Math.round(k.s * 2) / 2));
@@ -159,18 +210,60 @@
   const SETTLE_MS = 400;
   let appliedLeft = $state.raw<Knobs>(linkLeft);
   let appliedRight = $state.raw<Knobs>(linkRight);
+  let appliedLeftInit = $state.raw<Init>(linkLeftInit);
+  let appliedRightInit = $state.raw<Init>(linkRightInit);
   $effect(() => {
     const l = leftKnobs;
     const r = rightKnobs;
-    if (l === appliedLeft && r === appliedRight) return;
+    const li = leftInit;
+    const ri = rightInit;
+    if (
+      l === appliedLeft &&
+      r === appliedRight &&
+      li === appliedLeftInit &&
+      ri === appliedRightInit
+    )
+      return;
     const timer = setTimeout(() => {
       appliedLeft = l;
       appliedRight = r;
+      appliedLeftInit = li;
+      appliedRightInit = ri;
     }, SETTLE_MS);
     return () => clearTimeout(timer);
   });
-  let leftRobot = $derived(withKnobs(left.robot, appliedLeft));
-  let rightRobot = $derived(withKnobs(right.robot, appliedRight));
+  let leftRobot = $derived(
+    withInitWait(withKnobs(left.robot, appliedLeft), appliedLeftInit.wait),
+  );
+  let rightRobot = $derived(
+    withInitWait(withKnobs(right.robot, appliedRight), appliedRightInit.wait),
+  );
+  const legsOff = (init: Init) =>
+    Object.fromEntries(init.off.map((c) => [c, false]));
+  let leftChoices = $derived(legsOff(appliedLeftInit));
+  let rightChoices = $derived(legsOff(appliedRightInit));
+
+  /** Our Autos' INIT rows, as the Driver Station's INIT menu has them: the wait, then the choices. */
+  let inits = $derived(
+    (
+      [
+        ["L", left, leftInit],
+        ["R", right, rightInit],
+      ] as const
+    )
+      .filter(([, auto]) => !auto.standIn)
+      .map(([side, auto, now]) => {
+        const drawn = auto.robot.doc.auto;
+        return {
+          side: side as Side,
+          auto,
+          now,
+          wait: drawn ? initWait(drawn) : null,
+          choices: drawn ? routeChoices(drawn) : [],
+        };
+      })
+      .filter((init) => init.wait || init.choices.length),
+  );
 
   /** The partner panels: each stand-in's times and park, set to what they say. */
   let panels = $derived(
@@ -198,16 +291,32 @@
 
   /** As planned, with the TIP switches (which TIPs there are, and whose volley tries each). */
   let planned = $derived.by((): BesideResult =>
-    runBeside(leftRobot, rightRobot, { choices: {}, tips: {} }, values, true),
+    runBeside(
+      leftRobot,
+      rightRobot,
+      { choices: leftChoices, tips: {} },
+      values,
+      true,
+      false,
+      rightChoices,
+    ),
   );
   /** As shown: the TIPs set to miss, miss (only worked out while one is set). */
   let result = $derived.by((): BesideResult => {
     if (!miss.length) return planned;
     const look: Look = {
-      choices: {},
+      choices: leftChoices,
       tips: Object.fromEntries(miss.map((n) => [n, false])),
     };
-    return runBeside(leftRobot, rightRobot, look, values, false);
+    return runBeside(
+      leftRobot,
+      rightRobot,
+      look,
+      values,
+      false,
+      false,
+      rightChoices,
+    );
   });
 
   const s = (n: number) => `${n.toFixed(1)} s`;
@@ -286,6 +395,8 @@
       right = byFile(RIGHT, next.r);
       leftKnobs = appliedLeft = {};
       rightKnobs = appliedRight = {};
+      leftInit = appliedLeftInit = AS_DRAWN;
+      rightInit = appliedRightInit = AS_DRAWN;
       miss = [];
     }, SHOW_HOLD_MS);
     return () => clearTimeout(timer);
@@ -479,6 +590,51 @@
             </span>
           </div>
         {/if}
+      </section>
+    {/each}
+
+    {#each inits as init (init.side)}
+      <section class="card" aria-label="{init.auto.name}: INIT">
+        <p class="head">
+          <span class="sw" style:background={COLORS[init.side === "L" ? 0 : 1]}
+          ></span>{init.auto.name} in INIT
+        </p>
+        {#if init.wait}
+          {@const at = init.now.wait ?? init.wait.s}
+          <div class="row" role="group" aria-label="INIT wait">
+            <span class="what"
+              >Waiting{init.wait.tip ? ` for TIP ${init.wait.tip}` : ""} until</span
+            >
+            <span class="step">
+              <button
+                aria-label="Earlier"
+                onclick={() => setWait(init.side, init.now, at - 1)}>−</button
+              >
+              <b data-testid="init-wait">{at} s</b>
+              <button
+                aria-label="Later"
+                onclick={() => setWait(init.side, init.now, at + 1)}>+</button
+              >
+            </span>
+          </div>
+        {/if}
+        {#each init.choices as choice (choice.condition)}
+          {@const leg = init.now.off.includes(choice.condition) ? 1 : 0}
+          <div class="row choice" role="group" aria-label={choice.option}>
+            <span class="what">{choice.option}</span>
+            <span class="legs">
+              {#each choice.legs as label, i (i)}
+                <button
+                  class:on={leg === i}
+                  aria-pressed={leg === i}
+                  onclick={() =>
+                    setLeg(init.side, init.now, choice.condition, i)}
+                  >{label}</button
+                >
+              {/each}
+            </span>
+          </div>
+        {/each}
       </section>
     {/each}
 
@@ -691,6 +847,35 @@
     border: 1px solid var(--color-border);
     background: var(--color-base);
     font-size: 22px;
+  }
+  .head {
+    margin: 0 0 2px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-body);
+  }
+  .choice {
+    flex-wrap: wrap;
+  }
+  .legs {
+    display: flex;
+    flex: 1 1 260px;
+    gap: 6px;
+  }
+  .legs button {
+    flex: 1;
+    min-height: 42px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: var(--color-base);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .legs button.on {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
   }
   .big {
     font-size: 20px;

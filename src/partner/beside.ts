@@ -266,11 +266,19 @@ export function runBeside(
    * alone: for the partner shown before ours is picked, when nothing on the field TIPs the HIVE.
    */
   tipsCome = false,
+  /**
+   * The second robot's own route choices, by condition (false takes the other leg), for a page
+   * where either robot may be one of ours (match.html). Left out: as drawn.
+   */
+  partnerChoices: Record<string, boolean> = {},
 ): BesideResult {
   const robots = [ours, partner];
   const entries = [
     entryOf(ours, ourScenario(ours.doc.auto!, look)),
-    entryOf(partner, {}),
+    entryOf(
+      partner,
+      ourScenario(partner.doc.auto!, { choices: partnerChoices, tips: {} }),
+    ),
   ];
   const shared = lookValues(values, look);
   const { previews, tips } = previewTogether(entries, shared, true, {

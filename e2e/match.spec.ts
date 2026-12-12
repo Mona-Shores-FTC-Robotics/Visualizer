@@ -108,6 +108,52 @@ test("a partner stand-in, its times and park set with − and +", async ({
   expect(errors).toEqual([]);
 });
 
+test("one of our Autos shows its INIT rows: the wait and each route choice", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(
+    "/match.html#l=partners/partner-l-launch-park.pp&r=r-no-cross.pp",
+  );
+  const init = page.getByRole("region", { name: "R-NoCross: INIT" });
+  const what = page.getByRole("region", { name: "What happens" });
+  // As drawn: it waits for the partner, whose four alone do not make TIP 2.
+  await expect(init.getByTestId("init-wait")).toHaveText("20 s");
+  const wait = init.getByRole("button", { name: "WAIT FOR PARTNER" });
+  const cross = init.getByRole("button", { name: "CROSS AND FIX IT" });
+  await expect(wait).toHaveAttribute("aria-pressed", "true");
+  await expect(what).not.toContainText("TIP 2");
+
+  // CROSS AND FIX IT with an earlier wait: our load joins theirs, and TIP 2 comes.
+  await cross.click();
+  await expect(cross).toHaveAttribute("aria-pressed", "true");
+  const earlier = init.getByRole("button", { name: "Earlier" });
+  for (let i = 0; i < 10; i++) await earlier.click();
+  await expect(init.getByTestId("init-wait")).toHaveText("10 s");
+  await expect(what).toContainText(/TIP 2\s*R-NoCross/);
+  await expect(page).toHaveURL(/&rw=10&ro=[^&]+$/);
+
+  // The link opens on the same INIT rows; another Auto starts as drawn.
+  await page.reload();
+  await expect(init.getByTestId("init-wait")).toHaveText("10 s");
+  await expect(cross).toHaveAttribute("aria-pressed", "true");
+  await expect(what).toContainText(/TIP 2\s*R-NoCross/);
+  await page
+    .getByRole("combobox", { name: "Right start" })
+    .selectOption("r-solo.pp");
+  await expect(page).not.toHaveURL(/rw=|ro=/);
+
+  // A stand-in has no INIT rows.
+  await expect(
+    page.getByRole("region", { name: "Launch, park: INIT" }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(600);
+  expect(errors).toEqual([]);
+});
+
 // it installs), with no visit to the main Visualizer first; then it opens with no network at all.
 test("one load on Wi-Fi saves the page, which then opens with no network", async ({
   page,
