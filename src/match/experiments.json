@@ -1,4 +1,4 @@
 {
   "about": "biobuzz branches whose new or changed Autos and stand-ins Auto Match Planning also lists, apart and labelled, never picked by default (scripts/refresh-match-autos.mjs). Remove a branch once it is merged or dropped.",
-  "branches": ["StatesAutoExperiment"]
+  "branches": ["StatesAutoExperiment", "claude/gallant-bardeen-oimiqp"]
 }
